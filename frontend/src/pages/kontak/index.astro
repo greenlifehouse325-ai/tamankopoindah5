@@ -1,0 +1,17 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ContactForm from '../../components/ContactForm';
+import OfficeMap from '../../components/OfficeMap.astro';
+import PageHero from '../../components/PageHero.astro';
+import { heroAssets } from '../../data/heroes';
+import catalog from '../../../../shared/catalog.json';
+import '../../styles/contact.css';
+const { email, instagram, phone, phoneHref, address, hours, maps, marketing } = catalog.site;
+const contact = { email, instagram, phone, phoneHref, address, hours, maps, whatsapp: marketing[0].phone };
+const clusters = catalog.clusters.map(({ slug, name, category }) => ({ slug, name, category }));
+---
+<SiteLayout title="Kontak" description="Hubungi Taman Kopo Indah untuk informasi rumah dan jadwal kunjungan.">
+  <PageHero {...heroAssets.kontak} title={'Ada yang ingin\nditanyakan?'} description="Hubungi tim kami untuk informasi rumah, ruang usaha, atau kunjungan." action="Tulis pesan" href="#tulis-pesan" />
+  <section class="contact-page" id="tulis-pesan" aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:load /></section>
+  <OfficeMap />
+</SiteLayout>

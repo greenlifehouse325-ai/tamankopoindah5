@@ -1,0 +1,44 @@
+---
+import HomeNavigation from '../components/HomeNavigation';
+import SiteFooter from '../components/SiteFooter.astro';
+import '../styles/home.css';
+import '../styles/navigation.css';
+import '../styles/information.css';
+import '../styles/pages.css';
+import '../styles/scrollbar.css';
+import 'lenis/dist/lenis.css';
+import fontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+
+interface Props { title: string; description: string; footer?: boolean; noindex?:boolean }
+const { title, description, footer = true, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/brand/tki-square.png" type="image/png" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+    <title>{title} — Taman Kopo Indah V</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Langsung ke konten</a>
+    <div class="home-page" id="home">
+      <HomeNavigation currentPath={Astro.url.pathname} client:load />
+      <main id="main"><slot /></main>
+      {footer && <SiteFooter />}
+    </div>
+    <script>
+      import { initializeScrollReveals } from '../scripts/scroll-reveal';
+      import { initializeSmoothScroll } from '../scripts/smooth-scroll';
+      const stopReveals = initializeScrollReveals();
+      const stopScrolling = initializeSmoothScroll();
+      if (import.meta.hot) import.meta.hot.dispose(() => { stopReveals(); stopScrolling(); });
+    </script>
+  </body>
+</html>

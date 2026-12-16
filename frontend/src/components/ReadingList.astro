@@ -1,0 +1,35 @@
+---
+import Photo from './Photo.astro';
+import { articleUrl, type Article } from '../data/estate';
+interface Props { items:Article[]; title:string; id?:string; link?:boolean }
+const { items,title,id='bacaan',link=true } = Astro.props;
+---
+<section class="estate-block" id={id} aria-labelledby={id+'-heading'}>
+  <div class="estate-head" data-scroll-reveal>
+    <h2 class="estate-title" id={id+'-heading'}>{title}</h2>
+    {link && <a class="estate-link" href="/berita/#arsip">Semua artikel</a>}
+  </div>
+  <div class="books">
+    {items.map((article,i) => <a href={articleUrl(article)} data-scroll-reveal style={'--reveal-delay:'+i*65+'ms'}>
+      <div class="estate-frame"><Photo file={article.image} sizes="(max-width:640px) 90vw, 31vw" alt="" /></div>
+      <div>
+        <p class="estate-meta">{article.category} · {article.readingMinutes} menit</p>
+        <h3>{article.title}</h3>
+      </div>
+    </a>)}
+  </div>
+</section>
+<style>
+  .books { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.8vw }
+  .estate-frame { aspect-ratio:1.27 }
+  p { color:var(--fern); margin:23px 0 10px }
+  h3 { font-size:clamp(20px,1.9vw,36px); font-weight:490; line-height:1.23; letter-spacing:-.045em; margin:0; text-wrap:pretty }
+  @media(max-width:640px){
+    .books { grid-template-columns:1fr; gap:22px }
+    a:not(:first-child) { display:grid; grid-template-columns:32% 1fr; align-items:center; gap:16px; padding-top:22px; border-top:1px solid var(--rule) }
+    a:not(:first-child) .estate-frame { aspect-ratio:1 }
+    a:not(:first-child) h3 { font-size:18px }
+    p { font-size:10px; margin:0 0 7px }
+    a:first-child p { margin-top:15px }
+  }
+</style>

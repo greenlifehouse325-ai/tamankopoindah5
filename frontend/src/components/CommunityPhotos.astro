@@ -1,0 +1,52 @@
+---
+import Photo from './Photo.astro';
+import { site } from '../data/estate';
+const images = [
+  ['acara-pengunjung-02','Pengunjung berbincang dengan tim TKI'],
+  ['konsultasi-pengunjung','Pengunjung di rumah contoh'],
+  ['acara-pengunjung-01','Suasana acara di Taman Kopo Indah'],
+  ['konsultasi-marketing','Konsultasi dengan tim pemasaran'],
+  ['pengunjung-mengisi-formulir','Pengunjung mengisi formulir'],
+];
+---
+<section class="community estate-block estate-dark" aria-labelledby="community-heading">
+  <h2 id="community-heading" class="estate-title" data-scroll-reveal>Bertemu di <em>Taman Kopo Indah.</em></h2>
+  <div class="snapshots" data-scroll-reveal>
+    {images.map(([file,alt],i) => <figure style={{'--n':i-2,'--y':Math.abs(i-2)**2}}>
+      <Photo file={'beranda/galeri-kegiatan/'+file} alt={alt} sizes="(max-width:600px) 32vw, 20vw"/>
+    </figure>)}
+  </div>
+  <p class="estate-copy" data-scroll-reveal>Ikuti kegiatan dan jadwal acara berikutnya di Instagram Taman Kopo Indah.</p>
+  <a data-scroll-reveal class="estate-link" href={site.instagram} target="_blank" rel="noopener">@tamankopoindahv</a>
+</section>
+<style>
+  .community { text-align:center; overflow:clip }
+  h2 { font-size:clamp(40px,5.1vw,84px); max-width:17ch; margin:auto }
+  em { color:#d2e1af }
+  .snapshots { display:flex; justify-content:center; margin:4vw auto clamp(55px,6vw,114px) }
+  figure {
+    position:relative; margin:0 -1.2%; flex:0 0 20%; padding:.55%; background:white; aspect-ratio:.76;
+    rotate:calc(var(--n)*5deg); translate:0 calc(var(--y)*3.7%); box-shadow:0 12px 25px #0003;
+  }
+  figure :global(img) { width:100%; height:100%; object-fit:cover }
+  p { margin:auto; text-align:center }
+  a { margin-top:18px }
+  @media(prefers-reduced-motion:no-preference) {
+    @supports(animation-timeline:view()){
+      @keyframes open-fan {
+        from { transform:translateX(calc(var(--n)* -84%)) translateY(18%) rotate(calc(var(--n)* -4deg)) }
+        to { transform:none }
+      }
+      .snapshots { view-timeline-name:--fan }
+      figure { animation:open-fan linear both; animation-timeline:--fan; animation-range:entry 4% cover 49% }
+    }
+    @media(hover:hover) { figure { transition:scale .5s var(--ease) } figure:hover { z-index:1; scale:1.08 } }
+  }
+  @media(max-width:640px) {
+    .snapshots { margin:38px auto 55px }
+    figure { flex-basis:31%; margin-inline:-5.4%; padding:1%; aspect-ratio:.65 }
+    figure:first-child,figure:last-child { z-index:0 }
+    figure:nth-child(2),figure:nth-child(4) { z-index:1 }
+    figure:nth-child(3) { z-index:2 }
+  }
+</style>

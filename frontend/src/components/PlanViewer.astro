@@ -1,0 +1,62 @@
+---
+/** Adaptasi pratinjau dan zoom Recognition di Portofolio. Tautan tetap bekerja tanpa JS. */
+---
+<dialog class="plan-dialog" aria-labelledby="plan-title" data-lenis-prevent>
+  <div class="plan-bar">
+    <h2 id="plan-title"></h2>
+    <button type="button" aria-pressed="false">Perbesar</button>
+    <button type="button" aria-label="Tutup pratinjau" autofocus>✕</button>
+  </div>
+  <div class="plan-viewport" tabindex="0" role="region" aria-label="Gambar denah">
+    <img alt="" />
+  </div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.plan-dialog')!;
+  const [zoom, close] = dialog.querySelectorAll('button');
+  const pane = dialog.querySelector<HTMLElement>('.plan-viewport')!;
+  const img = dialog.querySelector('img')!;
+  function magnify(on: boolean) {
+    dialog.classList.toggle('enlarged', on);
+    zoom.setAttribute('aria-pressed', String(on));
+    zoom.textContent = on ? 'Perkecil' : 'Perbesar';
+    pane.scrollLeft = (pane.scrollWidth - pane.clientWidth) / 2;
+    pane.scrollTop = (pane.scrollHeight - pane.clientHeight) / 2;
+    if (on) pane.focus({preventScroll:true});
+  }
+  document.querySelectorAll<HTMLAnchorElement>('a[data-plan]').forEach(link => {
+    link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !dialog.showModal) return;
+      e.preventDefault();
+      dialog.querySelector('h2')!.textContent = img.alt = link.dataset.plan!;
+      img.src = link.href;
+      dialog.showModal();
+      magnify(false);
+      window.dispatchEvent(new CustomEvent('tki:menu', {detail:true}));
+    });
+  });
+  zoom.onclick = () => magnify(!dialog.classList.contains('enlarged'));
+  img.onclick = zoom.onclick;
+  close.onclick = () => dialog.close();
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => window.dispatchEvent(new CustomEvent('tki:menu',{detail:false})));
+</script>
+<style>
+  .plan-dialog { width:min(95vw,1280px); max-width:none; max-height:93dvh; border:none; padding:0; color:var(--ink); overflow:hidden; border-radius:10px }
+  .plan-dialog::backdrop { background:#101b17c2 }
+  .plan-bar { display:flex; padding:14px 20px; align-items:center; gap:10px; background:var(--wash) }
+  .plan-bar h2 { font-size:clamp(16px,2vw,25px); line-height:1.25; letter-spacing:-.04em; font-weight:530; margin-right:auto }
+  .plan-bar button { height:42px; padding:0 15px; border:1px solid var(--rule); font-size:14px; border-radius:30px }
+  .plan-bar button:hover,button[aria-pressed=true] { background:var(--forest); color:white }
+  .plan-viewport { overflow:auto; height:min(72dvh,870px); overscroll-behavior:contain }
+  .plan-viewport img { width:100%; height:100%; object-fit:contain; cursor:zoom-in }
+  .enlarged img { width:max(1280px,155%); height:auto; max-width:none; cursor:zoom-out }
+  @media(max-width:640px) {
+    .plan-bar { padding:10px; gap:7px }
+    .plan-bar button { padding:0 11px; font-size:13px }
+    .plan-viewport { height:62dvh }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .plan-dialog[open] { animation:estate-enter .45s var(--ease) }
+  }
+</style>

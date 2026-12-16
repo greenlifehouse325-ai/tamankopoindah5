@@ -1,0 +1,31 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  image: string;
+  imageSet?: string;
+  sizes?: string;
+  alt: string;
+  label?: string;
+  action?: string;
+  href?: string;
+  caption?: string;
+  note?: string;
+  overlay?: boolean;
+  focus?: number;
+}
+const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, caption, note, overlay = false, focus = 32 } = Astro.props;
+const external = href?.startsWith('https://');
+---
+<section class:list={['page-hero', { 'page-hero--sky': overlay }]} style={`--hero-image:url('${image}');--hero-small:url('${image.replace('.1920.webp','.960.webp')}');--hero-focus:-${focus}%;`} aria-labelledby="hero-title">
+  <div class="page-hero-copy">
+    <div class="page-hero-heading">
+      {label && <p class="page-eyebrow">{label}</p>}
+      <h1 id="hero-title">{title.split('\n').map(line => <span>{line}</span>)}</h1>
+      {action && href && <a class="hero-book" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>{action}</a>}
+    </div>
+    <p class="page-hero-description">{description}</p>
+  </div>
+  <div class="page-hero-visual"><img src={image} srcset={imageSet} sizes={sizes} width="1920" height="960" alt={alt} fetchpriority="high" decoding="async" /></div>
+</section>
+{caption && <div class="hero-photo-note"><span>{caption}</span>{note && <span>{note}</span>}</div>}

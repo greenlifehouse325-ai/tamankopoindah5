@@ -1,0 +1,15 @@
+---
+const { count } = Astro.props as {count:number};
+---
+<div class="pager">
+  <button type="button" data-step class="estate-round" aria-label="Foto sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+  <span aria-hidden="true">{Array.from({length:count},(_,i) => <i class:list={{active:i===0}}></i>)}</span>
+  <button type="button" data-step class="estate-round" aria-label="Foto berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+</div>
+<style>
+  .pager { display:flex; width:fit-content; align-items:center; gap:16px }
+  span { display:flex; gap:4px }
+  i { width:13px; height:2px; background:currentColor; opacity:.32; transition:width .4s var(--ease),opacity .4s }
+  i.active { opacity:1; width:26px }
+  @media(prefers-reduced-motion:reduce){i{transition:none}}
+</style>

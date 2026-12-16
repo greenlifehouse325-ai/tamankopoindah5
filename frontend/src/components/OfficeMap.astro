@@ -1,0 +1,106 @@
+---
+import { site } from '../data/estate';
+// Pin Kantor Proyek Taman Kopo Indah yang ditautkan oleh halaman kontak TKI.
+const coordinates = '-6.9696268,107.5514779';
+const directions = 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(coordinates);
+const embed = 'https://maps.google.com/maps?' + new URLSearchParams({
+  q:coordinates, ll:coordinates, z:'17', hl:'id', t:'m', output:'embed',
+});
+---
+<section class="office-map" id="lokasi" aria-labelledby="map-title">
+  <div class="map-title" data-scroll-reveal>
+    <h2 id="map-title">Temui kami <em>di sini.</em></h2>
+    <div class="modes" role="group" aria-label="Tampilan Google Maps" hidden>
+      <button type="button" data-layer="m" aria-pressed="true">Peta</button>
+      <button type="button" data-layer="k" aria-pressed="false">Satelit</button>
+    </div>
+  </div>
+  <div class="map-grid" data-scroll-reveal>
+    <div class="address">
+      <svg class="route" viewBox="0 0 400 142" fill="none" aria-hidden="true">
+        <g stroke="#adc9a4" stroke-width="1" opacity=".3">
+          <path d="M-5 103 101 1m-37 9 88 90 109-87m-23 10 87 105m-138 7 94-76 46-35 79 91M34 103 169 3M148 93l-36 32M-8 21l80 75m176 8 103-90m-27 98 90-72"/>
+          <path d="m68 44 49 51 76-62-16-18M94 99l33 34m69-118 71 87m-116 36 70-60m-18 52 74-61m71 63 60-50"/>
+        </g>
+        <circle cx="43" cy="87" r="6" fill="#d0edac"/>
+        <path class="trace" pathLength="1" d="M43 87 99 35q8-7 16 2l37 43q7 9 16 2l35-27q9-6 16 3l27 32q6 7 15 1l52-40" stroke="#d0edac" stroke-width="2.8" stroke-linecap="round"/>
+        <g class="pin" fill="#d0edac"><path fill-rule="evenodd" d="M313 52c-8-11-18-23-18-33a18 18 0 1 1 36 0c0 10-10 22-18 33Zm0-26a7 7 0 1 0 0-14 7 7 0 1 0 0 14Z"/></g>
+      </svg>
+      <div>
+        <h3>Kantor pemasaran</h3>
+        <p>{site.address}</p>
+        <div class="hours">{site.hours.map(line => <p>{line}</p>)}</div>
+      </div>
+      <a class="go" href={directions} target="_blank" rel="noopener">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linejoin="round" d="M20.5 3.5 3 10.8l7.1 2.4L13 21Z"/></svg>
+        Petunjuk arah
+      </a>
+    </div>
+    <div class="canvas">
+      <iframe title="Google Maps kantor Taman Kopo Indah III Blok G1 No. 2A" data-map-src={embed}
+        loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      <noscript><a href={directions}>Buka lokasi di Google Maps</a></noscript>
+    </div>
+  </div>
+  <a class="external" href="https://goo.gl/maps/6FyqhgUseikHqHTV8" target="_blank" rel="noopener">Buka di Google Maps <span aria-hidden="true">↗</span></a>
+</section>
+<script>
+  const map = document.querySelector<HTMLIFrameElement>('[data-map-src]')!;
+  const modes = document.querySelector<HTMLElement>('.office-map .modes')!;
+  const buttons = modes.querySelectorAll('button');
+  const url = new URL(map.dataset.mapSrc!);
+  function show(layer: string) {
+    url.searchParams.set('t',layer);
+    if (map.src !== url.href) map.src = url.href;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===layer)));
+  }
+  const observer = new IntersectionObserver(([entry])=>{
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    if (!map.hasAttribute('src')) show('m');
+  },{rootMargin:'250px'});
+  observer.observe(map);
+  modes.hidden=false;
+  buttons.forEach(b=>b.onclick=()=>show(b.dataset.layer!));
+</script>
+<style>
+  .office-map { padding:clamp(68px,7vw,120px) var(--side); max-width:1810px; margin:auto }
+  .map-title { display:flex; align-items:end; justify-content:space-between; gap:24px; margin-bottom:34px }
+  h2 { font-size:clamp(42px,5.25vw,94px); line-height:1; font-weight:480; letter-spacing:-.065em }
+  em { font:italic 400 1.14em/1 'Contact Instrument',serif; color:#486740; letter-spacing:-.03em }
+  .modes:not([hidden]) { display:flex; padding:4px; gap:4px; border:1px solid #cbd3c7; border-radius:35px }
+  button { font-size:14px; min-height:40px; padding:8px 24px; border-radius:32px; transition:background .3s,color .3s }
+  button[aria-pressed=true] { background:#1c332b; color:#fff }
+  button[aria-pressed=false]:hover { background:#e9f1e6 }
+  .map-grid { display:grid; grid-template-columns:minmax(310px,32%) 1fr; border-radius:16px; overflow:clip; isolation:isolate; background:#e6ece4 }
+  .address { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:29px; background:#1c332b; padding:clamp(28px,3vw,52px); color:#fcfcf6 }
+  .route { width:100%; max-height:150px; overflow:visible }
+  h3 { margin:0 0 14px; font-size:clamp(25px,2vw,38px); font-weight:500; letter-spacing:-.045em; line-height:1.15 }
+  p { max-width:33ch; font-size:clamp(15px,1.15vw,19px); line-height:1.7; color:#e3ebdd }
+  .hours { margin-top:22px }
+  .hours p { font-size:clamp(13px,.95vw,16px) }
+  .go { display:flex; gap:14px; align-items:center; font-size:15px; font-weight:580; color:#162c20; background:#d0edac; padding:16px 23px; border-radius:32px }
+  .go svg { transition:transform .4s var(--ease) }
+  .go:hover svg { transform:translate(2px,-2px) rotate(12deg) }
+  .go:focus-visible { outline-color:white }
+  .canvas { position:relative; min-height:clamp(465px,37vw,675px) }
+  iframe { position:absolute; width:100%; height:100%; inset:0; border:0; background:#e6ece4 }
+  noscript a { position:relative; display:block; text-align:center; padding:30px }
+  .external { display:flex; margin:16px 0 0 auto; gap:12px; width:fit-content; border-bottom:1px solid #c3caba; padding:8px 0; font-size:14px }
+  @media(prefers-reduced-motion:no-preference) {
+    .is-revealed .trace { stroke-dasharray:1; animation:trace 1.65s var(--ease) .12s both }
+    .is-revealed .pin { transform-origin:313px 52px; animation:drop .55s var(--ease) .72s both }
+    @keyframes trace { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+    @keyframes drop { from { opacity:0; transform:translateY(-25px) scale(.7) } }
+  }
+  @media(max-width:760px) {
+    .map-title { flex-direction:column; align-items:start; margin-bottom:18px }
+    .map-grid { grid-template-columns:minmax(0,1fr) }
+    .canvas { grid-row:1; min-height:clamp(315px,46svh,450px) }
+    .address { position:relative; padding:26px; gap:22px }
+    .route { position:absolute; right:-38px; bottom:23px; width:45%; max-width:190px; opacity:.7; pointer-events:none }
+    .hours { margin-top:13px }
+    .go { font-size:14px; padding:14px 18px }
+  }
+  @media(max-width:395px) { .route { display:none } h2 { font-size:36px } }
+</style>

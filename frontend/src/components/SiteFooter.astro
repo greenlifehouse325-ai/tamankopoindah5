@@ -1,0 +1,28 @@
+---
+import catalog from '../../../shared/catalog.json';
+import { navigation } from '../data/navigation';
+import '../styles/footer.css';
+const { site } = catalog;
+const year = new Date().getFullYear();
+const invites = {
+  komersial: ['Lihat langsung', 'lokasi usaha.', 'Beri tahu kami jenis usaha dan ukuran ruang yang Anda perlukan.', 'Tanya ruang usaha', '/kontak/?minat=usaha#tulis-pesan'],
+  pengelolaan: ['Ada yang ingin', 'disampaikan?', 'Sertakan nama klaster dan patokan lokasi supaya kami bisa membantu.', 'Tulis pesan', '/kontak/?minat=pengelolaan#tulis-pesan'],
+  berita: ['Kenali', 'lingkungannya.', 'Lihat fasilitas, ruang bermain, dan peta Taman Kopo Indah V.', 'Lihat fasilitas', '/pengelolaan/#fasilitas'],
+};
+const page = Astro.url.pathname.split('/')[1];
+const [line1,line2,copy,action,href] = invites[page as keyof typeof invites] ??
+  ['Datang dan lihat','rumahnya.','Kenali rumah dan lingkungannya. Kami bantu atur waktu kunjungan Anda.', 'Atur kunjungan', '/kontak/?minat=kunjungan#tulis-pesan'];
+---
+<footer class="tki-footer">
+  <div class="tki-footer-invite" data-scroll-reveal>
+    <h2>{line1}<br />{line2}</h2>
+    <div><p>{copy}</p><a class="tki-footer-cta" href={href}>{action} <span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="tki-footer-grid">
+    <a class="tki-footer-brand" href="/" aria-label="Taman Kopo Indah — Beranda"><img src="/brand/tki-square.png" width="45" height="55" alt="" loading="lazy" /><span>taman kopo<br />indah <sup>V</sup><small>Bandung Selatan</small></span></a>
+    <nav aria-label="Jelajahi website"><h3>Jelajahi</h3>{navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}</nav>
+    <div class="tki-footer-office"><h3>Kantor pemasaran</h3><p>{site.address}</p><a href={site.maps} target="_blank" rel="noopener">Lihat peta <span aria-hidden="true">↗</span></a><p class="tki-footer-hours">{site.hours[0]}<br />{site.hours[1]}</p></div>
+    <div class="tki-footer-contact"><h3>Hubungi kami</h3><a href={`tel:${site.phoneHref}`}>{site.phone}</a><a href={`https://wa.me/${site.marketing[0].phone}`} target="_blank" rel="noopener">WhatsApp marketing <span aria-hidden="true">↗</span></a><a class="tki-footer-email" href={`mailto:${site.email}`}>{site.email}</a></div>
+  </div>
+  <div class="tki-footer-bottom"><span>© {year} Taman Kopo Indah V</span><div><a href={site.instagram} target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a><a href="#home">Kembali ke atas <span aria-hidden="true">↑</span></a></div></div>
+</footer>

@@ -1,0 +1,98 @@
+---
+import Photo from './Photo.astro';
+import { cluster } from '../data/estate';
+const park = cluster('gardenville');
+const stops = [
+  {title:'Tempat bermain.',file:park.gallery[6],label:'Taman bermain',text:'Di Gardenville ada ayunan dan perosotan untuk anak-anak.'},
+  {title:'Waktu bergerak.',file:'cluster/gardenville/fasilitas/lapangan-olahraga',label:'Lapangan olahraga',text:'Lapangan berpagar berada di tepi area hijau Gardenville.'},
+  {title:'Istirahat sebentar.',file:park.gallery[7],label:'Gazebo taman',text:'Di tepi jalan setapak, ada gazebo untuk duduk setelah berkeliling.'},
+];
+---
+<section id="ruang-bersama" class="walk estate-dark" aria-label="Ruang bersama di Gardenville">
+  <div class="viewport">
+    {stops.map((stop,i) =>
+      <article>
+        <div class="walk-photo"><Photo file={stop.file} alt={stop.label+' di Gardenville'} sizes="100vw"/></div>
+        <div class="walk-copy">
+          <span class="estate-meta">Gardenville &nbsp; / &nbsp; 0{i+1}</span>
+          <h2 class="estate-title">{stop.title}</h2>
+          <p>{stop.text}</p>
+        </div>
+      </article>)}
+    <div class="meter" aria-hidden="true">{stops.map(() => <i></i>)}</div>
+  </div>
+</section>
+<script>
+  // Freight / scroll-scene dari Portofolio. Foto lokal menggantikan video yang dicari per bingkai.
+  const walk = document.querySelector<HTMLElement>('.walk')!;
+  const viewport = walk.querySelector<HTMLElement>('.viewport')!;
+  const slides = [...walk.querySelectorAll('article')];
+  const meters = walk.querySelectorAll('i');
+  const motion = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:530px)');
+  const clamp = (p:number) => Math.max(0, Math.min(1,p));
+  let frame = 0;
+  let active = false;
+  function render() {
+    frame = 0;
+    if (!active || !motion.matches) return;
+    const rect = walk.getBoundingClientRect();
+    const height = viewport.offsetHeight;
+    const p = clamp((document.documentElement.clientHeight-height-rect.top)/Math.max(1,rect.height-height)) * slides.length;
+    slides.forEach((slide,i) => {
+      const progress = p-i;
+      const t = i===0 ? 1 : clamp((progress+.2)/.4);
+      const ease = t*t*(3-2*t);
+      slide.style.clipPath='inset('+(100-ease*100)+'% 0 0)';
+      slide.style.setProperty('--zoom',String(1.11-.11*clamp((progress+.2)/1.4)));
+      slide.style.setProperty('--rise',String(40*(1-ease))+'px');
+      meters[i].style.setProperty('--progress',String(clamp(progress)));
+    });
+  }
+  function queue() {
+    if (!frame && active && motion.matches) frame=requestAnimationFrame(render);
+  }
+  function sync() {
+    walk.classList.toggle('moving',motion.matches);
+    if (motion.matches && active) {
+      window.addEventListener('scroll',queue,{passive:true});
+      queue();
+    } else {
+      window.removeEventListener('scroll',queue);
+      if (!motion.matches) slides.forEach(slide=>slide.removeAttribute('style'));
+    }
+  }
+  new IntersectionObserver(([entry]) => {
+    active=entry.isIntersecting;
+    sync();
+  },{rootMargin:'200px'}).observe(walk);
+  new ResizeObserver(queue).observe(viewport);
+  motion.addEventListener('change',sync);
+  sync();
+</script>
+<style>
+  .walk { position:relative }
+  article { position:relative; height:clamp(390px,66svh,890px); overflow:hidden; isolation:isolate; display:flex; align-items:flex-end }
+  .walk-photo,.walk-photo::after { position:absolute; inset:0 }
+  .walk-photo { z-index:-1 }
+  .walk-photo :global(img) { width:100%; height:100%; object-fit:cover; transform:scale(var(--zoom,1)) }
+  .walk-photo::after { content:''; background:linear-gradient(168deg,transparent 24%,#08180e30 51%,#04180ddd) }
+  .walk-copy { padding:0 var(--side) clamp(62px,8svh,120px); transform:translateY(var(--rise,0px)) }
+  h2 { font-size:clamp(46px,7vw,120px); margin:20px 0 16px }
+  p { font-size:clamp(16px,1.32vw,23px); line-height:1.5; max-width:44ch; text-wrap:pretty }
+  .meter { display:none }
+  @media(prefers-reduced-motion:no-preference) and (min-height:530px) {
+    .moving { height:310svh }
+    .moving .viewport { position:sticky; height:calc(100svh - var(--nav-height)); top:var(--nav-height); overflow:hidden }
+    .moving article { position:absolute; inset:0; height:100% }
+    .moving article:not(:first-child) { clip-path:inset(100% 0 0) }
+    .moving .meter { display:flex; position:absolute; bottom:28px; right:var(--side); gap:5px }
+    .meter i { height:2px; width:clamp(42px,5vw,94px); background:#fff5 }
+    .meter i::after { content:''; display:block; height:100%; background:white; transform-origin:left; transform:scaleX(var(--progress,0)) }
+  }
+  @media(max-width:760px) {
+    .moving { max-height:268svh }
+    .walk-photo::after { background:linear-gradient(transparent 28%,#05120a44 45%,#05120aeb) }
+    h2 { font-size:clamp(40px,10.5vw,65px) }
+    .moving .meter { left:var(--side); right:auto }
+  }
+</style>

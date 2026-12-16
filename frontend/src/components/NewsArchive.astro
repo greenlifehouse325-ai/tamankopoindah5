@@ -1,0 +1,103 @@
+---
+import Photo from './Photo.astro';
+import { articles, articleUrl, dateText } from '../data/estate';
+const groups = ['Semua', ...new Set(articles.map(a=>a.category))];
+---
+<section class="estate-block archive" id="arsip" aria-labelledby="archive-title">
+  <div class="estate-head" data-scroll-reveal>
+    <h2 class="estate-title" id="archive-title">Arsip berita.</h2>
+    <label hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" placeholder="Cari artikel" aria-label="Cari artikel berdasarkan judul" />
+    </label>
+  </div>
+  <div class="tools" hidden>
+    <div class="estate-chips" role="group" aria-label="Kategori berita">
+      {groups.map((group,i)=><button type="button" data-group={group} aria-pressed={i===0}>{group}</button>)}
+    </div>
+    <span role="status" aria-live="polite">{articles.length} artikel</span>
+  </div>
+  <div class="archive-grid">
+    {articles.map(item =>
+      <article data-kind={item.category} data-scroll-reveal>
+        <a href={articleUrl(item)}>
+          <div class="estate-frame">
+            <Photo file={item.image} alt="" sizes="(max-width:600px) 28vw, (max-width:930px) 45vw, 30vw"/>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <div class="byline"><span>{item.category}</span><time datetime={item.date}>{dateText(item.date)}</time></div>
+          <h3>{item.title}</h3>
+        </a>
+      </article>)}
+  </div>
+  <div class="empty" hidden>
+    <p>Artikel belum ditemukan. Coba kata lain atau ubah kategori.</p>
+    <button class="estate-link" type="button">Tampilkan semua artikel</button>
+  </div>
+</section>
+<script>
+  // Filter Recognition di Portofolio, ditambah pencarian judul.
+  const archive = document.querySelector<HTMLElement>('#arsip')!;
+  const rows = [...archive.querySelectorAll('article')];
+  const controls = archive.querySelector<HTMLElement>('.tools')!;
+  const filters = [...controls.querySelectorAll('button')];
+  const search = archive.querySelector('input')!;
+  const empty = archive.querySelector<HTMLElement>('.empty')!;
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  let active = filters[0];
+  controls.hidden=false;
+  search.closest('label')!.hidden=false;
+  function filter(button:HTMLButtonElement) {
+    active=button;
+    filters.forEach(f=>f.setAttribute('aria-pressed',String(f===button)));
+    const query=search.value.toLocaleLowerCase('id-ID').trim();
+    let count=0;
+    for (const row of rows) {
+      const title=row.querySelector('h3')!.textContent!.toLocaleLowerCase('id-ID');
+      row.hidden=(button!==filters[0] && row.dataset.kind!==button.dataset.group) || !title.includes(query);
+      if (row.hidden) continue;
+      const card=row.querySelector('a')!;
+      card.getAnimations().forEach(a=>a.cancel());
+      if (!reduced.matches) card.animate([{opacity:.35,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:350,delay:Math.min(5,count)*35,easing:'ease-out',fill:'backwards'});
+      count++;
+    }
+    controls.querySelector('[role=status]')!.textContent=count+' artikel';
+    empty.hidden=count!==0;
+  }
+  filters.forEach(button=>button.onclick=()=>filter(button));
+  search.oninput=()=>filter(active);
+  empty.querySelector('button')!.onclick=()=>{ search.value=''; filter(filters[0]); search.focus(); };
+  if (search.value) filter(active);
+</script>
+<style>
+  .archive { background:var(--wash) }
+  .tools:not([hidden]),label:not([hidden]),.byline { display:flex; justify-content:space-between; align-items:center; gap:16px }
+  label { padding:10px 0; border-bottom:1px solid #7f897d; width:min(100%,315px) }
+  input { border:0; padding:3px 0; background:transparent; min-width:0; flex:1; font-size:16px; color:inherit }
+  .tools { margin:0 0 36px; flex-wrap:wrap }
+  [role=status] { color:var(--quiet); font-size:14px }
+  .archive-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:50px 2.2vw }
+  article a { display:block }
+  .estate-frame { position:relative; aspect-ratio:1.64 }
+  .estate-frame span { position:absolute; inset:auto 15px 15px auto; width:43px; height:43px; border-radius:50%; background:white; display:grid; place-items:center; font-size:20px; transition:transform .55s var(--ease) }
+  @media(hover:hover) {
+    .estate-frame span { transform:translateY(150%) rotate(-45deg) }
+    a:is(:hover,:focus-visible) .estate-frame span { transform:none }
+  }
+  .byline { margin:20px 0 12px; color:var(--quiet); font-size:clamp(12px,.93vw,17px); gap:8px; flex-wrap:wrap }
+  .byline span { color:var(--fern); font-weight:620 }
+  h3 { font-weight:500; margin:0; font-size:clamp(22px,1.9vw,38px); letter-spacing:-.042em; line-height:1.24; text-wrap:pretty }
+  .empty { padding:40px 0; line-height:1.7 }
+  .empty button { margin-top:10px }
+  @media(max-width:930px) { .archive-grid { grid-template-columns:1fr 1fr; gap:32px 20px } }
+  @media(max-width:600px) {
+    .archive-grid { grid-template-columns:1fr; gap:0 }
+    .tools { margin-bottom:16px }
+    label { width:100% }
+    article a { display:grid; grid-template-columns:27% 1fr; align-items:start; gap:7px 14px; border-top:1px solid var(--rule); padding:21px 0 }
+    .estate-frame { grid-row:1/3; aspect-ratio:.95; align-self:center }
+    .estate-frame span { display:none }
+    .byline { font-size:11px; margin:0; gap:3px 8px }
+    h3 { font-size:clamp(17px,4.8vw,23px) }
+  }
+</style>

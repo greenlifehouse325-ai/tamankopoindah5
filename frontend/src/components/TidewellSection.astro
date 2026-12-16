@@ -1,0 +1,85 @@
+---
+const cards = [
+  ['cluster/gardenville/eksterior/deretan-unit-horizontal', 'Hunian Gardenville'],
+  ['cluster/gardenville/interior/ruang-tamu-vertikal', 'Ruang tamu Gardenville'],
+  ['cluster/blossomville-townhouse/eksterior/rosella-tampak-depan', 'Blossomville Townhouse'],
+  ['cluster/grand-sommerville/interior/ruang-makan-dan-halaman', 'Interior Grand Sommerville'],
+  ['cluster/sherwood/eksterior/rosemary-foto-unit-depan', 'Rosemary Garden di Sherwood'],
+  ['cluster/gardenville/fasilitas/gazebo-taman', 'Taman Gardenville'],
+  ['cluster/gardenville/interior/area-makan-dan-dapur', 'Area makan dan dapur'],
+  ['cluster/tradepoint/eksterior/foto-deretan-unit', 'Ruang usaha Tradepoint'],
+  ['cluster/gardenville/eksterior/edelweiss-foto-unit', 'Tipe Edelweiss'],
+  ['cluster/grand-sommerville/interior/kamar-utama-view-01', 'Kamar utama Grand Sommerville'],
+  ['fasilitas/taman/taman-kawasan', 'Ruang terbuka kawasan'],
+  ['cluster/gardenville/eksterior/aster-foto-deretan-unit', 'Tipe Aster di Gardenville'],
+];
+const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwalkan%20kunjungan%20ke%20Taman%20Kopo%20Indah.';
+---
+<section class="tki-tide" id="life-in-motion" aria-label="Kehidupan di Taman Kopo Indah">
+  <div class="tki-tide-stage">
+    <div class="tki-tide-intro">
+      <span>TAMAN KOPO INDAH V &nbsp; / &nbsp; KESEHARIAN DI SINI</span>
+      <h2>Hidup di TKI.</h2>
+      <p>Gulir untuk melihat suasananya &nbsp; ↓</p>
+    </div>
+    <h3 class="tki-tide-process" aria-hidden="true">Di dalam rumah.<br />Di sekitar rumah.</h3>
+    <div class="tki-tide-deck" aria-label="Rumah dan lingkungan Taman Kopo Indah">
+      {cards.map(([file,alt],index) => <figure class="tki-tide-card" style={`--card-index:${index}`}><img src={`/images/${file}.480.webp`} alt={alt} width="480" height="640" loading="lazy" decoding="async" /></figure>)}
+    </div>
+    <div class="tki-tide-scene" aria-hidden="true">
+      <img class="tki-tide-landscape" src="/images/fasilitas/taman/taman-kawasan.1600.webp" alt="" width="1600" height="900" loading="lazy" />
+      <figure class="tki-tide-keepsake"><img src="/images/cluster/gardenville/eksterior/deretan-unit-horizontal.960.webp" alt="" width="960" height="640" loading="lazy" /><figcaption>GARDENVILLE &nbsp; / &nbsp; TKI V.</figcaption></figure>
+    </div>
+    <div class="tki-tide-finish">
+      <p class="tki-tide-finish-line">Lihat <img src="/images/cluster/gardenville/interior/ruang-tamu-vertikal.480.webp" alt="" width="300" height="300" loading="lazy" /> rumahnya. <span>Kunjungi kawasannya.</span></p>
+      <a href={booking} target="_blank" rel="noopener">Atur kunjungan &nbsp; ↗</a>
+    </div>
+    <div class="tki-tide-meter" aria-hidden="true"></div>
+  </div>
+</section>
+<script>
+  import { initializeTidewell } from '../scripts/tidewell';
+  const root = document.querySelector<HTMLElement>('.tki-tide');
+  const cleanup = root ? initializeTidewell(root) : () => {};
+  if (import.meta.hot) import.meta.hot.dispose(cleanup);
+</script>
+<style>
+  .tki-tide { --tide-top:var(--sticky-nav-offset,82px); background:#fff; color:#171717; position:relative }
+  .tki-tide-stage { overflow:hidden; isolation:isolate; text-align:center; position:relative }
+  .tki-tide-intro { padding:70px 24px 35px }
+  .tki-tide-intro span { font-size:12px; letter-spacing:.1em; font-weight:500 }
+  .tki-tide-intro h2 { font-size:clamp(42px,8vw,130px); font-weight:500; letter-spacing:-.075em; line-height:1.04; margin:24px auto }
+  .tki-tide-intro p { color:#666; font-size:15px }
+  .tki-tide-process { display:none }
+  .tki-tide-deck { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; padding:30px var(--side) 60px }
+  .tki-tide-card { margin:0; aspect-ratio:.75; border-radius:8px; overflow:hidden; background:#eee }
+  .tki-tide-card img { width:100%; height:100%; object-fit:cover }
+  .tki-tide-scene { display:none }
+  .tki-tide-finish { background:#171717; color:#fff; padding:70px var(--side); display:grid; justify-items:center; gap:35px }
+  .tki-tide-finish-line { font-size:clamp(38px,7vw,100px); line-height:1.1; letter-spacing:-.065em; font-weight:450 }
+  .tki-tide-finish-line>img { display:inline-block; width:1.04em; height:1.04em; object-fit:cover; border-radius:20%; vertical-align:middle; rotate:10deg; margin:0 .08em }
+  .tki-tide-finish-line>span { color:#a3a3a3 }
+  .tki-tide-finish a { font-size:12px; border-bottom:1px solid #ffffff80; padding:7px 0; width:max-content }
+  .tki-tide-meter { display:none }
+  .tki-tide[data-motion-ready] { height:495svh }
+  [data-motion-ready] .tki-tide-stage { position:sticky; top:var(--tide-top); height:calc(100svh - var(--tide-top)) }
+  [data-motion-ready] .tki-tide-intro { position:absolute; top:18%; left:0; width:100%; padding:0 20px }
+  [data-motion-ready] .tki-tide-intro h2 { font-size:min(10.5vw,14svh); margin:2.5svh auto 2svh }
+  [data-motion-ready] .tki-tide-process { display:block; position:absolute; left:50%; top:39%; transform:translate(-50%,-50%); margin:0; font-size:min(7vw,11svh); line-height:1; letter-spacing:-.07em; font-weight:500; width:85%; opacity:0 }
+  [data-motion-ready] .tki-tide-deck { display:block; padding:0 }
+  [data-motion-ready] .tki-tide-card { position:absolute; left:50%; top:50%; width:min(15.2vw,23svh); box-shadow:0 6px 22px #17171724,0 2px 4px #17171712; }
+  [data-motion-ready][data-active] .tki-tide-card { will-change:transform }
+  [data-motion-ready] .tki-tide-scene { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; display:grid; place-items:center; opacity:0; background:#e8ebe4 }
+  .tki-tide-landscape { position:absolute; inset:0; height:100%; width:100%; object-fit:cover }
+  .tki-tide-keepsake { position:relative; width:min(65svh,64vw); margin:0; background:#fff; padding:14px 14px 0; box-shadow:0 15px 65px #0003; transform-origin:55% 33%; rotate:0deg }
+  .tki-tide-keepsake>img { width:100%; height:auto; aspect-ratio:1.2; object-fit:cover }
+  .tki-tide-keepsake figcaption { padding:18px 4px; font-size:9px; font-weight:500; color:#555; letter-spacing:.07em }
+  [data-motion-ready] .tki-tide-finish { position:absolute; inset:0; opacity:0; padding:0; align-items:center; justify-items:start }
+  [data-motion-ready] .tki-tide-finish-line { white-space:nowrap; font-size:min(14vw,21svh); padding-left:6vw; letter-spacing:-.075em }
+  [data-motion-ready] .tki-tide-finish a { position:absolute; bottom:12%; left:50%; translate:-50% 0; font-size:16px }
+  [data-motion-ready] .tki-tide-meter { display:block; position:absolute; inset:auto 0 0; height:2px; background:#929292; transform:scaleX(0); transform-origin:left }
+  @media(max-width:700px) { .tki-tide { --tide-top:var(--nav-height,80px) }.tki-tide-deck { grid-template-columns:repeat(3,1fr); gap:12px }.tki-tide-intro span { font-size:12px }.tki-tide-intro p { font-size:12px } }
+  @media(max-width:479px) { .tki-tide { --tide-top:var(--nav-height,76px) }.tki-tide-deck { grid-template-columns:repeat(2,1fr) }.tki-tide-keepsake { padding:9px 9px 0 }.tki-tide-keepsake figcaption { font-size:7px; padding:13px 2px } }
+  @media(max-aspect-ratio:1/1) { [data-motion-ready] .tki-tide-intro h2 { font-size:13vw }[data-motion-ready] .tki-tide-card { width:26vw }[data-motion-ready] .tki-tide-process { font-size:10vw }.tki-tide-keepsake { width:86vw } }
+  @media(prefers-reduced-motion:reduce) { .tki-tide[data-motion-ready] { height:auto }[data-motion-ready] .tki-tide-stage { position:relative; top:0; height:auto }[data-motion-ready] .tki-tide-intro { position:relative; padding:70px 24px 35px; top:auto; opacity:1!important; transform:none!important }[data-motion-ready] .tki-tide-process,[data-motion-ready] .tki-tide-scene,[data-motion-ready] .tki-tide-meter { display:none }[data-motion-ready] .tki-tide-deck { display:grid; padding:30px var(--side) 50px }[data-motion-ready] .tki-tide-card { position:static; width:auto; transform:none!important; will-change:auto }[data-motion-ready] .tki-tide-finish { position:relative; opacity:1!important; padding:55px 24px; justify-items:center }[data-motion-ready] .tki-tide-finish-line { white-space:normal; transform:none!important; font-size:9vw; padding:0 }[data-motion-ready] .tki-tide-finish a { position:static; translate:none } }
+</style>

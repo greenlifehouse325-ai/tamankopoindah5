@@ -1,0 +1,19 @@
+{
+  "name": "taman-kopo-indah",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "engines": { "node": ">=22.23.4" },
+  "scripts": {
+    "dev": "concurrently --kill-others -n web,api \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:backend": "npm run start:dev --workspace backend",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run check --workspace frontend && npm run lint --workspace backend",
+    "test": "npm run test --workspace backend && npm run test:e2e --workspace backend"
+  },
+  "devDependencies": { "concurrently": "^10.1.0" },
+  "overrides": {
+    "@nestjs/cli": { "minimatch": "^11.0.13" }
+  }
+}

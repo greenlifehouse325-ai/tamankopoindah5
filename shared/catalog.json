@@ -1,0 +1,1572 @@
+{
+  "site": {
+    "name": "Taman Kopo Indah V",
+    "tagline": "Semakin Lengkap, Semakin Indah",
+    "phone": "022 85449079",
+    "phoneHref": "02285449079",
+    "email": "tamankopo.holisindah@yahoo.com",
+    "address": "Taman Kopo Indah III, Blok G1 No. 2A, Bandung, Jawa Barat",
+    "hours": [
+      "Senin – Jumat · 08.30–16.00",
+      "Sabtu · 08.30–14.00"
+    ],
+    "instagram": "https://www.instagram.com/tamankopoindahv/",
+    "maps": "https://www.google.com/maps/search/?api=1&query=Taman+Kopo+Indah+III+Blok+G1+No+2A+Bandung",
+    "marketing": [
+      {
+        "name": "Novi",
+        "phone": "628112290809"
+      },
+      {
+        "name": "Ella",
+        "phone": "6282218007191"
+      },
+      {
+        "name": "Neli",
+        "phone": "628112290565"
+      }
+    ]
+  },
+  "clusters": [
+    {
+      "slug": "gardenville",
+      "name": "Gardenville",
+      "category": "residential",
+      "tagline": "Ruang tumbuh untuk cerita keluarga.",
+      "description": "Cahaya yang masuk dengan leluasa, taman untuk bermain, dan ruang untuk setiap tahap kehidupan. Gardenville menghadirkan pilihan rumah satu dan dua lantai di lingkungan Taman Kopo Indah V.",
+      "hero": "cluster/gardenville/eksterior/camellia-render-view-01-versi-01.jpg",
+      "gallery": [
+        "cluster/gardenville/eksterior/deretan-unit-horizontal.jpg",
+        "cluster/gardenville/interior/ruang-keluarga-dan-tangga-versi-web.jpg",
+        "cluster/gardenville/interior/ruang-tamu-vertikal.jpg",
+        "cluster/gardenville/interior/render-ruang-keluarga.jpg",
+        "cluster/gardenville/interior/render-kamar-tidur.jpg",
+        "cluster/gardenville/interior/render-area-kerja.jpg",
+        "cluster/gardenville/fasilitas/taman-bermain.jpg",
+        "cluster/gardenville/fasilitas/gazebo-taman.jpg",
+        "cluster/gardenville/fasilitas/gerbang-gardenville.jpg"
+      ],
+      "siteplan": "cluster/gardenville/siteplan/siteplan-gardenville-oktober-2024.png",
+      "features": [
+        "One gate system",
+        "Keamanan 24 jam",
+        "Ruang terbuka hijau",
+        "Taman bermain",
+        "Area olahraga"
+      ],
+      "units": [
+        {
+          "slug": "edelweiss",
+          "name": "Edelweiss",
+          "building": 68,
+          "land": 60,
+          "bedrooms": 2,
+          "bathrooms": 2,
+          "carports": 1,
+          "floors": 2,
+          "image": "cluster/gardenville/eksterior/edelweiss-foto-unit.jpg",
+          "floorplan": "cluster/gardenville/denah/edelweiss-denah-5x12.jpg"
+        },
+        {
+          "slug": "aster",
+          "name": "Aster",
+          "building": 42,
+          "land": 72,
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "carports": 1,
+          "floors": 1,
+          "image": "cluster/gardenville/eksterior/aster-render-view-01.jpg",
+          "floorplan": "cluster/gardenville/denah/aster-denah.jpg"
+        },
+        {
+          "slug": "camellia",
+          "name": "Camellia",
+          "building": 80,
+          "land": 72,
+          "bedrooms": 2,
+          "bathrooms": 2,
+          "carports": 1,
+          "floors": 2,
+          "image": "cluster/gardenville/eksterior/camellia-render-view-02.jpg",
+          "floorplan": "cluster/gardenville/denah/camellia-denah.png"
+        },
+        {
+          "slug": "peony-a",
+          "name": "Peony A",
+          "building": 98,
+          "land": 96,
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "carports": 1,
+          "floors": 2,
+          "image": "cluster/gardenville/eksterior/peony-a-render.png",
+          "floorplan": "cluster/gardenville/denah/peony-a-denah.png"
+        },
+        {
+          "slug": "peony-b",
+          "name": "Peony B",
+          "building": 110,
+          "land": 112,
+          "bedrooms": 4,
+          "bathrooms": 3,
+          "carports": 2,
+          "floors": 2,
+          "image": "cluster/gardenville/eksterior/peony-b-render.png",
+          "floorplan": "cluster/gardenville/denah/peony-b-denah.png"
+        },
+        {
+          "slug": "peony-c",
+          "name": "Peony C",
+          "building": 95,
+          "land": 84,
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "carports": 2,
+          "floors": 2,
+          "image": "cluster/gardenville/eksterior/peony-c-render.png",
+          "floorplan": "cluster/gardenville/denah/peony-c-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/gardenville/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": "HwRmQ0jpsr0"
+    },
+    {
+      "slug": "blossomville-townhouse",
+      "name": "Blossomville Townhouse",
+      "category": "residential",
+      "tagline": "Hidup lapang. Berpikir ke depan.",
+      "description": "Arsitektur townhouse yang hangat dengan ruang keluarga yang lebih lapang. Blossomville mempertemukan kenyamanan sehari-hari dengan lingkungan yang dirancang untuk bertumbuh bersama Anda.",
+      "hero": "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan.jpg",
+      "gallery": [
+        "cluster/blossomville-townhouse/eksterior/rosella-b-render.png",
+        "cluster/blossomville-townhouse/fasilitas/gerbang-blossomville.jpg",
+        "cluster/blossomville-townhouse/fasilitas/taman-dan-area-bermain.jpg",
+        "cluster/blossomville-townhouse/eksterior/kawasan-blossomville.jpg"
+      ],
+      "siteplan": null,
+      "features": [
+        "One gate system",
+        "Keamanan 24 jam",
+        "Ruang terbuka hijau",
+        "Taman bermain"
+      ],
+      "units": [
+        {
+          "slug": "rosella-a",
+          "name": "Rosella A",
+          "building": 133,
+          "land": 112,
+          "bedrooms": 4,
+          "bathrooms": 3,
+          "carports": 2,
+          "floors": 2,
+          "image": "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan.jpg",
+          "floorplan": "cluster/blossomville-townhouse/denah/rosella-a-denah.png"
+        },
+        {
+          "slug": "rosella-b",
+          "name": "Rosella B",
+          "building": 145,
+          "land": 128,
+          "bedrooms": 4,
+          "bathrooms": 3,
+          "carports": 2,
+          "floors": 2,
+          "image": "cluster/blossomville-townhouse/eksterior/rosella-b-render.png",
+          "floorplan": "cluster/blossomville-townhouse/denah/rosella-b-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/blossomville-townhouse/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": "t_GsEZBDCZE"
+    },
+    {
+      "slug": "grand-sommerville",
+      "name": "Grand Sommerville",
+      "category": "residential",
+      "tagline": "Lebih banyak ruang untuk menikmati hidup.",
+      "description": "Hunian berkarakter dengan interior yang luas, pencahayaan alami, dan sirkulasi udara yang baik. Grand Sommerville dirancang untuk keluarga yang menghargai ruang dan privasi.",
+      "hero": "cluster/grand-sommerville/eksterior/alpine-render-versi-02.png",
+      "gallery": [
+        "cluster/grand-sommerville/eksterior/foto-unit-depan.jpg",
+        "cluster/grand-sommerville/interior/ruang-makan-dan-halaman.png",
+        "cluster/grand-sommerville/interior/ruang-keluarga-dan-ruang-makan.png",
+        "cluster/grand-sommerville/interior/kamar-utama-view-01.png",
+        "cluster/grand-sommerville/interior/kamar-utama-view-02.png"
+      ],
+      "siteplan": "cluster/grand-sommerville/siteplan/siteplan-grand-sommerville.png",
+      "features": [
+        "Interior yang luas",
+        "Pencahayaan alami",
+        "Sirkulasi udara",
+        "Lokasi strategis"
+      ],
+      "units": [
+        {
+          "slug": "alpine",
+          "name": "Alpine",
+          "building": 265,
+          "land": 264,
+          "bedrooms": "4+1",
+          "bathrooms": "3+1",
+          "carports": 2,
+          "floors": 2,
+          "image": "cluster/grand-sommerville/eksterior/alpine-render-versi-02.png",
+          "floorplan": "cluster/grand-sommerville/denah/alpine-a-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/grand-sommerville/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "sherwood",
+      "name": "Sherwood",
+      "category": "residential",
+      "tagline": "Keseharian yang terasa lebih hangat.",
+      "description": "Rumah keluarga dengan fasad modern, taman bermain, dan area olahraga. Di Sherwood, waktu berkualitas dimulai dari lingkungan terdekat rumah Anda.",
+      "hero": "cluster/sherwood/eksterior/rosemary-render-view-02-versi-02.jpg",
+      "gallery": [
+        "cluster/sherwood/eksterior/rosemary-foto-unit-depan.jpg",
+        "cluster/sherwood/eksterior/rosemary-foto-kawasan-horizontal.jpg",
+        "cluster/sherwood/eksterior/rosemary-foto-kawasan-vertikal.jpg",
+        "cluster/sherwood/interior/kunci-pintu-digital.jpg",
+        "cluster/sherwood/fasilitas/rosemary-taman-bermain.jpg",
+        "cluster/sherwood/fasilitas/rosemary-taman-olahraga.jpg",
+        "cluster/sherwood/eksterior/clover-render.jpg"
+      ],
+      "siteplan": "cluster/sherwood/siteplan/siteplan-sherwood.jpg",
+      "features": [
+        "Taman bermain anak",
+        "Area olahraga",
+        "Lingkungan hijau",
+        "Akses kawasan"
+      ],
+      "units": [
+        {
+          "slug": "rosemary-garden",
+          "name": "Rosemary Garden",
+          "building": 87,
+          "land": 90,
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "carports": 1,
+          "floors": 2,
+          "image": "cluster/sherwood/eksterior/rosemary-render-view-01-versi-web.jpg",
+          "floorplan": "cluster/sherwood/denah/rosemary-garden-denah.jpg"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/sherwood-2/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "pinewood-soho",
+      "name": "Pinewood S.O.H.O",
+      "category": "commercial",
+      "tagline": "Tempat ide bertemu peluang.",
+      "description": "Office, showroom, dan house dalam satu ruang yang fleksibel. Pinewood S.O.H.O memberi tempat bagi bisnis dan keseharian di kawasan yang telah berkembang.",
+      "hero": "cluster/pinewood-soho/eksterior/soho-render-depan-resolusi-tinggi.png",
+      "gallery": [
+        "cluster/pinewood-soho/eksterior/soho-render-perspektif-01.png",
+        "cluster/pinewood-soho/eksterior/soho-render-perspektif-02.png",
+        "cluster/pinewood-soho/eksterior/soho-render-depan-versi-web.png"
+      ],
+      "siteplan": "cluster/pinewood-soho/siteplan/siteplan-pinewood-soho.png",
+      "features": [
+        "One gate system",
+        "Keamanan 24 jam",
+        "Ruang terbuka hijau",
+        "Taman bermain",
+        "Jogging track",
+        "Area olahraga"
+      ],
+      "units": [
+        {
+          "slug": "office-showroom-house",
+          "name": "Office Showroom House",
+          "building": 142,
+          "land": 82.5,
+          "bedrooms": 2,
+          "bathrooms": 2,
+          "carports": 1,
+          "floors": 2,
+          "image": "cluster/pinewood-soho/eksterior/soho-render-perspektif-01.png",
+          "floorplan": "cluster/pinewood-soho/denah/unit-lebar-5m-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/pinewood-s-o-h-o/",
+      "label": "Komersial",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "tradepoint",
+      "name": "Tradepoint",
+      "category": "commercial",
+      "tagline": "Ruang usaha. Peluang yang lebih luas.",
+      "description": "Ruang komersial untuk toko, kafe, dan layanan profesional di tengah lingkungan hunian yang telah terbentuk. Tradepoint menawarkan pilihan unit dengan lebar 6 dan 8 meter.",
+      "hero": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-01.png",
+      "gallery": [
+        "cluster/tradepoint/eksterior/foto-deretan-unit.jpg",
+        "cluster/tradepoint/eksterior/unit-tradepoint-foto-depan.jpg",
+        "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-01.png",
+        "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-02.png"
+      ],
+      "siteplan": "cluster/tradepoint/siteplan/siteplan-tradepoint-revisi-6.jpg",
+      "features": [
+        "One gate system",
+        "Keamanan 24 jam",
+        "Ruang terbuka hijau",
+        "Taman bermain",
+        "Area komersial",
+        "Akses kawasan"
+      ],
+      "units": [
+        {
+          "slug": "lebar-6-meter",
+          "name": "Lebar 6 meter",
+          "building": "99/149",
+          "land": 150,
+          "bedrooms": null,
+          "bathrooms": null,
+          "carports": null,
+          "floors": null,
+          "image": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-01.png",
+          "floorplan": "cluster/tradepoint/denah/unit-lebar-6m-denah.jpg"
+        },
+        {
+          "slug": "lebar-8-meter",
+          "name": "Lebar 8 meter",
+          "building": "132/199",
+          "land": 200,
+          "bedrooms": null,
+          "bathrooms": null,
+          "carports": null,
+          "floors": null,
+          "image": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-02.png",
+          "floorplan": "cluster/tradepoint/denah/unit-lebar-8m-denah.jpg"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/tradepoint/",
+      "label": "Komersial",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "pinewood-redwood",
+      "name": "Pinewood / Redwood",
+      "category": "residential",
+      "tagline": "Lingkungan yang tumbuh bersama Anda.",
+      "description": "Kawasan hunian yang telah terbentuk dengan akses ke fasilitas olahraga, taman bermain, dan kebutuhan harian di sekitar Taman Kopo Indah.",
+      "hero": "cluster/pinewood-redwood/eksterior/kawasan-foto-versi-01.jpeg",
+      "gallery": [
+        "cluster/pinewood-redwood/eksterior/unit-render.jpeg",
+        "cluster/pinewood-redwood/eksterior/kawasan-foto-versi-03.png"
+      ],
+      "siteplan": "cluster/pinewood-redwood/siteplan/siteplan-pinewood-redwood.jpg",
+      "features": [
+        "Area olahraga",
+        "Taman bermain",
+        "Fasilitas umum"
+      ],
+      "units": [
+        {
+          "slug": "magnolia",
+          "name": "Magnolia",
+          "building": 131,
+          "land": null,
+          "bedrooms": null,
+          "bathrooms": null,
+          "carports": null,
+          "floors": null,
+          "image": "cluster/pinewood-redwood/eksterior/unit-render.jpeg",
+          "floorplan": null
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/pinewood-redwood-2/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "sommerville",
+      "name": "Sommerville",
+      "category": "residential",
+      "tagline": "Rumah yang dekat dengan keseharian.",
+      "description": "Suasana lingkungan yang teduh dan pilihan rumah dengan penataan ruang yang fungsional. Sommerville menghubungkan tempat tinggal Anda dengan fasilitas kawasan.",
+      "hero": "cluster/sommerville/eksterior/kawasan-sommerville.jpg",
+      "gallery": [
+        "cluster/sommerville/eksterior/orchid-render.png",
+        "cluster/sommerville/eksterior/orchid-foto-unit.jpg"
+      ],
+      "siteplan": "cluster/sommerville/siteplan/siteplan-sommerville.jpg",
+      "features": [
+        "Area olahraga",
+        "Taman bermain",
+        "Fasilitas umum"
+      ],
+      "units": [
+        {
+          "slug": "orchid",
+          "name": "Orchid",
+          "building": 51,
+          "land": 102,
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "carports": 1,
+          "floors": 1,
+          "image": "cluster/sommerville/eksterior/orchid-render.png",
+          "floorplan": "cluster/sommerville/denah/orchid-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/sommerville-2/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    },
+    {
+      "slug": "springville",
+      "name": "Springville",
+      "category": "residential",
+      "tagline": "Awal yang baik untuk cerita baru.",
+      "description": "Pilihan hunian di lingkungan yang asri, dengan ruang terbuka dan fasilitas pendukung keseharian. Temukan karakter rumah Anda di Springville.",
+      "hero": "cluster/springville/eksterior/kawasan-springville.png",
+      "gallery": [
+        "cluster/springville/eksterior/acacia-render.jpeg",
+        "cluster/springville/eksterior/ebony-render.jpeg",
+        "cluster/springville/eksterior/ebony-foto-unit.jpeg",
+        "cluster/springville/eksterior/acacia-foto-unit.jpeg"
+      ],
+      "siteplan": "cluster/springville/siteplan/siteplan-springville.png",
+      "features": [
+        "Area olahraga",
+        "Taman bermain",
+        "Fasilitas umum"
+      ],
+      "units": [
+        {
+          "slug": "ebony",
+          "name": "Ebony",
+          "building": 51,
+          "land": 108,
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "carports": 1,
+          "floors": 1,
+          "image": "cluster/springville/eksterior/ebony-render.jpeg",
+          "floorplan": "cluster/springville/denah/ebony-denah.png"
+        },
+        {
+          "slug": "acacia",
+          "name": "Acacia",
+          "building": 113,
+          "land": 120,
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "carports": 1,
+          "floors": 1,
+          "image": "cluster/springville/eksterior/acacia-render.jpeg",
+          "floorplan": "cluster/springville/denah/acacia-denah.png"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/cluster/springville-2/",
+      "label": "Hunian",
+      "availability": "Konsultasikan ketersediaan",
+      "video": null
+    }
+  ],
+  "articles": [
+    {
+      "slug": "kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah",
+      "title": "Kirab Budaya Cap Go Meh di Kabupaten Bandung Disambut Meriah",
+      "date": "2025-02-17",
+      "category": "Kabar kawasan",
+      "image": "berita/cap-go-meh/kirab-budaya.jpg",
+      "excerpt": "Puncak perayaan Cap Go Meh 2025 di Kabupaten Bandung, Jawa Barat, berlangsung meriah. Ribuan warga, baik keturunan Tionghoa maupun masyarakat sekitar, memadati Taman Kopo Indah (TKI), Kecamatan Margaa…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Puncak perayaan Cap Go Meh 2025 di Kabupaten Bandung, Jawa Barat, berlangsung meriah. Ribuan warga, baik keturunan Tionghoa maupun masyarakat sekitar, memadati Taman Kopo Indah (TKI), Kecamatan Margaasih, untuk menyaksikan kirab budaya, Jumat (14/2/2025). Atraksi Barongsai dan Liang Liong menjadi tontonan utama yang dinantikan. Warga mulai berkumpul sejak pagi di Klenteng Tridharma Amal Bhakti dan sepanjang Jalan Raya Komplek TKI. Pawai budaya ini menempuh rute sepanjang 5 kilometer, dimulai dari klenteng hingga ke Jalan Raya TKI. Penasihat Kirab Budaya Perayaan Cap Go Meh, Andreas Sutanto, mengapresiasi antusiasme masyarakat yang hadir. Menurutnya, acara ini tidak hanya sebagai perayaan budaya, tetapi juga simbol toleransi antarwarga."
+        },
+        {
+          "type": "paragraph",
+          "text": "Baca Selengkapnya di: https://bandung.kompas.com/read/2025/02/14/212038878/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah#google_vignette ."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2025/02/17/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "sampurasun-wargi-margaasih",
+      "title": "Sampurasun wargi Margaasih!",
+      "date": "2024-10-29",
+      "category": "Kabar kawasan",
+      "image": "berita/pengelolaan-sampah/kegiatan-warga-03.png",
+      "excerpt": "Jumat(11/10/2024), Sehubungan dengan adanya program dari @dlhbandungkab tentang Pengelolaan Sampah secara Mandiri, Pengelola Perumahan Taman Kopo Indah V membuat Tempat Pengelolaan Sampah Reuse, Reduc…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Jumat(11/10/2024), Sehubungan dengan adanya program dari @dlhbandungkab tentang Pengelolaan Sampah secara Mandiri, Pengelola Perumahan Taman Kopo Indah V membuat Tempat Pengelolaan Sampah Reuse, Reduce, dan Recycle (TPS3R) sistem Bata Terawang."
+        },
+        {
+          "type": "paragraph",
+          "text": "Kegiatan Sosialisasi Pengelolaan Sampah Organik Sistem Bata Terawang dilaksanakan dengan tujuan untuk memperkenalkan kepada warga dan pengurus TKI V agar semakin sadar akan pentingnya melakukan pemilahan sampah organik dan non organik dari rumah."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dihadiri oleh Kepala Dinas Lingkungan Hidup Kabupaten Bandung beserta jajaran, Camat beserta Sekcam Margaasih, Pj. Kepala Desa Rahayu, Pihak Manajemen TKI V, Ketua RW dan RT beserta warga wilayah TKI V."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam kesempatan itu, Kepala Dinas @dlhbandungkab menyampaikan bahwa sehubungan sedang adanya krisis dan pembatasan Quota pada TPA Sarimukti maka diperlukan adanya Pengurangan dan Penanganan Sampah. Adapun cara yang paling mudah ialah Mengurangi Sampah di Rumah salah satunya membuat Lubang Cerdas Organik. Selain itu, membawa Tumbler atau tempat minum dan membawa kantong belanja sendiri dapat mengurangi sampah."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan adanya kesadaran masyarakat untuk Mengurangi Sampah semoga dapat meminimalisir tumpukkan sampah sehingga tercipta lingkungan yang bersih, nyaman, dan sehat untuk kita semua."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/29/sampurasun-wargi-margaasih/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "alasan-pentingnya-sertifikat-hak-milik",
+      "title": "Alasan Pentingnya Sertifikat Hak Milik",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "excerpt": "Investasi di sektor properti sering kali dianggap sebagai salah satu cara paling efektif untuk melindungi masa depan finansial. Namun, agar investasi Anda benar-benar aman dan memberikan keuntungan, p…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Investasi di sektor properti sering kali dianggap sebagai salah satu cara paling efektif untuk melindungi masa depan finansial. Namun, agar investasi Anda benar-benar aman dan memberikan keuntungan, penting untuk memperhatikan aspek legalitasnya."
+        },
+        {
+          "type": "paragraph",
+          "text": "Sertifikat Hak Milik (SHM) berfungsi sebagai jaminan untuk memastikan keamanan investasi properti Anda. Dengan memiliki SHM, Anda tidak hanya mendapatkan kepastian kepemilikan yang solid, tetapi juga mempermudah proses transaksi jual beli, penggadaian properti, atau bahkan penyerahannya kepada ahli waris."
+        },
+        {
+          "type": "heading",
+          "text": "1. Definisi Sertifikat Hak Milik (SHM)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Sertifikat Hak Milik (SHM) adalah dokumen resmi yang diterbitkan oleh Badan Pertanahan Nasional (BPN) yang berfungsi sebagai bukti sah kepemilikan atas tanah dan bangunan. SHM merupakan bukti paling valid dan dapat diandalkan yang menunjukkan siapa pemilik sah dari suatu properti."
+        },
+        {
+          "type": "heading",
+          "text": "2. Fungsi Sertifikat Hak Milik (SHM)"
+        },
+        {
+          "type": "paragraph",
+          "text": "SHM memiliki beberapa fungsi krusial, antara lain:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Bukti Kepemilikan yang Valid . SHM berperan sebagai dokumen otentik yang menegaskan bahwa Anda adalah pemilik sah tanah dan bangunan tersebut. Dengan memiliki SHM, Anda memperoleh hak penuh untuk menggunakan dan memanfaatkan properti sesuai dengan hukum yang berlaku."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jaminan Keamanan . SHM memberikan perlindungan atas kepemilikan Anda. Dengan adanya sertifikat ini, Anda terlindungi dari kemungkinan klaim kepemilikan yang dapat diajukan oleh pihak lain."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Kemudahan dalam Transaksi . SHM sangat diperlukan dalam berbagai transaksi properti, seperti jual beli, gadai, atau hibah. Keberadaan SHM memperlancar proses transaksi karena memberikan kepastian hukum bagi semua pihak yang terlibat."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Meningkatkan Nilai Jual . Properti yang memiliki SHM biasanya memiliki nilai jual yang lebih tinggi dibandingkan dengan yang tidak memiliki sertifikat. Hal ini disebabkan oleh kepastian hukum yang diberikan oleh SHM, yang mengurangi risiko bagi calon pembeli."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Sebagai Agunan . SHM dapat digunakan sebagai jaminan untuk memperoleh pinjaman dari bank atau lembaga keuangan lainnya."
+        },
+        {
+          "type": "heading",
+          "text": "3. Keuntungan Memiliki SHM"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Memberikan jaminan kepemilikan yang kuat."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Memudahkan transaksi jual beli."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Meningkatkan nilai jual properti."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Dapat digunakan sebagai agunan untuk mendapatkan pinjaman bank."
+        },
+        {
+          "type": "heading",
+          "text": "4. Risiko Jika Tidak Memiliki SHM"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Berpotensi terjadi sengketa kepemilikan."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Menyulitkan proses transaksi jual beli."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Mengakibatkan nilai jual properti menjadi rendah."
+        },
+        {
+          "type": "heading",
+          "text": "5. Cara Memastikan Keaslian SHM"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Periksa keaslian SHM di kantor pertanahan setempat."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pastikan tidak ada sengketa atau beban yang terkait dengan tanah tersebut."
+        },
+        {
+          "type": "paragraph",
+          "text": "Memiliki SHM sangat penting karena memberikan banyak keuntungan, seperti keamanan kepemilikan, kemudahan dalam transaksi, dan peningkatan nilai jual properti. Sebaliknya, tidak memiliki SHM dapat menyebabkan risiko sengketa serta kesulitan dalam melakukan transaksi."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/alasan-pentingnya-sertifikat-hak-milik/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "ciptakan-rumah-impian-dalam-gaya-hidup-modern",
+      "title": "Ciptakan Rumah Impian dalam Gaya Hidup Modern",
+      "date": "2024-10-23",
+      "category": "Inspirasi",
+      "image": "cluster/gardenville/interior/ruang-keluarga-versi-artikel.jpg",
+      "excerpt": "Konsep rumah dengan desain yang fleksibel semakin diminati oleh banyak orang, terutama bagi mereka yang ingin hunian yang bisa disesuaikan dengan kebutuhan dan preferensi pribadi.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Konsep rumah dengan desain yang fleksibel semakin diminati oleh banyak orang, terutama bagi mereka yang ingin hunian yang bisa disesuaikan dengan kebutuhan dan preferensi pribadi."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan gaya hidup modern yang terus berubah, rumah bebas desain menawarkan kebebasan untuk menciptakan tempat tinggal ideal yang selaras dengan cara hidup pemiliknya."
+        },
+        {
+          "type": "paragraph",
+          "text": "Lalu, mengapa perlu memilih rumah bergaya hidup modern? Yuk, cek alasannya!"
+        },
+        {
+          "type": "heading",
+          "text": "1. Fleksibilitas dalam Penataan Ruang"
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan rumah bebas desain, pemilik memiliki kebebasan untuk mengatur ruang sesuai dengan keinginan. Anda dapat menyesuaikan dimensi dan fungsi setiap ruangan, seperti menciptakan ruang keluarga yang lebih luas, menambah kamar tidur, atau merancang ruang kerja yang nyaman. Fleksibilitas ini sangat penting bagi individu atau keluarga yang memiliki gaya hidup yang aktif dan terus berkembang."
+        },
+        {
+          "type": "heading",
+          "text": "2. Personalisasi Tanpa Batas"
+        },
+        {
+          "type": "paragraph",
+          "text": "Setiap orang memiliki cita rasa dan preferensi yang berbeda dalam hal desain interior dan eksterior. Konsep rumah bebas desain memungkinkan Anda untuk mempersonalisasi hunian secara maksimal, mulai dari pemilihan material, warna dinding, jenis lantai, hingga pengaturan ruangan. Dengan demikian, Anda dapat menciptakan suasana yang sepenuhnya mencerminkan kepribadian dan gaya hidup Anda."
+        },
+        {
+          "type": "heading",
+          "text": "3. Ekspresi Kreatif dalam Dekorasi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Konsep ini memberikan kesempatan bagi Anda untuk menyalurkan kreativitas dalam mendekorasi. Anda tidak perlu terikat pada tema atau gaya tertentu yang telah ditentukan oleh penjual. Baik itu gaya minimalis, industrial, atau bohemian, semua bisa diterapkan dengan mudah. Bahkan, Anda dapat menggabungkan berbagai gaya untuk menciptakan tampilan yang unik dan sesuai dengan selera Anda."
+        },
+        {
+          "type": "heading",
+          "text": "4. Mengurangi Biaya Renovasi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Saat membeli rumah yang telah memiliki desain tertentu, seringkali ada bagian yang perlu direnovasi agar sesuai dengan selera dan kebutuhan. Dengan rumah bebas desain, kemungkinan ini dapat diminimalkan, karena Anda dapat menentukan setiap detail desain dari awal. Ini tentu saja membantu menghemat biaya renovasi yang mungkin diperlukan jika Anda memilih rumah dengan desain yang kurang sesuai."
+        },
+        {
+          "type": "heading",
+          "text": "5. Menciptakan Ruang Multifungsi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam era modern, kebutuhan akan ruang yang dapat berfungsi ganda semakin penting. Rumah bebas desain memungkinkan Anda merancang ruang multifungsi yang bisa beradaptasi dengan berbagai aktivitas, seperti ruang keluarga yang juga berfungsi sebagai ruang kerja atau kamar tidur yang dilengkapi area bermain untuk anak. Hal ini sangat berguna untuk mengoptimalkan penggunaan ruang dalam hunian yang tidak terlalu besar."
+        },
+        {
+          "type": "paragraph",
+          "text": "Jadi, tertarik untuk miliki rumah hunian bergaya hidup modern?"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/ciptakan-rumah-impian-dalam-gaya-hidup-modern/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "desain-interior-perumahan-taman-kopo-indah",
+      "title": "Desain Interior Perumahan Taman Kopo Indah",
+      "date": "2024-10-23",
+      "category": "Inspirasi",
+      "image": "cluster/gardenville/interior/ruang-keluarga-dan-tangga-resolusi-tinggi.jpg",
+      "excerpt": "Desain interior berfokus pada pengaturan dan estetika ruang. Ini mencakup pemilihan furnitur, pencahayaan, dan dekorasi yang dirancang untuk menciptakan kenyamanan dan fungsionalitas sesuai dengan gay…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Desain interior berfokus pada pengaturan dan estetika ruang. Ini mencakup pemilihan furnitur, pencahayaan, dan dekorasi yang dirancang untuk menciptakan kenyamanan dan fungsionalitas sesuai dengan gaya hidup penghuninya."
+        },
+        {
+          "type": "paragraph",
+          "text": "Di sisi lain, desain eksterior berkaitan dengan penataan tampilan luar bangunan, termasuk atap, dan lanskap, yang dirancang untuk memberikan kesan pertama yang menarik dan sejalan dengan lingkungan sekitar."
+        },
+        {
+          "type": "heading",
+          "text": "Elemen Penting Desain Interior"
+        },
+        {
+          "type": "paragraph",
+          "text": "Desain interior mencakup berbagai aspek yang mendukung kenyamanan dan estetika dalam ruang, yaitu:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Tata Letak : Pengaturan furnitur dan elemen ruang yang memperhatikan fungsionalitas dan kenyamanan."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Furnitur : Pemilihan furnitur yang proporsional dan sesuai dengan tema ruangan."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Warna : Penggunaan palet warna untuk menciptakan suasana yang diinginkan."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pencahayaan : Pengaturan pencahayaan yang menonjolkan karakter ruangan dan mendukung berbagai aktivitas."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Dekorasi : Aksesori dan elemen dekoratif yang memperkaya estetika ruang."
+        },
+        {
+          "type": "heading",
+          "text": "Prinsip Dasar Desain Interior"
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam merancang interior, ada beberapa prinsip yang harus diperhatikan untuk menghasilkan desain yang baik:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Keseimbangan : Distribusi elemen secara merata untuk menciptakan stabilitas visual."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Keserasian : Kombinasi warna, tekstur, dan bentuk yang harmonis."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Penekanan : Menonjolkan titik fokus tertentu dalam ruang."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Ritme : Pengulangan elemen untuk menciptakan aliran visual yang dinamis."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Proporsi : Keselarasan ukuran furnitur dengan ukuran ruangan."
+        },
+        {
+          "type": "heading",
+          "text": "Tujuan Utama Desain Interior"
+        },
+        {
+          "type": "paragraph",
+          "text": "Desain interior bertujuan untuk menciptakan ruang yang tidak hanya fungsional dan nyaman, tetapi juga estetis. Dengan desain yang baik, ruang dapat disesuaikan dengan kebutuhan penghuni, meningkatkan produktivitas, kenyamanan, dan nilai visualnya. Selain itu, desain yang baik juga dapat meningkatkan kesejahteraan psikologis dengan menciptakan suasana yang menyenangkan dan mendukung aktivitas sehari-hari."
+        },
+        {
+          "type": "paragraph",
+          "text": "Desain interior berfokus pada kenyamanan dan keindahan ruang di dalam rumah, sedangkan desain eksterior menonjolkan tampilan luar bangunan yang mencerminkan karakter dan memberikan perlindungan. Memahami elemen dan prinsip dasar ini sangat penting untuk menciptakan hunian yang ideal, baik dari segi fungsionalitas maupun nilai estetika."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan perencanaan yang tepat, Anda dapat menciptakan rumah yang tidak hanya indah secara visual, tetapi juga nyaman dan sesuai dengan gaya hidup Anda. Kami juga memiliki rekomendasi rumah dengan desain bebas yang dapat mewujudkan interior rumah impian Anda."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/desain-interior-perumahan-taman-kopo-indah/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "kriteria-perumahan-ideal",
+      "title": "Kriteria Perumahan Ideal",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "cluster/sommerville/eksterior/kawasan-sommerville.jpg",
+      "excerpt": "Perumahan yang ideal adalah investasi penting bagi setiap keluarga. Populasi yang terus berkembang dan urbanisasi yang meningkat, kebutuhan akan hunian yang nyaman dan berkualitas semakin mendesak.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Perumahan yang ideal adalah investasi penting bagi setiap keluarga. Populasi yang terus berkembang dan urbanisasi yang meningkat, kebutuhan akan hunian yang nyaman dan berkualitas semakin mendesak."
+        },
+        {
+          "type": "paragraph",
+          "text": "Memilih perumahan yang tepat bukan hanya soal lokasi, tetapi juga melibatkan berbagai aspek lainnya yang penting diperhatikan. Apa sajakah aspek-aspek tersebut? Mari simak penjelasan dibawah ini!"
+        },
+        {
+          "type": "heading",
+          "text": "1. Lokasi Strategis"
+        },
+        {
+          "type": "paragraph",
+          "text": "Lokasi adalah salah satu faktor terpenting dalam memilih perumahan. Rumah di lokasi strategis akan mempermudah mobilitas dan mendukung aktivitas sehari-hari."
+        },
+        {
+          "type": "paragraph",
+          "text": "Idealnya, perumahan terletak dekat dengan pusat perbelanjaan, sekolah, rumah sakit, kantor, dan tempat ibadah."
+        },
+        {
+          "type": "paragraph",
+          "text": "Tidak lupa, perumahan yang baik harus memiliki akses mudah ke transportasi umum seperti bus, kereta, atau jalan raya utama untuk mobilitas yang efisien."
+        },
+        {
+          "type": "heading",
+          "text": "2. Keamanan dan Kenyamanan Lingkungan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Keamanan adalah prioritas utama dalam memilih hunian. Lingkungan yang aman akan memberikan rasa tenang bagi Anda dan keluarga."
+        },
+        {
+          "type": "paragraph",
+          "text": "Penting untuk memastikan bahwa fasilitas keamanan seperti penjagaan di gerbang utama, CCTV, dan sistem pengawasan lingkungan sangat penting untuk menjaga keamanan."
+        },
+        {
+          "type": "heading",
+          "text": "3. Fasilitas Umum yang Memadai"
+        },
+        {
+          "type": "paragraph",
+          "text": "Fasilitas umum yang lengkap di dalam perumahan akan mempermudah kehidupan sehari-hari dan meningkatkan kenyamanan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Perumahan yang ideal menyediakan area hijau untuk rekreasi dan aktivitas fisik seperti taman bermain anak atau jogging track."
+        },
+        {
+          "type": "paragraph",
+          "text": "Kehadiran tempat ibadah atau ruang komunitas di dalam perumahan mempermudah penghuni untuk berinteraksi dan menjalani kehidupan sosial."
+        },
+        {
+          "type": "heading",
+          "text": "4. Kualitas Bangunan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Kualitas konstruksi dan material bangunan adalah aspek teknis yang sangat penting dalam menentukan perumahan yang ideal."
+        },
+        {
+          "type": "paragraph",
+          "text": "Pastikan rumah dibangun dengan material berkualitas dan sesuai standar konstruksi. Rumah yang kuat akan lebih tahan lama dan meminimalisasi biaya perawatan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Rumah yang baik harus memiliki desain yang fungsional dengan tata letak yang optimal, pencahayaan alami yang cukup, serta ventilasi yang baik."
+        },
+        {
+          "type": "heading",
+          "text": "5. Lingkungan yang Bersih dan Terawat"
+        },
+        {
+          "type": "paragraph",
+          "text": "Lingkungan yang bersih dan terawat akan mendukung kesehatan dan kenyamanan penghuni. Sistem pengelolaan sampah yang baik serta saluran air yang terawat adalah tanda-tanda perumahan yang dikelola dengan profesional."
+        },
+        {
+          "type": "paragraph",
+          "text": "Pilih perumahan yang memiliki sistem pengumpulan dan pengelolaan sampah yang efisien, serta program daur ulang. Area seperti taman, jalan, dan trotoar harus selalu terjaga kebersihannya."
+        },
+        {
+          "type": "paragraph",
+          "text": "Memilih perumahan yang ideal bukanlah tugas yang mudah, namun dengan memperhatikan kriteria-kriteria di atas, Anda bisa menemukan hunian yang tidak hanya nyaman untuk ditempati, tetapi juga memiliki nilai investasi yang baik. Lokasi strategis, keamanan, kualitas bangunan, dan fasilitas pendukung adalah beberapa faktor utama yang perlu dipertimbangkan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan melakukan riset yang tepat dan tidak terburu-buru dalam membuat keputusan, Anda akan lebih mudah menemukan perumahan yang benar-benar ideal untuk Anda dan keluarga. Semoga panduan ini membantu Anda dalam membuat keputusan yang tepat dalam memilih hunian impian Anda."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/kriteria-perumahan-ideal/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "merawat-rumah-sebagai-investasi-jangka-panjang",
+      "title": "Merawat Rumah sebagai Investasi Jangka Panjang",
+      "date": "2024-10-23",
+      "category": "Inspirasi",
+      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "excerpt": "Salah satu keputusan terbaik untuk menjaga nilai dan kenyamanan tempat tinggal Anda ialah dengan merawat rumah. Merawat rumah bukan hanya sekadar memperbaiki kerusakan yang terlihat, tetapi mencakup b…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Salah satu keputusan terbaik untuk menjaga nilai dan kenyamanan tempat tinggal Anda ialah dengan merawat rumah. Merawat rumah bukan hanya sekadar memperbaiki kerusakan yang terlihat, tetapi mencakup berbagai aspek yang dapat meningkatkan kualitas hidup serta melindungi nilai aset Anda. Berikut adalah alasan mengapa merawat rumah adalah investasi jangka panjang yang sangat berharga."
+        },
+        {
+          "type": "heading",
+          "text": "1. Pencegahan Kerusakan yang Lebih Besar"
+        },
+        {
+          "type": "paragraph",
+          "text": "Perawatan rumah secara rutin adalah pencegahan kerusakan yang lebih besar. Masalah kecil, seperti retakan pada dinding atau kebocoran atap, jika tidak ditangani segera, dapat berkembang menjadi kerusakan yang lebih serius dan mahal untuk diperbaiki. Dengan melakukan pemeriksaan dan perawatan rutin, Anda dapat mengidentifikasi dan memperbaiki masalah sebelum menjadi lebih besar, sehingga menghemat biaya di masa depan."
+        },
+        {
+          "type": "heading",
+          "text": "2. Meningkatkan Nilai Properti"
+        },
+        {
+          "type": "paragraph",
+          "text": "Rumah yang terawat dengan baik cenderung memiliki nilai jual yang lebih tinggi. Jika Anda berencana untuk menjual rumah di masa depan, menjaga kondisi fisik rumah menjadi sangat penting. Calon pembeli biasanya lebih tertarik pada properti yang menunjukkan tanda-tanda perawatan yang baik. Dengan investasi dalam perawatan, Anda dapat memastikan bahwa rumah Anda tetap menjadi aset berharga."
+        },
+        {
+          "type": "heading",
+          "text": "3. Kenyamanan dan Kesehatan Penghuni"
+        },
+        {
+          "type": "paragraph",
+          "text": "Lingkungan yang bersih dan terawat dapat meningkatkan kenyamanan dan kesehatan penghuni. Rumah yang terawat baik akan menyediakan suasana yang nyaman untuk tinggal dan beraktivitas. Sebaliknya, rumah yang tidak terawat dapat menyebabkan stres dan mempengaruhi kesehatan mental dan fisik penghuni. Dengan menjaga kebersihan, kualitas udara, dan kondisi struktur, Anda menciptakan lingkungan yang mendukung kesejahteraan Anda dan keluarga."
+        },
+        {
+          "type": "heading",
+          "text": "4. Efisiensi Energi yang Lebih Baik"
+        },
+        {
+          "type": "paragraph",
+          "text": "Perawatan rumah yang baik juga berkontribusi pada efisiensi energi. Misalnya, memperbaiki kebocoran pada jendela dan pintu, menjaga sistem pemanas dan pendingin dalam kondisi baik, serta melakukan perawatan pada peralatan listrik dapat mengurangi konsumsi energi. Dengan demikian, tidak hanya biaya utilitas dapat ditekan, tetapi juga dampak lingkungan dapat diminimalkan."
+        },
+        {
+          "type": "heading",
+          "text": "5. Keamanan dan Perlindungan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Keamanan adalah faktor penting dalam merawat rumah. Dengan melakukan pemeriksaan rutin pada sistem listrik, pipa, dan perangkat keselamatan seperti alarm kebakaran, Anda dapat mencegah kecelakaan yang dapat membahayakan penghuni. Investasi dalam perawatan rumah berarti melindungi diri Anda dan keluarga dari risiko yang tidak diinginkan."
+        },
+        {
+          "type": "heading",
+          "text": "6. Meningkatkan Kualitas Hidup"
+        },
+        {
+          "type": "paragraph",
+          "text": "Dengan merawat rumah, Anda menciptakan ruang yang lebih baik untuk hidup. Lingkungan yang teratur dan bersih tidak hanya meningkatkan estetika rumah, tetapi juga memberikan rasa damai dan nyaman. Kualitas hidup yang lebih baik sangat penting untuk kesehatan mental dan fisik, dan perawatan rumah berkontribusi pada hal ini."
+        },
+        {
+          "type": "heading",
+          "text": "7. Menghadapi Perubahan Lingkungan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Perawatan rumah yang baik mempersiapkan Anda untuk menghadapi berbagai kondisi cuaca dan perubahan lingkungan. Misalnya, pemeliharaan atap dan talang yang baik dapat mencegah kerusakan akibat hujan lebat atau salju. Dengan menjaga rumah dalam kondisi baik, Anda memastikan bahwa rumah dapat bertahan dalam berbagai situasi."
+        },
+        {
+          "type": "paragraph",
+          "text": "Merawat rumah sebagai investasi jangka panjang adalah keputusan yang cerdas dan berharga. Dengan melakukan perawatan secara rutin, Anda tidak hanya melindungi aset berharga Anda, tetapi juga menciptakan lingkungan yang nyaman dan sehat untuk Anda dan keluarga. Dengan mempertimbangkan semua manfaat yang ditawarkan, jelas bahwa perawatan rumah adalah langkah penting untuk menjaga nilai, keamanan, dan kenyamanan jangka panjang."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/merawat-rumah-sebagai-investasi-jangka-panjang/",
+      "readingMinutes": 3
+    },
+    {
+      "slug": "miliki-hunian-yang-tepat-panduan-memilih-rumah-impian",
+      "title": "Miliki Hunian yang Tepat: Panduan Memilih Rumah Impian",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "cluster/springville/eksterior/acacia-foto-unit.jpeg",
+      "excerpt": "Memiliki rumah sendiri adalah impian banyak orang. Rumah bukan hanya tempat tinggal, tetapi juga bentuk investasi jangka panjang yang bisa membawa stabilitas finansial dan emosional.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Memiliki rumah sendiri adalah impian banyak orang. Rumah bukan hanya tempat tinggal, tetapi juga bentuk investasi jangka panjang yang bisa membawa stabilitas finansial dan emosional."
+        },
+        {
+          "type": "paragraph",
+          "text": "Namun, proses memiliki rumah tidaklah sederhana. Dari memilih lokasi yang tepat, mencari sumber pembiayaan, hingga merawat rumah setelah dibeli, semuanya memerlukan perencanaan yang matang."
+        },
+        {
+          "type": "paragraph",
+          "text": "Ingin mengetahui lebih lanjut? Yuk, simak artikel berikut!"
+        },
+        {
+          "type": "heading",
+          "text": "1. Memilih Lokasi Rumah yang Tepat"
+        },
+        {
+          "type": "paragraph",
+          "text": "Memilih lokasi rumah adalah langkah pertama dan sangat penting. Lokasi akan mempengaruhi nilai rumah di masa depan, akses ke fasilitas publik, serta kenyamanan hidup sehari-hari. Berikut beberapa hal yang harus dipertimbangkan:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pastikan lokasi rumah dekat dengan fasilitas umum seperti sekolah, rumah sakit, pusat perbelanjaan, dan transportasi umum."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pilih area yang sedang berkembang, karena nilai properti di area tersebut cenderung meningkat seiring waktu."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Cari tahu tingkat keamanan lingkungan tersebut. Pastikan juga rumah terletak di kawasan yang bebas dari bencana alam seperti banjir atau longsor."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Lokasi rumah yang memiliki akses mudah ke jalan raya atau transportasi umum akan sangat mempermudah mobilitas sehari-hari."
+        },
+        {
+          "type": "heading",
+          "text": "2. Jenis-Jenis Rumah"
+        },
+        {
+          "type": "paragraph",
+          "text": "Ada berbagai jenis perumahan yang bisa dipilih sesuai dengan kebutuhan dan anggaran. Berikut beberapa di antaranya:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Rumah Tapak (Landed House)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Jenis rumah yang berdiri di atas tanah sendiri. Keuntungan rumah tapak adalah privasi yang lebih baik dan bisa direnovasi sesuai kebutuhan."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Apartemen"
+        },
+        {
+          "type": "paragraph",
+          "text": "Biasanya lebih terjangkau dan lokasinya di tengah kota. Cocok untuk orang yang membutuhkan hunian praktis di pusat kota."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Townhouse"
+        },
+        {
+          "type": "paragraph",
+          "text": "Gabungan antara rumah tapak dan apartemen. Biasanya memiliki beberapa fasilitas bersama dan cocok untuk keluarga kecil."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Rumah Cluster"
+        },
+        {
+          "type": "paragraph",
+          "text": "Sebuah kompleks perumahan yang menawarkan rumah tapak dengan desain modern dan biasanya dilengkapi dengan fasilitas keamanan 24 jam."
+        },
+        {
+          "type": "heading",
+          "text": "3. Pembiayaan Rumah: KPR dan Alternatif Lainnya"
+        },
+        {
+          "type": "paragraph",
+          "text": "Memiliki rumah bisa menjadi tantangan dari segi biaya. Banyak orang mengandalkan Kredit Pemilikan Rumah (KPR) untuk membiayai pembelian rumah. Berikut beberapa sumber pembiayaan yang umum digunakan:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Kredit Pemilikan Rumah (KPR)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Salah satu pilihan utama untuk membeli rumah. KPR adalah pinjaman dari bank yang memberikan kesempatan bagi Anda untuk memiliki rumah dengan membayar cicilan dalam jangka waktu tertentu. Beberapa hal yang perlu diperhatikan saat memilih KPR:"
+        },
+        {
+          "type": "paragraph",
+          "text": "Bunga KPR:** Perhatikan jenis bunga (tetap atau mengambang) dan bandingkan suku bunga antar bank."
+        },
+        {
+          "type": "paragraph",
+          "text": "Uang Muka:** Biasanya, uang muka KPR berkisar antara 10%-30% dari harga rumah."
+        },
+        {
+          "type": "paragraph",
+          "text": "Tenor Pinjaman:** Jangka waktu KPR bisa bervariasi antara 10 hingga 25 tahun. Pilih tenor yang sesuai dengan kemampuan finansial Anda."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pinjaman Tanpa Agunan (KTA)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Jika tidak ingin menggunakan KPR, Anda bisa mempertimbangkan pinjaman tanpa agunan. Namun, suku bunga KTA cenderung lebih tinggi dibandingkan KPR."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Tabungan dan Investasi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Bagi mereka yang lebih suka membayar rumah secara tunai, penting untuk mulai menabung atau berinvestasi sedini mungkin agar dana terkumpul."
+        },
+        {
+          "type": "heading",
+          "text": "4. Proses Membeli Rumah"
+        },
+        {
+          "type": "paragraph",
+          "text": "Setelah Anda menentukan lokasi dan jenis rumah, serta sumber pembiayaan, langkah berikutnya adalah memahami proses pembelian rumah. Berikut adalah langkah-langkah umumnya:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Gunakan agen properti, situs web, atau mengunjungi pameran properti untuk menemukan rumah yang sesuai dengan kebutuhan Anda."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Setelah menemukan rumah yang sesuai, Anda bisa mulai bernegosiasi dengan penjual untuk mendapatkan harga terbaik."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Setelah kesepakatan harga, biasanya Anda harus membuat surat pemesanan rumah dan memberikan sejumlah uang sebagai tanda jadi."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pastikan semua dokumen legal rumah, seperti sertifikat tanah, Izin Mendirikan Bangunan (IMB), dan Pajak Bumi Bangunan (PBB) sudah lengkap dan sah."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jika menggunakan KPR, ajukan pinjaman ke bank dan siapkan semua dokumen yang dibutuhkan, seperti bukti penghasilan dan surat-surat rumah."
+        },
+        {
+          "type": "heading",
+          "text": "5. Merawat Rumah Setelah Membeli"
+        },
+        {
+          "type": "paragraph",
+          "text": "Setelah berhasil membeli rumah, perawatan rumah adalah hal yang tidak boleh diabaikan. Rumah yang dirawat dengan baik akan mempertahankan nilai dan kenyamanannya. Berikut beberapa tips perawatan rumah:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Lakukan pengecekan secara berkala terhadap kondisi atap, saluran air, dan sistem kelistrikan. Jangan biarkan kerusakan kecil menjadi besar."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jika rumah membutuhkan perbaikan atau renovasi, lakukan dengan tepat dan terencana agar tidak membebani anggaran."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jika rumah Anda memiliki taman, rawatlah tanaman dengan baik. Selain memperindah rumah, taman yang terawat juga akan meningkatkan nilai properti."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Sisihkan dana untuk pemeliharaan rumah, seperti cat ulang, perbaikan instalasi, atau pembaruan furnitur."
+        },
+        {
+          "type": "heading",
+          "text": "6. Investasi Properti: Tips dan Trik"
+        },
+        {
+          "type": "paragraph",
+          "text": "Rumah tidak hanya sebagai tempat tinggal, tetapi juga bisa menjadi aset investasi. Nilai properti cenderung meningkat seiring waktu, apalagi jika lokasinya strategis. Berikut beberapa tips untuk menjadikan rumah sebagai investasi:"
+        },
+        {
+          "type": "paragraph",
+          "text": "– Pilihlah lokasi yang berkembang, investasikan di daerah yang sedang berkembang karena harga properti di daerah tersebut akan meningkat lebih cepat."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jika Anda belum berencana tinggal di rumah tersebut, sewakan. Pendapatan sewa bisa membantu menutupi cicilan KPR atau menjadi pemasukan pasif."
+        },
+        {
+          "type": "paragraph",
+          "text": "– Jangan terburu-buru menjual properti kecuali nilai jualnya sudah cukup tinggi. Sabar dalam menunggu waktu yang tepat bisa menghasilkan keuntungan yang lebih besar."
+        },
+        {
+          "type": "paragraph",
+          "text": "Membeli dan memiliki rumah memang membutuhkan banyak pertimbangan, mulai dari memilih lokasi, jenis rumah, hingga mencari pembiayaan yang tepat."
+        },
+        {
+          "type": "paragraph",
+          "text": "Namun, dengan perencanaan yang matang dan pengelolaan keuangan yang baik, rumah idaman bisa menjadi kenyataan. Selain sebagai tempat tinggal, rumah juga bisa menjadi investasi jangka panjang yang menguntungkan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Semoga panduan ini bisa membantu Anda dalam meraih impian memiliki rumah sendiri."
+        },
+        {
+          "type": "paragraph",
+          "text": "Selamat berburu rumah idaman!"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/",
+      "readingMinutes": 5
+    },
+    {
+      "slug": "pilih-mana-sewa-vs-beli-rumah",
+      "title": "Pilih Mana, Sewa vs Beli Rumah?",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "excerpt": "Investasi properti merupakan salah satu langkah cerdas untuk memaksimalkan kekayaan dalam jangka panjang. Namun, sebelum memutuskan, pertanyaan penting yang sering muncul adalah: Lebih baik menyewa at…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Investasi properti merupakan salah satu langkah cerdas untuk memaksimalkan kekayaan dalam jangka panjang. Namun, sebelum memutuskan, pertanyaan penting yang sering muncul adalah: Lebih baik menyewa atau membeli rumah? Keputusan ini tergantung pada berbagai faktor, termasuk kebutuhan, keuangan, dan tujuan jangka panjang. Berikut adalah perbandingan antara sewa dan membeli rumah dalam konteks investasi properti."
+        },
+        {
+          "type": "heading",
+          "text": "Keuntungan Menyewa Rumah: Fleksibilitas dan Bebas dari Biaya Perawatan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Salah satu keuntungan utama dari menyewa rumah adalah fleksibilitas. Bagi mereka yang belum menetap di satu lokasi atau masih mencari tempat yang sesuai dengan gaya hidup, menyewa dapat menjadi pilihan yang tepat. Penyewa memiliki kebebasan untuk berpindah tempat tanpa harus terikat dalam jangka panjang."
+        },
+        {
+          "type": "paragraph",
+          "text": "Selain itu, menyewa membebaskan anda dari tanggung jawab biaya perawatan. Ketika ada kerusakan atau perbaikan yang diperlukan, biasanya pemilik rumah yang menanggung biayanya. Ini bisa menjadi keuntungan signifikan bagi mereka yang tidak ingin dibebani oleh biaya perawatan rutin, seperti pengecatan, perbaikan atap, atau pemeliharaan taman. Dengan biaya yang lebih dapat diprediksi setiap bulannya, menyewa memberikan kemudahan dalam pengelolaan keuangan jangka pendek."
+        },
+        {
+          "type": "paragraph",
+          "text": "Namun, kekurangan dari menyewa adalah anda tidak memiliki aset jangka panjang. Setelah masa sewa berakhir, anda tidak memiliki rumah sebagai investasi, yang berarti tidak ada nilai properti yang bertambah seiring waktu."
+        },
+        {
+          "type": "heading",
+          "text": "Pertimbangan Finansial: Sewa vs Membeli dari Segi Biaya"
+        },
+        {
+          "type": "paragraph",
+          "text": "Dari perspektif keuangan, menyewa dan membeli rumah memiliki perbedaan besar. Saat menyewa, anda hanya perlu membayar biaya sewa bulanan dan beberapa utilitas. Tidak ada uang muka yang besar atau biaya perawatan yang perlu dipertimbangkan. Ini membuat menyewa pilihan yang lebih terjangkau dalam jangka pendek, terutama bagi mereka yang belum memiliki cukup tabungan untuk membeli rumah."
+        },
+        {
+          "type": "paragraph",
+          "text": "Di sisi lain, membeli rumah membutuhkan uang muka yang cukup besar, biasanya sekitar 20% dari harga rumah. Selain itu, ada biaya tambahan seperti asuransi properti, pajak properti, dan perbaikan. Namun, setelah beberapa tahun, pembayaran hipotek bisa menjadi lebih murah dibandingkan biaya sewa, terutama jika suku bunga rendah dan nilai properti terus meningkat."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam jangka panjang, membeli rumah memungkinkan anda untuk membangun kekayaan melalui peningkatan nilai properti, sementara menyewa tidak memberikan keuntungan ini. Oleh karena itu, keputusan antara sewa atau beli seri"
+        },
+        {
+          "type": "heading",
+          "text": "Keuntungan Membeli Rumah: Aset Jangka Panjang dan Potensi Nilai yang Bertambah"
+        },
+        {
+          "type": "paragraph",
+          "text": "Membeli rumah memberikan keuntungan dalam bentuk kepemilikan aset jangka panjang. Ketika anda membeli properti, nilai rumah dapat meningkat seiring waktu. Ini menjadikannya sebagai investasi yang bisa memberikan keuntungan signifikan dalam jangka panjang. Setiap pembayaran hipotek tidak hanya berfungsi sebagai tempat tinggal, tetapi juga menambah ekuitas dalam properti."
+        },
+        {
+          "type": "paragraph",
+          "text": "Selain itu, memiliki rumah berarti anda tidak perlu khawatir dengan kenaikan biaya sewa. Dalam jangka panjang, memiliki properti biasanya lebih ekonomis daripada menyewa. Kepemilikan juga memberikan stabilitas, terutama bagi mereka yang ingin menetap di satu tempat dalam waktu yang lama."
+        },
+        {
+          "type": "paragraph",
+          "text": "Namun, membeli rumah juga memiliki beberapa kekurangan, terutama terkait biaya awal yang cukup besar. Biaya pembelian, seperti uang muka, biaya pajak, dan perbaikan awal, bisa sangat memberatkan. Belum lagi biaya perawatan jangka panjang yang harus anda tanggung sebagai pemilik rumah."
+        },
+        {
+          "type": "heading",
+          "text": "Tujuan Investasi dan Gaya Hidup: Faktor Penting dalam Memilih"
+        },
+        {
+          "type": "paragraph",
+          "text": "Keputusan antara menyewa atau membeli juga sangat tergantung pada tujuan investasi dan gaya hidup anda. Jika anda mencari fleksibilitas dan mobilitas, menyewa bisa menjadi pilihan terbaik. Namun, jika tujuan anda adalah membangun kekayaan dan merencanakan masa depan yang lebih stabil, membeli rumah lebih menguntungkan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Bagi investor properti, membeli rumah untuk disewakan bisa menjadi strategi investasi yang cerdas. anda dapat memperoleh pendapatan pasif dari penyewaan properti, sambil menunggu nilai properti meningkat. Namun, jika anda hanya ingin memiliki tempat tinggal sementara dan tidak tertarik dengan potensi investasi jangka panjang, menyewa bisa menjadi pilihan yang lebih praktis."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam investasi properti, tidak ada jawaban yang pasti antara sewa atau membeli. Keduanya memiliki kelebihan dan kekurangan tergantung pada kebutuhan, kondisi keuangan, dan tujuan jangka panjang anda."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/pilih-mana-sewa-vs-beli-rumah/",
+      "readingMinutes": 3
+    },
+    {
+      "slug": "tips-renovasi-rumah-untuk-hemat-anggaran",
+      "title": "Tips Renovasi Rumah untuk Hemat Anggaran",
+      "date": "2024-10-23",
+      "category": "Inspirasi",
+      "image": "cluster/sommerville/eksterior/orchid-foto-unit.jpg",
+      "excerpt": "Merenovasi rumah dengan hemat tidak hanya mencari bahan bangunan murah, tetapi juga tentang bagaimana memaksimalkan setiap langkah untuk meminimalkan biaya yang tidak diperlukan.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Merenovasi rumah dengan hemat tidak hanya mencari bahan bangunan murah, tetapi juga tentang bagaimana memaksimalkan setiap langkah untuk meminimalkan biaya yang tidak diperlukan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Menggabungkan aspek renovasi dengan upaya perawatan rumah yang rutin, seperti membersihkan atap, memeriksa kebocoran, dan merawat cat dinding, dapat mencegah kerusakan yang lebih serius dan mahal untuk diperbaiki."
+        },
+        {
+          "type": "paragraph",
+          "text": "Berikut beberapa tips praktis dan strategi yang bisa Anda terapkan untuk melakukan renovasi rumah hemat biaya dan tetap mendapatkan hasil yang maksimal, tanpa harus mengorbankan kualitas maupun estetika."
+        },
+        {
+          "type": "heading",
+          "text": "1. Buat Rencana Renovasi Rumah yang Detail"
+        },
+        {
+          "type": "paragraph",
+          "text": "Langkah pertama untuk renovasi rumah hemat biaya adalah membuat rencana renovasi yang detail. Tentukan bagian mana yang ingin direnovasi, anggaran yang tersedia, dan prioritas perbaikan. Perencanaan yang matang dapat membantu Anda menghindari biaya tak terduga dan memastikan setiap pengeluaran sesuai dengan anggaran."
+        },
+        {
+          "type": "heading",
+          "text": "2. Gunakan Material Daur Ulang atau Bekas"
+        },
+        {
+          "type": "paragraph",
+          "text": "Material bekas atau daur ulang seringkali memiliki kualitas yang masih bagus dan harganya lebih murah dibanding material baru. Misalnya, kayu bekas palet, pintu bekas, atau jendela bekas dapat dimanfaatkan untuk menambah karakter pada rumah Anda tanpa harus mengeluarkan biaya besar."
+        },
+        {
+          "type": "heading",
+          "text": "3. Lakukan Renovasi Sendiri (DIY) untuk Pekerjaan Sederhana"
+        },
+        {
+          "type": "paragraph",
+          "text": "Untuk pekerjaan renovasi yang tidak memerlukan keahlian khusus, seperti mengecat dinding atau mengganti lampu, Anda dapat melakukannya sendiri. Menghindari biaya tenaga kerja untuk pekerjaan sederhana dapat menghemat anggaran renovasi."
+        },
+        {
+          "type": "heading",
+          "text": "4. Fokus pada Perbaikan daripada Penggantian"
+        },
+        {
+          "type": "paragraph",
+          "text": "Jika ada bagian rumah yang rusak, seperti pintu atau jendela, pertimbangkan untuk memperbaikinya daripada menggantinya dengan yang baru. Perbaikan kecil seperti memperbaiki pintu yang berdecit atau mengecat ulang dinding yang kusam dapat memberikan tampilan segar dengan biaya yang lebih rendah."
+        },
+        {
+          "type": "heading",
+          "text": "5. Pilih Material yang Terjangkau dan Berkualitas"
+        },
+        {
+          "type": "paragraph",
+          "text": "Material yang mahal tidak selalu berarti berkualitas tinggi. Banyak material yang lebih terjangkau namun tetap awet dan berkualitas. Contohnya, keramik lokal atau cat dengan harga menengah bisa memberikan hasil yang memuaskan tanpa perlu merogoh kocek terlalu dalam."
+        },
+        {
+          "type": "heading",
+          "text": "6. Manfaatkan Diskon dan Promosi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Sering-seringlah memantau promosi atau diskon di toko material bangunan. Mendapatkan material dengan harga diskon dapat menekan biaya renovasi. Selain itu, Anda bisa mencari produk clearance sale yang biasanya dijual dengan harga lebih murah."
+        },
+        {
+          "type": "heading",
+          "text": "7. Gunakan Jasa Tukang Renovasi Rumah"
+        },
+        {
+          "type": "paragraph",
+          "text": "Jika Anda memerlukan bantuan tukang untuk pekerjaan tertentu, pilih tukang yang menawarkan harga terjangkau dan memiliki reputasi baik. Diskusikan rincian pekerjaan dan biaya secara jelas untuk menghindari adanya tambahan biaya yang tidak terduga."
+        },
+        {
+          "type": "heading",
+          "text": "8. Perhatikan Penggunaan Energi"
+        },
+        {
+          "type": "paragraph",
+          "text": "Renovasi rumah bisa menjadi kesempatan untuk meningkatkan efisiensi energi. Pasang jendela dengan insulasi baik, gunakan lampu LED hemat energi, atau tambahkan ventilasi untuk sirkulasi udara yang lebih baik. Langkah ini tidak hanya menghemat biaya renovasi tetapi juga menurunkan tagihan listrik di masa mendatang."
+        },
+        {
+          "type": "heading",
+          "text": "9. Jangan Tergesa-Gesa dalam Memilih Desain dan Material"
+        },
+        {
+          "type": "paragraph",
+          "text": "Luangkan waktu untuk memilih desain dan material yang sesuai dengan kebutuhan dan anggaran. Membandingkan harga dan kualitas dari berbagai pilihan bisa memberikan hasil renovasi yang lebih hemat biaya. Hindari tergoda untuk membeli material atau dekorasi yang tidak diperlukan."
+        },
+        {
+          "type": "heading",
+          "text": "10. Tetap Pada Anggaran yang Sudah Direncanakan"
+        },
+        {
+          "type": "paragraph",
+          "text": "Selama proses renovasi, usahakan tetap pada anggaran yang sudah direncanakan. Jika ada keperluan tambahan, pertimbangkan apakah benar-benar diperlukan atau bisa ditunda di lain waktu. Konsistensi dalam mengatur anggaran akan memastikan proyek renovasi berjalan dengan baik tanpa pembengkakan biaya."
+        },
+        {
+          "type": "paragraph",
+          "text": "Renovasi rumah tidak selalu harus menghabiskan banyak biaya. Dengan perencanaan yang cermat, penggunaan material alternatif, dan memanfaatkan diskon, Anda dapat merenovasi rumah dengan hemat namun tetap berkualitas. Renovasi yang terencana tidak hanya membuat rumah tampak lebih menarik tetapi juga meningkatkan nilai properti dengan biaya yang lebih efisien."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/tips-renovasi-rumah-untuk-hemat-anggaran/",
+      "readingMinutes": 3
+    },
+    {
+      "slug": "tren-perumahan-saluran-kabel-bawah-tanah",
+      "title": "Tren Perumahan Saluran Kabel Bawah Tanah",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "cluster/springville/eksterior/ebony-foto-unit.jpeg",
+      "excerpt": "Perumahan cluster semakin diminati di Indonesia, khususnya di daerah perkotaan besar. Gaya hidup modern mendorong tingginya permintaan untuk hunian dengan konsep ini, yang menawarkan kesan eksklusif d…",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Perumahan cluster semakin diminati di Indonesia, khususnya di daerah perkotaan besar. Gaya hidup modern mendorong tingginya permintaan untuk hunian dengan konsep ini, yang menawarkan kesan eksklusif dan aman."
+        },
+        {
+          "type": "paragraph",
+          "text": "Salah satu aspek krusial dalam pengembangan perumahan adalah infrastruktur, terutama dalam hal penataan saluran kabel. Tren terkini menunjukkan bahwa semakin banyak pengembang yang menerapkan sistem saluran kabel di bawah tanah untuk meningkatkan nilai estetika dan keamanan lingkungan."
+        },
+        {
+          "type": "heading",
+          "text": "1. Apa Itu Saluran Kabel di Bawah Tanah?"
+        },
+        {
+          "type": "paragraph",
+          "text": "Saluran kabel di bawah tanah adalah sistem yang mengatur kabel listrik, telekomunikasi, dan lainnya dengan cara menempatkannya di bawah permukaan tanah. Sistem ini menjadi solusi untuk menghindari ketidakteraturan visual yang disebabkan oleh kabel yang menggantung di udara. Selain itu, saluran kabel bawah tanah juga menawarkan keamanan lebih, karena mengurangi risiko kebakaran dan dampak cuaca seperti angin kencang yang dapat memutuskan kabel."
+        },
+        {
+          "type": "paragraph",
+          "text": "Dalam konteks perumahan modern, sistem ini dianggap sebagai standar baru, terutama di kawasan cluster yang mengutamakan estetika dan keteraturan. Tanpa adanya kabel yang berseliweran di atas, penghuni dapat menikmati pemandangan yang lebih bersih dan teratur."
+        },
+        {
+          "type": "heading",
+          "text": "2. Manfaat Saluran Kabel di Bawah Tanah untuk Perumahan Cluster"
+        },
+        {
+          "type": "paragraph",
+          "text": "Penggunaan saluran kabel bawah tanah dalam perumahan cluster menawarkan sejumlah manfaat, antara lain:"
+        },
+        {
+          "type": "paragraph",
+          "text": "a. Estetika Lingkungan Saluran kabel bawah tanah membuat tampilan lingkungan perumahan menjadi lebih rapi dan menarik. Hilangnya kabel yang tergantung di tiang-tiang membantu menciptakan pemandangan yang lebih bersih, memberikan kesan modern dan teratur."
+        },
+        {
+          "type": "paragraph",
+          "text": "b. Keamanan yang Lebih Tinggi Kabel yang diletakkan di bawah tanah lebih terlindungi dari gangguan fisik, seperti angin kencang atau pohon yang tumbang. Dengan cara ini, risiko kebakaran yang sering disebabkan oleh kabel udara yang rusak juga dapat diminimalkan."
+        },
+        {
+          "type": "paragraph",
+          "text": "c. Perawatan yang Lebih Mudah Meskipun biaya pemasangan saluran kabel bawah tanah mungkin lebih tinggi, biaya perawatan jangka panjang cenderung lebih rendah. Kabel yang diletakkan di bawah tanah lebih tahan lama dan tidak mudah rusak, sehingga pengelola perumahan dapat menghemat pengeluaran untuk pemeliharaan."
+        },
+        {
+          "type": "paragraph",
+          "text": "d. Lingkungan yang Lebih Hijau Tanpa adanya kabel di udara, lingkungan menjadi lebih hijau dan alami. Penghuni dapat lebih menikmati taman dan ruang terbuka tanpa terganggu oleh tiang atau kabel yang mencolok."
+        },
+        {
+          "type": "paragraph",
+          "text": "Penggunaan saluran kabel bawah tanah, menghadirkan konsep perumahan yang memberikan keunikan tersendiri, yang membuatnya semakin menarik di mata calon pembeli. Gaya hidup modern yang simple dan clean menjadi salah satu daya tarik dari perumahan ini."
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/tren-perumahan-saluran-kabel-bawah-tanah/",
+      "readingMinutes": 2
+    },
+    {
+      "slug": "waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah",
+      "title": "Waktunya Beralih ke Hunian Terbaik di Taman Kopo Indah",
+      "date": "2024-10-23",
+      "category": "Panduan hunian",
+      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "excerpt": "Beralih ke hunian yang lebih baik, penting dalam untuk meningkatkan kualitas hidup Anda dan keluarga. Taman Kopo Indah, sebagai kawasan perumahan yang menawarkan beragam keunggulan.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Beralih ke hunian yang lebih baik, penting dalam untuk meningkatkan kualitas hidup Anda dan keluarga. Taman Kopo Indah, sebagai kawasan perumahan yang menawarkan beragam keunggulan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Hal ini menjadi pilihan ideal bagi yang ingin merasakan kenyamanan dan kemudahan dalam kehidupan sehari-hari. Untuk itu, yuk telusuri lebih dalam apa saja yang membuat Taman Kopo Indah layak dipertimbangkan sebagai hunian masa depan Anda!"
+        },
+        {
+          "type": "paragraph",
+          "text": "Perumahan Taman Kopo Indah memiliki keberagaman tipe hunian yang ditawarkan. Setiap tipe hunian didesain dengan memperhatikan kenyamanan dan fungsionalitas, menjadikannya sesuai untuk berbagai kelompok, mulai dari pasangan muda hingga keluarga besar."
+        },
+        {
+          "type": "paragraph",
+          "text": "Taman Kopo Indah dikenal dengan lingkungan yang bersih dan sehat. Mengapa demikian? di kawasan ini, penghuni dapat menikmati area taman yang luas dan pepohonan rindang memberikan udara segar dan tempat bermain yang aman untuk anak-anak."
+        },
+        {
+          "type": "paragraph",
+          "text": "Komitmen terhadap lingkungan terlihat dari sistem pengelolaan limbah dan kebersihan yang dikelola dengan baik oleh pengembang. Salah satu daya tarik utama dari Taman Kopo Indah adalah aksesibilitas yang tinggi memudahkan akses ke berbagai lokasi di sekitarnya, termasuk pusat kota."
+        },
+        {
+          "type": "paragraph",
+          "text": "Keluarga tentu menginginkan akses ke pendidikan dan kesehatan yang baik. Taman Kopo Indah berada dalam jarak dekat dengan berbagai pilihan pendidikan dari tingkat dasar hingga menengah, memberikan kemudahan bagi orang tua dalam memilih sekolah terbaik untuk anak-anak mereka."
+        },
+        {
+          "type": "paragraph",
+          "text": "Klinik dan rumah sakit yang dekat memastikan Anda dan keluarga selalu mendapatkan perawatan yang dibutuhkan dengan cepat. Beralih ke Taman Kopo Indah bukan hanya soal tempat tinggal, tetapi juga tentang membangun hubungan sosial yang baik."
+        },
+        {
+          "type": "paragraph",
+          "text": "Mengalihkan pilihan hunian Anda ke Taman Kopo Indah adalah langkah cerdas untuk mencapai kualitas hidup yang lebih baik. Taman Kopo Indah layak menjadi pertimbangan utama dalam mencari rumah impian."
+        },
+        {
+          "type": "paragraph",
+          "text": "Jangan ragu untuk menjelajahi Taman Kopo Indah dan temukan hunian yang sesuai dengan harapan Anda!"
+        }
+      ],
+      "source": "https://tamankopoindah.co.id/2024/10/23/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/",
+      "readingMinutes": 2
+    }
+  ],
+  "facilities": [
+    {
+      "slug": "akses-tol",
+      "name": "Selangkah lebih dekat.",
+      "label": "Akses langsung tol",
+      "description": "Akses Gerbang Tol Margaasih Timur di kawasan Taman Kopo Indah memudahkan perjalanan Anda ke berbagai tujuan.",
+      "image": "fasilitas/akses-tol/gerbang-tol-margaasih-timur.png",
+      "items": [
+        "Gerbang Tol Margaasih Timur",
+        "Terhubung jaringan Tol Soroja"
+      ]
+    },
+    {
+      "slug": "ruang-hijau",
+      "name": "Ada ruang untuk bernapas.",
+      "label": "Taman & ruang terbuka",
+      "description": "Sore yang lebih santai, langkah kecil di taman, dan ruang bagi anak-anak untuk bereksplorasi. Hijau menjadi bagian dari keseharian.",
+      "image": "fasilitas/taman/taman-kawasan.jpg",
+      "items": [
+        "Taman tematik",
+        "Area bermain anak",
+        "Ruang terbuka hijau"
+      ]
+    },
+    {
+      "slug": "olahraga",
+      "name": "Bergerak, lalu merasa lebih baik.",
+      "label": "Olahraga & rekreasi",
+      "description": "Fasilitas olahraga dan area bermain melengkapi aktivitas di lingkungan kawasan. Pilihan untuk tetap aktif, dekat dari rumah.",
+      "image": "fasilitas/olahraga/kolam-renang.jpg",
+      "items": [
+        "Kolam renang kawasan",
+        "Area olahraga",
+        "Jogging track"
+      ]
+    },
+    {
+      "slug": "kesehatan-pendidikan",
+      "name": "Kebutuhan penting, dekat.",
+      "label": "Kesehatan & pendidikan",
+      "description": "Rumah Sakit Unggul Karsa Medika dan fasilitas pendidikan seperti Talenta School hadir di lingkungan Taman Kopo Indah.",
+      "image": "fasilitas/kesehatan-pendidikan/rumah-sakit-dan-sekolah.png",
+      "items": [
+        "RS Unggul Karsa Medika",
+        "Talenta School",
+        "Fasilitas pendidikan kawasan"
+      ]
+    },
+    {
+      "slug": "kuliner",
+      "name": "Selalu ada tempat untuk bertemu.",
+      "label": "Kuliner & gaya hidup",
+      "description": "Dari kopi pagi hingga makan malam bersama keluarga. Jelajahi beragam tempat kuliner dan kafe di sekitar Taman Kopo Indah.",
+      "image": "fasilitas/kuliner/kuliner-dan-cafe.png",
+      "items": [
+        "Kafe dan restoran",
+        "Area kuliner",
+        "Ruang berkumpul"
+      ]
+    },
+    {
+      "slug": "kebutuhan-harian",
+      "name": "Hari yang lebih praktis.",
+      "label": "Belanja & layanan publik",
+      "description": "Pusat belanja, perbankan, SAMSAT Outlet, dan kantor pos melengkapi kebutuhan sehari-hari dalam satu lingkungan yang berkembang.",
+      "image": "fasilitas/pusat-perbelanjaan/supermarket.jpg",
+      "items": [
+        "Borma dan Griya",
+        "Perbankan",
+        "SAMSAT Outlet dan kantor pos"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "source": "https://tamankopoindah.co.id/",
+  "pages_checked": 40,
+  "video_files_downloaded": true,
+  "videos": [
+    {
+      "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2019/07/New-Gardenville-Edelweiss-compressed.mp4",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/grand-sommerville/",
+        "https://tamankopoindah.co.id/cluster/pinewood-redwood-2/",
+        "https://tamankopoindah.co.id/cluster/pinewood-s-o-h-o/",
+        "https://tamankopoindah.co.id/cluster/springville-2/"
+      ],
+      "kind": "mp4",
+      "availability": [
+        {
+          "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2019/07/New-Gardenville-Edelweiss-compressed.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "23066443"
+        },
+        {
+          "url": "https://tamankopoindah.co.id/wp-content/uploads/2019/07/New-Gardenville-Edelweiss-compressed.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "23066443"
+        }
+      ]
+    },
+    {
+      "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2023/02/video-2023-02-15.mp4",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/sherwood-2/"
+      ],
+      "kind": "mp4",
+      "availability": [
+        {
+          "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2023/02/video-2023-02-15.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "6695569"
+        },
+        {
+          "url": "https://tamankopoindah.co.id/wp-content/uploads/2023/02/video-2023-02-15.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "6695569"
+        }
+      ],
+      "archive": "video/sherwood.mp4"
+    },
+    {
+      "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Gardenvile.mp4",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/gardenville/"
+      ],
+      "kind": "mp4",
+      "availability": [
+        {
+          "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Gardenvile.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "37984503"
+        },
+        {
+          "url": "https://tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Gardenvile.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "37984503"
+        }
+      ],
+      "archive": "video/gardenville.mp4"
+    },
+    {
+      "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Kawasan-Sommerville.mp4",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/sommerville-2/"
+      ],
+      "kind": "mp4",
+      "availability": [
+        {
+          "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Kawasan-Sommerville.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "20300722"
+        },
+        {
+          "url": "https://tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Kawasan-Sommerville.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "20300722"
+        }
+      ],
+      "archive": "video/sommerville.mp4"
+    },
+    {
+      "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Serah-Terima-Trade-Point.mp4",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/tradepoint/"
+      ],
+      "kind": "mp4",
+      "availability": [
+        {
+          "url": "https://staging.tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Serah-Terima-Trade-Point.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "23652854"
+        },
+        {
+          "url": "https://tamankopoindah.co.id/wp-content/uploads/2024/10/Salinan-TKI-Serah-Terima-Trade-Point.mp4",
+          "status": 200,
+          "type": "video/mp4",
+          "bytes": "23652854"
+        }
+      ],
+      "archive": "video/tradepoint.mp4"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=5fAedBPFfLM",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/gardenville/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=8beakP0fJW8",
+      "pages": [
+        "https://tamankopoindah.co.id/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=HwRmQ0jpsr0",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/gardenville/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=K50ZyDiiFu4",
+      "pages": [
+        "https://tamankopoindah.co.id/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=M3x8fFb-EUg",
+      "pages": [
+        "https://tamankopoindah.co.id/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=t_GsEZBDCZE",
+      "pages": [
+        "https://tamankopoindah.co.id/cluster/blossomville-townhouse/"
+      ],
+      "kind": "youtube"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=h1dPFaAEzYg",
+      "pages": [
+        "https://tamankopoindah.co.id/"
+      ],
+      "kind": "youtube"
+    }
+  ],
+  "errors": [],
+  "channels": [
+    {
+      "url": "https://youtube.com/@TamanKopoIndahV",
+      "pages": [
+        "https://tamankopoindah.co.id/contact/"
+      ]
+    }
+  ],
+  "summary": {
+    "mp4_references": 5,
+    "unique_youtube_videos": 7
+  }
+}

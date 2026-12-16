@@ -1,0 +1,127 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { heroAssets } from '../../data/heroes';
+import Photo from '../../components/Photo.astro';
+import ParkWalk from '../../components/ParkWalk.astro';
+import InkText from '../../components/InkText.astro';
+import PlanViewer from '../../components/PlanViewer.astro';
+import { picks, articleUrl, site, facilities, photo, dateText } from '../../data/estate';
+import '../../styles/estate.css';
+const areaMap='peta/peta-kawasan-taman-kopo-indah-v';
+const { waste } = picks;
+const topics=[
+  {title:'Kondisi lingkungan',text:'Ada fasilitas yang perlu diperiksa? Sebutkan nama klaster, blok, patokan terdekat, dan kondisi yang Anda lihat.'},
+  {title:'Penggunaan fasilitas',text:'Sampaikan nama fasilitas dan hari kunjungan untuk menanyakan jam buka, ketentuan, atau biaya penggunaan.'},
+  {title:'Informasi untuk warga',text:'Untuk menanyakan kegiatan warga atau pengelolaan sampah, sertakan lokasi rumah dan topik yang ingin dibahas.'},
+];
+---
+<SiteLayout title="Pengelolaan" description="Informasi pengelolaan lingkungan Taman Kopo Indah.">
+  <PageHero
+    {...heroAssets.pengelolaan}
+    title={'Kebutuhan warga,\nkami bantu.'}
+    description="Informasi layanan dan pengelolaan lingkungan Taman Kopo Indah."
+    action="Layanan warga" href="#layanan"
+  />
+  <section class="estate-block service" id="layanan" aria-labelledby="service-title">
+    <div data-scroll-reveal>
+      <h2 class="estate-title" id="service-title">Apa yang perlu<br/>kami bantu?</h2>
+      <p class="estate-copy">Hubungi kantor Taman Kopo Indah. Kami bantu teruskan pertanyaan Anda ke bagian terkait.</p>
+      <a class="estate-link" href={'tel:'+site.phoneHref}>{site.phone}</a>
+    </div>
+    <div>
+      {topics.map(({title,text},i) => <details data-scroll-reveal open={i===0}>
+        <summary>{title}<i aria-hidden="true"></i></summary>
+        <div class="answer">
+          <p class="estate-copy">{text}</p>
+          <a href="/kontak/?minat=pengelolaan#tulis-pesan" class="estate-link">Tulis pesan</a>
+        </div>
+      </details>)}
+    </div>
+  </section>
+  <ParkWalk />
+  <section class="estate-block" id="fasilitas" aria-labelledby="facility-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 id="facility-title" class="estate-title">Ada apa saja<br/>di sekitar rumah?</h2>
+      <p class="estate-copy">Dari jalur keluar kawasan sampai tempat belanja, ini beberapa tempat yang bisa Anda temui di sekitar Taman Kopo Indah.</p>
+    </div>
+    <div class="facilities">
+      {facilities.map((item,i) => <article data-scroll-reveal style={'--reveal-delay:'+i%3*65+'ms'}>
+        <div class="estate-frame"><Photo file={item.image} alt={item.label} sizes="(max-width:550px) 90vw, (max-width:900px) 44vw, 30vw" /></div>
+        <h3>{item.label}</h3>
+        <p>{item.items.join(' · ')}</p>
+      </article>)}
+    </div>
+  </section>
+  <InkText label="Pengelolaan sampah" text="Mulai dari dapur. Pisahkan sisa makanan dari plastik dan kemasan sebelum membuang sampah."/>
+  <section class="estate-block estate-twocol report" id="kegiatan-warga" aria-labelledby="event-title">
+    <div class="estate-frame estate-pan" data-scroll-reveal="gallery"><Photo file="berita/pengelolaan-sampah/kegiatan-warga-01" alt="Peserta sosialisasi pengelolaan sampah di TKI V pada 11 Oktober 2024"/></div>
+    <div data-scroll-reveal>
+      <time datetime={waste.date} class="estate-meta">Kabar warga &nbsp; / &nbsp; {dateText(waste.date)}</time>
+      <h2 id="event-title" class="estate-title">Mengenal sistem Bata Terawang.</h2>
+      <p class="estate-copy">Pada 11 Oktober 2024, warga dan pengurus TKI V berkumpul untuk belajar memilah sampah dari rumah. Mereka juga mengenal cara mengolah sampah organik di TPS 3R.</p>
+      <a class="estate-link" href={articleUrl(waste)}>Baca liputan</a>
+    </div>
+  </section>
+  <section class="estate-block estate-twocol route" id="peta" aria-labelledby="route-title">
+    <div data-scroll-reveal>
+      <span class="estate-meta">Taman Kopo Indah V</span>
+      <h2 class="estate-title" id="route-title">Peta kawasan.</h2>
+      <p class="estate-copy">Cari posisi Gardenville, Sherwood, Pinewood, Redwood, dan Springville sebelum berangkat.</p>
+      <a class="estate-link" data-plan="Peta Taman Kopo Indah V" href={photo(areaMap,1600)}>Perbesar peta</a>
+    </div>
+    <a class="estate-frame" data-scroll-reveal="gallery" data-plan="Peta Taman Kopo Indah V" href={photo(areaMap,1600)}>
+      <Photo file={areaMap} alt="Buka peta klaster Taman Kopo Indah V"/>
+    </a>
+  </section>
+  <section class="estate-block estate-dark office" aria-labelledby="office-title">
+    <div data-scroll-reveal>
+      <h2 class="estate-title" id="office-title">Datang ke kantor.</h2>
+      <p class="estate-copy">{site.address}</p>
+      <a class="estate-link" href={site.maps} target="_blank" rel="noopener">Petunjuk arah</a>
+    </div>
+    <div data-scroll-reveal>
+      {site.hours.map(hours=><div class="hours"><span>{hours.split(' · ')[0]}</span><span>{hours.split(' · ')[1]}</span></div>)}
+      <a class="estate-link" href={'mailto:'+site.email}>{site.email}</a>
+    </div>
+  </section>
+  <PlanViewer />
+</SiteLayout>
+<style>
+  .service,.office { display:grid; grid-template-columns:1fr 1fr; gap:8% }
+  .service .estate-copy,.office .estate-copy { margin:22px 0 12px }
+  .service>div:first-child a { font-size:clamp(23px,2.3vw,36px); letter-spacing:-.045em }
+  details { border-top:1px solid var(--rule) }
+  details:last-child { border-bottom:1px solid var(--rule) }
+  summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:18px; padding:25px 0; font-size:clamp(20px,1.8vw,32px); font-weight:480; letter-spacing:-.04em; list-style:none }
+  summary::-webkit-details-marker { display:none }
+  summary i { width:20px; height:20px; flex-shrink:0; position:relative }
+  i::before,i::after { content:''; position:absolute; top:50%; left:0; height:1.5px; width:100%; background:currentColor }
+  i::after { rotate:90deg }
+  [open] i::after { rotate:0deg }
+  .answer { padding:0 0 30px }
+  .answer .estate-copy { margin:0 0 14px; max-width:48ch }
+  .facilities { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:44px 2vw }
+  .facilities .estate-frame { aspect-ratio:1.55 }
+  .facilities article:hover :global(img) { transform:scale(1.04) }
+  h3 { font-size:clamp(23px,2vw,38px); font-weight:470; line-height:1.2; margin:20px 0 10px; letter-spacing:-.045em }
+  article p { font-size:clamp(14px,1.1vw,18px); max-width:36ch; line-height:1.65; color:var(--quiet) }
+  .report { grid-template-columns:1.2fr 1fr }
+  .report .estate-frame { aspect-ratio:1.35 }
+  .report :global(img) { object-position:50% 53% }
+  .route { background:var(--wash) }
+  .route .estate-frame { cursor:zoom-in }
+  .hours { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ffffff50; gap:10px; padding:21px 0; font-size:clamp(16px,1.38vw,25px); font-variant-numeric:tabular-nums }
+  .office .estate-link { overflow-wrap:anywhere; max-width:100% }
+  @media(prefers-reduced-motion:no-preference) {
+    [open] .answer { animation:estate-enter .48s var(--ease) }
+    i::after { transition:rotate .4s var(--ease) }
+  }
+  @media(max-width:900px) { .facilities { grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 20px } }
+  @media(max-width:760px) {
+    .report,.service,.office { grid-template-columns:minmax(0,1fr); gap:32px }
+    summary { padding:21px 0 }
+    .service .estate-copy,.office .estate-copy { margin:14px 0 }
+  }
+  @media(max-width:550px) { .facilities { grid-template-columns:1fr } h3 { margin-top:16px } }
+</style>

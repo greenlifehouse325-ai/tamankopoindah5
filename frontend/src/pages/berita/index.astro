@@ -1,0 +1,107 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { heroAssets } from '../../data/heroes';
+import { picks, dateText, articleUrl } from '../../data/estate';
+import NewsArchive from '../../components/NewsArchive.astro';
+import CommunityPhotos from '../../components/CommunityPhotos.astro';
+import FilmFeature from '../../components/FilmFeature.astro';
+import Photo from '../../components/Photo.astro';
+import ReadingList from '../../components/ReadingList.astro';
+import '../../styles/estate.css';
+const {festival,waste} = picks;
+const guides = [
+  {question:'Sewa atau beli rumah?', article:picks.rent, file:'cluster/gardenville/eksterior/camellia-foto-unit-horizontal'},
+  {question:'Apa yang perlu dicek saat survei?', article:picks.survey, file:'cluster/sommerville/eksterior/kawasan-sommerville'},
+  {question:'Kenapa sertifikat rumah penting?', article:picks.ownership, file:'cluster/sherwood/interior/kunci-pintu-digital'},
+  {question:'Bagaimana merawat rumah?', article:picks.upkeep, file:'cluster/grand-sommerville/interior/kamar-utama-view-02'},
+];
+---
+<SiteLayout title="Berita" description="Kegiatan warga dan kabar dari Taman Kopo Indah.">
+  <PageHero
+    {...heroAssets.berita}
+    title={'Cerita dan kabar\ndari sekitar.'}
+    description="Ikuti kegiatan warga dan berita dari Taman Kopo Indah."
+    action="Baca kabar warga" href="#sorotan"
+  />
+  <section id="sorotan" class="estate-block lead" aria-labelledby="lead-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 class="estate-title" id="lead-title">Kabar dari <em>Margaasih.</em></h2>
+      <a class="estate-link" href="#arsip">Cari artikel</a>
+    </div>
+    <article>
+      <a href={articleUrl(festival)} aria-label={festival.title} class="estate-frame estate-pan" data-scroll-reveal="gallery">
+        <Photo file={festival.image} alt="Barongsai di tengah kerumunan saat kirab Cap Go Meh" sizes="(max-width:760px) 95vw, 57vw" />
+      </a>
+      <div data-scroll-reveal>
+        <time datetime={festival.date} class="estate-meta">{dateText(festival.date)}</time>
+        <h3><a href={articleUrl(festival)}>Cap Go Meh di jalanan Taman Kopo Indah.</a></h3>
+        <p class="estate-copy">Warga memadati rute kirab sepanjang lima kilometer untuk menyaksikan barongsai dan liang liong.</p>
+        <a class="estate-link" href={articleUrl(festival)}>Baca liputan</a>
+      </div>
+    </article>
+  </section>
+  <section class="estate-block estate-twocol local" aria-labelledby="local-title">
+    <div data-scroll-reveal>
+      <time class="estate-meta" datetime={waste.date}>{dateText(waste.date)}</time>
+      <h2 id="local-title" class="estate-title">Belajar memilah sampah dari rumah.</h2>
+      <p class="estate-copy">Warga TKI V bertemu Dinas Lingkungan Hidup Kabupaten Bandung untuk membahas cara mengolah sampah organik.</p>
+      <a class="estate-link" href={articleUrl(waste)}>Baca kegiatan warga</a>
+    </div>
+    <a class="estate-frame" data-scroll-reveal="gallery" href={articleUrl(waste)} aria-label={waste.title}>
+      <Photo file={waste.image} alt="Kunjungan ke lokasi pengelolaan sampah di TKI V" />
+    </a>
+  </section>
+  <ReadingList items={[picks.interior,picks.flexible,picks.renovation]} title="Ide untuk rumah Anda." link={false}/>
+  <CommunityPhotos />
+  <section class="estate-block" aria-labelledby="guide-heading">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 id="guide-heading" class="estate-title">Panduan rumah pertama.</h2>
+      <p class="estate-copy">Pilih pertanyaan yang sedang Anda pikirkan.</p>
+    </div>
+    <div class="guides" data-scroll-reveal>
+      {guides.map(({question,article,file},i) => <a href={articleUrl(article)}>
+        <div class="preview estate-frame"><Photo file={file} alt="" sizes="(max-width:760px) 84px, 42vw"/></div>
+        <div class="topic"><span class="estate-meta">0{i+1} &nbsp; / &nbsp; {article.readingMinutes} menit</span>
+          <h3>{question}</h3></div>
+        <span aria-hidden="true">↗</span>
+      </a>)}
+    </div>
+  </section>
+  <FilmFeature film="rumah-contoh" />
+  <NewsArchive />
+</SiteLayout>
+<style>
+  .lead h2 em { color:var(--fern) }
+  article { display:grid; grid-template-columns:1.5fr 1fr; gap:6%; align-items:center }
+  article .estate-frame { aspect-ratio:1.23; display:block }
+  time { color:var(--fern) }
+  h3 { margin:20px 0; font-size:clamp(34px,3.85vw,76px); font-weight:470; letter-spacing:-.06em; line-height:1.085; text-wrap:balance }
+  article .estate-link { margin-top:20px }
+  .local { background:#edf2e7 }
+  .local h2 { font-size:clamp(34px,3.55vw,72px) }
+  .local .estate-frame :global(img) { object-position:center 68% }
+  .guides { position:relative; padding-left:51% }
+  .guides a { display:flex; align-items:center; gap:20px; justify-content:space-between; border-top:1px solid var(--rule); padding:clamp(19px,2.3vw,42px) 0 }
+  .guides a:last-child { border-bottom:1px solid var(--rule) }
+  .guides h3 { font-size:clamp(23px,2vw,36px); margin:8px 0 0; letter-spacing:-.045em }
+  .topic .estate-meta { color:var(--fern) }
+  .guides a>span { font-size:22px; transition:translate .45s var(--ease) }
+  .guides a:is(:hover,:focus-visible)>span { translate:2px -4px }
+  .preview { position:absolute; left:0; top:0; width:44%; height:100%; pointer-events:none; clip-path:inset(100% 0 0); transition:clip-path .64s var(--ease) }
+  .guides a:first-child .preview,.guides a:is(:hover,:focus-visible) .preview { clip-path:inset(0) }
+  .guides a:is(:hover,:focus-visible) .preview { z-index:1 }
+  .guides a:is(:hover,:focus-visible) h3 { color:var(--fern) }
+  @media(max-width:760px) {
+    article { grid-template-columns:1fr; gap:22px }
+    h3 { margin:14px 0 }
+    article .estate-frame { aspect-ratio:1.33 }
+    .local .estate-frame { grid-row:1 }
+    .guides { padding-left:0 }
+    .guides a { display:grid; grid-template-columns:21% 1fr 18px; gap:15px }
+    .guides h3 { font-size:18px; line-height:1.23; margin-top:4px }
+    .topic .estate-meta { font-size:10px }
+    .guides a>span { font-size:18px }
+    .preview { position:static; width:100%; height:auto; aspect-ratio:.87; clip-path:inset(0) }
+  }
+</style>

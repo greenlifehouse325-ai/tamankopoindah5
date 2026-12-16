@@ -1,0 +1,80 @@
+---
+import { films } from '../data/films';
+const playlist = ['rumah-contoh','sommerville','tradepoint'] as const;
+---
+<a class="open-film" href="/berita/#video-rumah-contoh" aria-haspopup="dialog">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5 17 12 10 16.5Z" fill="currentColor"/></svg>Tonton video
+</a>
+<dialog aria-label="Video Taman Kopo Indah" data-lenis-prevent>
+  <div class="cinema">
+    <div class="bar">
+      <span>Taman Kopo Indah V</span>
+      <button class="close" type="button" aria-label="Tutup video" autofocus>✕</button>
+    </div>
+    <video controls playsinline preload="none" aria-label="Video Taman Kopo Indah"></video>
+    <div class="playlist">
+      {playlist.map(id=><button type="button" data-file={'/media/'+id+'.mp4'} data-image={films[id].poster}>
+        <span>{films[id].title} {films[id].accent}</span><small>{films[id].duration}</small>
+      </button>)}
+    </div>
+  </div>
+</dialog>
+<script>
+  const trigger = document.querySelector<HTMLAnchorElement>('.open-film')!;
+  const room = trigger.nextElementSibling as HTMLDialogElement;
+  const player = room.querySelector('video')!;
+  const choices = room.querySelectorAll<HTMLButtonElement>('[data-file]');
+  function play(item:HTMLButtonElement) {
+    choices.forEach(button=>button.setAttribute('aria-pressed',String(item===button)));
+    player.setAttribute('aria-label',item.querySelector('span')!.textContent!);
+    player.poster = item.dataset.image!;
+    player.src = item.dataset.file!;
+    player.play().catch(()=>{ /* Kontrol bawaan tetap tersedia jika putar otomatis diblokir. */ });
+  }
+  trigger.onclick=e=>{
+    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !room.showModal) return;
+    e.preventDefault();
+    room.showModal();
+    window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
+    play(choices[0]);
+  };
+  choices.forEach(button=>button.onclick=()=>play(button));
+  room.querySelector<HTMLButtonElement>('.close')!.onclick=()=>room.close();
+  room.onclick=e=>{ if(e.target===room) room.close(); };
+  room.onclose=()=>{
+    player.pause();
+    player.removeAttribute('src');
+    player.removeAttribute('poster');
+    player.load();
+    window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
+  };
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && room.open && document.pictureInPictureElement!==player) player.pause();
+  });
+</script>
+<style>
+  .open-film { display:inline-flex; align-items:center; gap:8px }
+  .open-film svg { color:#426743; transition:scale .36s var(--ease) }
+  .open-film:hover svg { scale:1.12 }
+  dialog { width:min(94vw,1150px); max-width:none; max-height:93dvh; padding:0; border:0; border-radius:15px; color:#fff; background:#10221c; overscroll-behavior:contain }
+  dialog::backdrop { background:#07130fd9 }
+  .bar,.playlist button { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 22px; font-size:14px; font-weight:550 }
+  .close { height:38px; width:38px; border:1px solid #ffffff59; border-radius:50% }
+  video { display:block; background:#07100d; width:100%; height:min(64dvh,53vw,640px); object-fit:contain }
+  .playlist { display:grid; grid-template-columns:repeat(3,1fr) }
+  .playlist button { color:#d6dfd8; text-align:left; padding-block:22px; border-top:2px solid transparent }
+  .playlist button[aria-pressed=true] { background:#ffffff0c; color:#e0f2c9; border-color:currentColor }
+  small { opacity:.82; font-size:12px }
+  dialog button:focus-visible { outline-color:white; outline-offset:-3px }
+  @media(max-width:760px) {
+    .bar { padding:8px 16px }
+    .playlist { grid-template-columns:1fr }
+    .playlist button { padding:12px 16px; border:0; border-left:3px solid transparent }
+    .playlist button[aria-pressed=true] { border-left-color:currentColor }
+    video { height:min(54dvh,110vw) }
+  }
+  @media(prefers-reduced-motion:no-preference){
+    dialog[open] { animation:screen-in .52s var(--ease) }
+    @keyframes screen-in { from { opacity:0; transform:translateY(16px) scale(.98) } }
+  }
+</style>

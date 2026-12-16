@@ -1,0 +1,123 @@
+---
+import { homes, shops, ask, area, photo } from '../data/estate';
+import Photo from './Photo.astro';
+const { commercial=false } = Astro.props as {commercial?:boolean};
+const places = commercial ? shops : homes;
+const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
+---
+<section class="estate-block directory" id="daftar-unit" aria-labelledby="unit-title">
+  <div class="estate-head" data-scroll-reveal>
+    <h2 id="unit-title" class="estate-title">{commercial ? 'Bandingkan ukuran unit.' : 'Cari rumah per klaster.'}</h2>
+    <p class="estate-copy">{commercial ? 'Pilih unit untuk melihat denah standar dan pilihan lantai tambahan di Tradepoint.' : 'Buka tiap tipe untuk melihat ukuran, denah, dan posisi klaster.'}</p>
+  </div>
+  {!commercial && <div class="filters" hidden>
+    <div class="estate-chips" role="group" aria-label="Jumlah lantai">
+      {['Semua','1 lantai','2 lantai'].map((label,i) => <button type="button" aria-pressed={i===0}>{label}</button>)}
+    </div>
+    <select class="estate-select" aria-label="Pilih klaster">
+      <option value="">Semua klaster</option>
+      {places.map(place => <option value={place.slug}>{place.name}</option>)}
+    </select>
+    <span role="status">{units.length} tipe</span>
+  </div>}
+  <div class="list">
+    {units.map(({unit,place}) => <details data-slug={place.slug} data-floors={unit.floors} data-scroll-reveal>
+      <summary>
+        <div class="thumb"><Photo file={unit.image} alt="" sizes="115px"/></div>
+        <div class="name"><h3>{unit.name}</h3><span>{place.name}</span></div>
+        <div class="size"><span>Bangunan</span>{area(unit.building)}</div>
+        <div class="size"><span>Tanah</span>{unit.land ? area(unit.land) : 'Tanya tim'}</div>
+        <i aria-hidden="true"></i>
+      </summary>
+      <div class="details">
+        <div class="estate-frame"><Photo file={unit.image} alt={unit.name+' di '+place.name} /></div>
+        <div>
+          <h4>{place.name}</h4>
+          <ul>
+            {unit.floors && <li>{unit.floors} lantai</li>}
+            {unit.bedrooms && <li>{unit.bedrooms} kamar tidur</li>}
+            {unit.bathrooms && <li>{unit.bathrooms} kamar mandi</li>}
+            {unit.carports && <li>Parkir {unit.carports} mobil</li>}
+            {place.slug==='tradepoint' && <><li>Lahan {unit.land===150?'6':'8'} × 25 m</li><li>Lantai tambahan opsional</li></>}
+            {!unit.floorplan && <li>Tanyakan denah dan spesifikasi lengkap ke tim pemasaran.</li>}
+          </ul>
+          <div class="estate-line">
+            {unit.floorplan && <a href={photo(unit.floorplan,1600)} data-plan={'Denah '+unit.name} class="estate-link">Lihat denah</a>}
+            {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link">Peta blok</a>}
+            {place.video && <a class="estate-link" href={'https://www.youtube.com/watch?v='+place.video} target="_blank" rel="noopener">Video klaster</a>}
+          </div>
+          <a class="ask" href={ask(place,unit.name)}>Tanyakan unit <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </details>)}
+  </div>
+  <div class="empty" hidden><p>Tidak ada tipe yang sesuai dengan pilihan ini.</p><button type="button" class="estate-link">Lihat semua tipe</button></div>
+</section>
+<script>
+  const filters = document.querySelector<HTMLElement>('.directory .filters');
+  if (filters) {
+    filters.hidden=false;
+    const rows = [...document.querySelectorAll<HTMLDetailsElement>('.directory details')];
+    const select = filters.querySelector('select')!;
+    const buttons = filters.querySelectorAll('button');
+    const empty = document.querySelector<HTMLElement>('.directory .empty')!;
+    let floor = 0;
+    const update = () => {
+      buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(i===floor)));
+      let count = 0;
+      for (const row of rows) {
+        row.hidden = (!!floor && row.dataset.floors!==String(floor)) || (!!select.value && row.dataset.slug!==select.value);
+        if (!row.hidden) count++;
+        else row.open=false;
+      }
+      filters.querySelector('[role=status]')!.textContent = count+' tipe';
+      empty.hidden = count!==0;
+    };
+    buttons.forEach((button,i) => button.onclick = () => {floor=i;update();});
+    select.onchange = update;
+    empty.querySelector('button')!.onclick = () => { select.value=''; floor=0; update(); buttons[0].focus(); };
+    update();
+  }
+</script>
+<style>
+  .directory { background:var(--wash) }
+  .filters:not([hidden]) { display:flex; align-items:center; gap:16px 28px; flex-wrap:wrap; margin-bottom:24px }
+  .filters span { margin-left:auto; font-size:14px; color:var(--quiet) }
+  details { border-top:1px solid var(--rule) }
+  .list { border-bottom:1px solid var(--rule) }
+  summary { display:grid; grid-template-columns:min(9vw,150px) 1fr 19% 16% 35px; align-items:center; gap:2.8%; padding:18px 0; list-style:none; cursor:pointer; font-size:clamp(15px,1.25vw,21px) }
+  summary::-webkit-details-marker { display:none }
+  .thumb { aspect-ratio:1.5; overflow:hidden }
+  .thumb :global(img) { width:100%; height:100%; object-fit:cover; transition:scale .55s var(--ease) }
+  summary:hover .thumb :global(img) { scale:1.1 }
+  summary span { display:block; font-size:clamp(12px,.97vw,16px); color:var(--quiet); margin-top:5px }
+  .size span { margin:0 0 4px }
+  h3,h4 { font-size:clamp(21px,2vw,36px); line-height:1.15; font-weight:500; letter-spacing:-.045em; margin:0 }
+  summary i { justify-self:center; position:relative; width:22px; height:22px }
+  i::before,i::after { content:''; position:absolute; inset:50% 0 auto; height:1.5px; background:currentColor; transition:rotate .45s var(--ease) }
+  i::after { rotate:90deg }
+  [open] i::after { rotate:0deg }
+  .details { display:grid; grid-template-columns:1fr 1fr; gap:7%; align-items:center; padding:15px 0 40px }
+  .details .estate-frame { aspect-ratio:1.55 }
+  ul { display:grid; grid-template-columns:1fr 1fr; list-style:none; padding:0; margin:22px 0; gap:12px; color:var(--quiet); font-size:15px; line-height:1.6 }
+  li:only-child { grid-column:1/-1 }
+  .ask { display:inline-flex; gap:24px; padding:14px 20px; background:var(--forest); color:white; margin-top:25px; font-size:14px }
+  .empty { padding:30px 0 }
+  @media(prefers-reduced-motion:no-preference) { [open] .details { animation:estate-enter .5s var(--ease) } }
+  @media(prefers-reduced-motion:reduce) { .thumb :global(img),i::after { transition:none } }
+  @media(max-width:760px) {
+    .filters:not([hidden]) { gap:10px; margin-bottom:16px }
+    .estate-chips { width:100% }
+    .estate-select { max-width:75%; padding-left:0 }
+    summary { grid-template-columns:65px minmax(0,1fr) minmax(0,.75fr) 18px; gap:12px; padding:18px 0; font-size:13px }
+    .thumb { grid-row:1/3; height:78px; width:100%; aspect-ratio:auto }
+    .name { grid-column:2/4 }
+    summary i { grid-column:4; grid-row:1/3; width:16px; height:16px }
+    h3 { font-size:20px }
+    summary span { font-size:11px }
+    .details { grid-template-columns:1fr; gap:22px; padding-top:0 }
+    ul { margin:16px 0; gap:8px; font-size:14px }
+    .estate-line { gap:8px 20px }
+  }
+  @media(max-width:370px) { summary { grid-template-columns:48px 1fr .76fr 16px; gap:9px; font-size:12px } }
+</style>
