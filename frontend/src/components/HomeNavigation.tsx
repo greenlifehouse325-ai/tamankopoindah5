@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { navigation, booking } from '../data/navigation';
 
-const Brand = () => <a className="home-brand" href="/" aria-label="Taman Kopo Indah — Beranda"><img src="/brand/tki-square.png" width="36" height="40" alt=""/><span className="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>;
+const Brand = () => <a className="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-square.png" width="36" height="40" alt=""/><span className="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>;
 
 export default function HomeNavigation({ currentPath = '/' }: { currentPath?: string }) {
   const [open,setOpen] = useState(false), [closing,setClosing] = useState(false);
