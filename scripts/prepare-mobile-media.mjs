@@ -19,6 +19,14 @@ const thumbs = new Set([
   ...catalog.clusters.flatMap(c=>c.units.map(u=>u.image)),
   ...catalog.articles.map(a=>a.image),
 ]);
+const unitPhotos = new Set(catalog.clusters.flatMap(c=>c.units.map(u=>u.image)));
+const gallery = slug=>catalog.clusters.find(c=>c.slug===slug).gallery;
+const garden = gallery('gardenville'), grand = gallery('grand-sommerville');
+const housingPhotos = new Set([
+  garden[7], gallery('sherwood')[5], gallery('blossomville-townhouse')[2],
+  catalog.clusters.find(c=>c.slug==='sommerville').hero,
+  garden[1], grand[2], garden[5], grand[3],
+]);
 const widths={};
 for (const {file,dimensions} of images) {
   if (!dimensions) continue;
@@ -26,13 +34,18 @@ for (const {file,dimensions} of images) {
   const key = file.replace(/\.\w+$/,'');
   const sizes=[];
   if (covers.has(file) || file.endsWith('-banner.jpg') || file.includes('gardenville/fasilitas/') && !file.endsWith('/kawasan-taman.jpg')) sizes.push(768);
+  if (housingPhotos.has(file)) {
+    if (!sizes.includes(768)) sizes.push(768);
+    sizes.push(640);
+  }
   if (thumbs.has(file) || file.startsWith('beranda/')) sizes.push(240);
+  if (unitPhotos.has(file)) sizes.push(160);
   if (file.startsWith('ui/ikon-properti/')) sizes.push(64);
   if (file.endsWith('-thumbnail.jpg')) sizes.push(144);
   for (const width of sizes) {
     if (dimensions[0]<width) continue;
     const target=path.join(pub,'images',key+'.'+width+'.webp');
-    await sharp(source).rotate().resize({width}).webp({quality:width===768 ? 76 : 80,effort:5}).toFile(target);
+    await sharp(source).rotate().resize({width}).webp({quality:width>=640 ? 76 : 80,effort:5}).toFile(target);
     (widths[key]??=[]).push(width);
   }
 }

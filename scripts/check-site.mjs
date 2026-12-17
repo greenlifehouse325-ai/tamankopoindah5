@@ -14,7 +14,14 @@ const pages = new Map(paths.map(path => {
   const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
   const html = readFileSync(file, 'utf8');
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path + ' perlu satu judul utama');
-  assert(html.includes('rel="stylesheet"') || html.includes('<style'), path + ' tanpa CSS');
+  const head = html.slice(0, html.indexOf('</head>'));
+  const css = Array.from(head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), m => m[1]).join('\n');
+  assert(css.includes('.home-nav') && css.includes('.skip-link'), path + ' tanpa CSS utama di HTML');
+  assert(!/<link\b[^>]*rel=["']stylesheet["']/i.test(html), path + ' masih bergantung pada CSS eksternal');
+  assert(!/@import\s*(?:url\(|["'])/i.test(css), path + ' masih memuat CSS melalui @import');
+  for (const [, url] of css.matchAll(/url\(["']?(\/_astro\/[^"')]+)["']?\)/g)) {
+    assert(existsSync(join(root,url)), path + ' referensi CSS tidak tersedia ' + url);
+  }
   return [path, html];
 }));
 const files = new Set();

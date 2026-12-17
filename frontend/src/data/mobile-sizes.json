@@ -1,7 +1,8 @@
 {
   "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan-banner": [
     768
@@ -10,8 +11,13 @@
     768,
     240
   ],
+  "cluster/blossomville-townhouse/fasilitas/taman-dan-area-bermain": [
+    768,
+    640
+  ],
   "cluster/springville/eksterior/acacia-render": [
-    240
+    240,
+    160
   ],
   "beranda/galeri-kegiatan/pengunjung-mengisi-formulir": [
     240
@@ -41,10 +47,15 @@
     768
   ],
   "cluster/gardenville/eksterior/camellia-render-view-02": [
-    240
+    240,
+    160
   ],
   "fasilitas/pusat-perbelanjaan/supermarket": [
     768
+  ],
+  "cluster/gardenville/interior/ruang-keluarga-dan-tangga-versi-web": [
+    768,
+    640
   ],
   "cluster/gardenville/interior/ruang-keluarga-dan-tangga-resolusi-tinggi": [
     768,
@@ -56,7 +67,8 @@
   ],
   "cluster/springville/eksterior/ebony-render": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/springville/eksterior/ebony-foto-unit": [
     240
@@ -77,7 +89,8 @@
     768
   ],
   "cluster/gardenville/fasilitas/gazebo-taman": [
-    768
+    768,
+    640
   ],
   "cluster/gardenville/fasilitas/lapangan-olahraga": [
     768
@@ -87,18 +100,21 @@
   ],
   "cluster/sommerville/eksterior/kawasan-sommerville": [
     768,
+    640,
     240
   ],
   "cluster/pinewood-soho/eksterior/soho-render-perspektif-01": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/pinewood-soho/eksterior/soho-render-depan-resolusi-tinggi": [
     768
   ],
   "cluster/grand-sommerville/eksterior/alpine-render-versi-02": [
     768,
-    240
+    240,
+    160
   ],
   "fasilitas/layanan-publik/samsat-dan-kantor-pos-thumbnail": [
     144
@@ -106,39 +122,58 @@
   "peta/peta-kawasan-taman-kopo-indah-v": [
     768
   ],
+  "cluster/grand-sommerville/interior/ruang-keluarga-dan-ruang-makan": [
+    768,
+    640
+  ],
+  "cluster/grand-sommerville/interior/kamar-utama-view-01": [
+    768,
+    640
+  ],
   "cluster/sherwood/eksterior/rosemary-render-view-01-versi-web": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/sherwood/eksterior/rosemary-render-view-02-versi-02": [
     768
   ],
   "cluster/sommerville/eksterior/orchid-render": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/sommerville/eksterior/orchid-foto-unit": [
     768,
     240
   ],
   "cluster/gardenville/eksterior/peony-a-render": [
-    240
+    240,
+    160
   ],
   "cluster/gardenville/eksterior/peony-b-render": [
-    240
+    240,
+    160
   ],
   "cluster/gardenville/eksterior/peony-c-render": [
-    240
+    240,
+    160
   ],
   "cluster/pinewood-redwood/eksterior/kawasan-foto-versi-01": [
     768
   ],
   "cluster/pinewood-redwood/eksterior/unit-render": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/blossomville-townhouse/eksterior/rosella-b-render": [
-    240
+    240,
+    160
+  ],
+  "cluster/sherwood/fasilitas/rosemary-taman-olahraga": [
+    768,
+    640
   ],
   "berita/pengelolaan-sampah/kegiatan-warga-03": [
     768,
@@ -154,7 +189,8 @@
     768
   ],
   "cluster/gardenville/eksterior/aster-render-view-01": [
-    240
+    240,
+    160
   ],
   "berita/properti/kawasan-hunian-tki": [
     768,
@@ -162,19 +198,26 @@
   ],
   "cluster/tradepoint/eksterior/tradepoint-render-perspektif-01": [
     768,
-    240
+    240,
+    160
   ],
   "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-02": [
-    240
+    240,
+    160
   ],
   "cluster/gardenville/eksterior/edelweiss-foto-unit": [
     768,
-    240
+    240,
+    160
   ],
   "fasilitas/kesehatan-pendidikan/rumah-sakit-dan-sekolah": [
     768
   ],
   "fasilitas/kuliner/kuliner-dan-cafe": [
     768
+  ],
+  "cluster/gardenville/interior/render-area-kerja": [
+    768,
+    640
   ]
 }

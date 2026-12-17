@@ -18,19 +18,43 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
   picture { display:contents }
 </style>
 <script>
-  // Native lazy loading may start several screens ahead. Let the browser pick
-  // a source just before each group comes into view, including adjacent slides.
+  // Keep the native srcset fallback. A browser may preload even the pictures
+  // in closed details when loading="lazy" is the only guard.
   const groups = new Map<Element, HTMLSourceElement[]>();
   for (const source of document.querySelectorAll<HTMLSourceElement>('source[data-preview]')) {
-    const target = source.closest('article[id^="tipe-"], .directory details, section') ?? source.nextElementSibling!;
+    const row = source.closest('details');
+    if (row && !source.closest('summary')) {
+      if (row.open) source.remove();
+      else row.addEventListener('toggle', function reveal() {
+        if (!row.open) return;
+        source.remove();
+        row.removeEventListener('toggle', reveal);
+      });
+      continue;
+    }
+    const target = source.closest('article[id^="tipe-"], .directory details, #daftar-klaster, .residential-card, section') ?? source.nextElementSibling!;
     if (!groups.has(target)) groups.set(target, []);
     groups.get(target)!.push(source);
+  }
+  // The horizontal rail clips its children. Preload one swipe beyond the
+  // visible cards, but only once the rail itself approaches the viewport.
+  function watchRail(rail: Element, sources: HTMLSourceElement[]) {
+    const slides = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.querySelector('source[data-preview]')?.remove();
+        slides.unobserve(entry.target);
+      }
+    }, {root:rail, rootMargin:'0px 75%'});
+    for (const source of sources) slides.observe(source.closest('a')!);
   }
   if (groups.size) {
     const observer = new IntersectionObserver(entries => {
       for (const {target,isIntersecting} of entries) {
         if (!isIntersecting) continue;
-        groups.get(target)?.forEach(source => source.remove());
+        const sources = groups.get(target)!;
+        if (target.id === 'daftar-klaster') watchRail(target, sources);
+        else sources.forEach(source => source.remove());
         observer.unobserve(target);
         groups.delete(target);
       }

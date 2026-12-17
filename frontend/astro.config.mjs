@@ -4,6 +4,8 @@ import react from '@astrojs/react';
 
 export default defineConfig({
   output: 'static',
+  // Each HTML document keeps its own CSS even when the active deployment changes.
+  build: { inlineStylesheets: 'always' },
   site: process.env.SITE_URL || 'https://tamankopoindah.co.id',
   integrations: [react(), {
     name: 'tki-gallery',
