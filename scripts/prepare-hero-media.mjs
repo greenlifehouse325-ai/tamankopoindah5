@@ -20,7 +20,7 @@ const outputs = await Promise.all(manifest.heroes.map(async hero => {
   const left = Math.round(1920 * focus[hero.page] / 100) - 512;
   files.push(await sharp(source).resize(1920,960)
     .extract({ left, top:0, width:1024, height:960 })
-    .webp({quality:81, effort:6}).toFile(path.join(outputDir, hero.page+'.portrait.webp')));
+    .webp({quality:76, effort:6}).toFile(path.join(outputDir, hero.page+'.portrait.webp')));
   return { page: hero.page, source: `${metadata.width}x${metadata.height}`, bytes: files.map(file => file.size) };
 }));
 console.log(JSON.stringify(outputs, null, 2));

@@ -1,10 +1,11 @@
 ---
-import { articles, clusterUrl, whatsapp, articleUrl, dateText, photo as image, shops as commercial, site } from '../data/estate';
+import Photo from './Photo.astro';
+import { articles, clusterUrl, whatsapp, articleUrl, dateText, shops as commercial, site } from '../data/estate';
 const news = articles.slice(0,2);
 ---
 <section class="home-info-section" id="commercial" aria-labelledby="commercial-title">
   <div class="home-info-heading"><h2 id="commercial-title" data-scroll-reveal>Ruang untuk usaha.</h2><p data-scroll-reveal>Kenali pilihan ruko dan S.O.H.O di kawasan Taman Kopo Indah.</p></div>
-  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal><a href={clusterUrl(cluster)}><img src={image(cluster.hero)} alt={cluster.name} loading="lazy" width="960" height="640"/></a><h3><a href={clusterUrl(cluster)}>{cluster.name}</a></h3><a href={whatsapp("saya ingin informasi unit "+cluster.name+".")} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a></article>)}</div>
+  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal><a href={clusterUrl(cluster)}><Photo file={cluster.hero} alt={cluster.name}/></a><h3><a href={clusterUrl(cluster)}>{cluster.name}</a></h3><a href={whatsapp("saya ingin informasi unit "+cluster.name+".")} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a></article>)}</div>
 </section>
 <section class="home-management home-info-section" id="management" aria-labelledby="management-title">
   <div><span class="home-section-label" data-scroll-reveal><a href="/pengelolaan/#layanan">PENGELOLAAN KAWASAN</a></span><h2 id="management-title" data-scroll-reveal>Ada yang perlu<br/>dibantu?</h2></div>
@@ -12,7 +13,7 @@ const news = articles.slice(0,2);
 </section>
 <section class="home-info-section" id="news" aria-labelledby="news-title">
   <div class="home-info-heading"><h2 id="news-title" data-scroll-reveal><a href="/berita/">Kabar dari kawasan.</a></h2><p data-scroll-reveal>Kegiatan warga dan informasi dari Taman Kopo Indah.</p></div>
-  <div class="home-info-grid">{news.map(article => <article class="home-info-card" data-scroll-reveal><a href={articleUrl(article)}><img src={image(article.image)} alt={article.title} loading="lazy" width="960" height="640"/></a><time datetime={article.date}>{dateText(article.date)}</time><h3><a href={articleUrl(article)}>{article.title}</a></h3><a href={articleUrl(article)}>Baca berita <span aria-hidden="true">↗</span></a></article>)}</div>
+  <div class="home-info-grid">{news.map(article => <article class="home-info-card" data-scroll-reveal><a href={articleUrl(article)}><Photo file={article.image} alt={article.title}/></a><time datetime={article.date}>{dateText(article.date)}</time><h3><a href={articleUrl(article)}>{article.title}</a></h3><a href={articleUrl(article)}>Baca berita <span aria-hidden="true">↗</span></a></article>)}</div>
 </section>
 <section class="home-contact-section home-info-section" id="contact" aria-labelledby="contact-title">
   <div><span class="home-section-label" data-scroll-reveal>KANTOR PEMASARAN</span><h2 id="contact-title" data-scroll-reveal>Mari lihat<br/>langsung.</h2></div>

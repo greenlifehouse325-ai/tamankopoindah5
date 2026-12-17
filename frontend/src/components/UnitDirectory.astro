@@ -23,7 +23,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
   <div class="list">
     {units.map(({unit,place}) => <details data-slug={place.slug} data-floors={unit.floors} data-scroll-reveal>
       <summary>
-        <div class="thumb"><Photo file={unit.image} alt="" sizes="115px"/></div>
+        <div class="thumb"><Photo file={unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
         <div class="name"><h3>{unit.name}</h3><span>{place.name}</span></div>
         <div class="size"><span>Bangunan</span>{area(unit.building)}</div>
         <div class="size"><span>Tanah</span>{unit.land ? area(unit.land) : 'Tanya tim'}</div>

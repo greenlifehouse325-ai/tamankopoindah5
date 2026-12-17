@@ -2,10 +2,8 @@
 import HomeNavigation from '../components/HomeNavigation.astro';
 import type { Cluster } from '../data/estate';
 import SiteFooter from '../components/SiteFooter.astro';
-import '../styles/home.css';
+import '../styles/base.css';
 import '../styles/navigation.css';
-import '../styles/information.css';
-import '../styles/pages.css';
 import '../styles/scrollbar.css';
 import 'lenis/dist/lenis.css';
 import fontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
@@ -22,7 +20,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content={description} />
-    <link rel="icon" href="/brand/tki-square.png" type="image/png" />
+    <link rel="icon" href="/brand/tki-mark.webp" type="image/webp" />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin="anonymous" />
     <title>{title} - Taman Kopo Indah V</title>

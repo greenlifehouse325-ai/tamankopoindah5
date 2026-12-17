@@ -60,7 +60,7 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
         <div class="spec">
           <h3>{unit.name}</h3>
           <dl>{details.filter(([,value])=>!!value).map(([label,value])=><div>
-            <dt>{specIcons[label] && <img src={photo('ui/ikon-properti/'+specIcons[label],480)} width="17" height="17" loading="lazy" alt=""/>}{label}</dt><dd>{value}</dd></div>)}</dl>
+            <dt>{specIcons[label] && <img src={photo('ui/ikon-properti/'+specIcons[label],64)} width="17" height="17" loading="lazy" alt=""/>}{label}</dt><dd>{value}</dd></div>)}</dl>
           <div class="estate-line">
             {plan && <a class="estate-link" data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
             <a class="estate-link" href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
@@ -112,7 +112,7 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
       const nearby = !icon && facilities[label];
       if(nearby) return <li data-scroll-reveal>
         <a class="nearby" href={'/pengelolaan/'+nearby[1]+'/'}>
-          <img src={photo('fasilitas/'+nearby[0],480)} loading="lazy" width="68" height="46" alt=""/>{label}
+          <img src={photo('fasilitas/'+nearby[0],144)} loading="lazy" width="68" height="46" alt=""/>{label}
           <span aria-hidden="true">↗</span>
         </a>
       </li>;

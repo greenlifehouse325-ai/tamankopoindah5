@@ -38,7 +38,7 @@ const report = images.map(({file,sha256},i)=>{
     const hash=createHash('sha256').update(readFileSync(join(source,file))).digest('hex');
     assert.equal(hash,sha256,'Berkas sumber berubah '+file);
   }
-  const target = file==='brand/favicon/tki-square.png' ? '/brand/tki-square.png' : '/images/'+file.replace(/\.\w+$/,'.');
+  const target = file==='brand/favicon/tki-square.png' ? '/brand/tki-mark.webp' : '/images/'+file.replace(/\.\w+$/,'.');
   const routes=routesFor(target);
   return {file,routes,note:routes.length?'':reason(file,i+1)};
 });

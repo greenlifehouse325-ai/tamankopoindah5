@@ -67,12 +67,12 @@ Gardenville memakai potongan interior tanpa promo cicilan lama. Lihat [catatan v
 
 | File sumber | Halaman | Ukuran WebP ponsel |
 | --- | --- | ---: |
-| generated/heroes/hunian.png | /hunian/ | 96 KiB |
-| generated/heroes/komersial.png | /komersial/ | 75 KiB |
-| generated/heroes/pengelolaan.png | /pengelolaan/ | 87 KiB |
-| generated/heroes/kontak.png | /kontak/ | 54 KiB |
-| generated/heroes/berita.png | /berita/ | 95 KiB |
-| generated/heroes/beranda.png | / | 88 KiB |
+| generated/heroes/hunian.png | /hunian/ | 78 KiB |
+| generated/heroes/komersial.png | /komersial/ | 62 KiB |
+| generated/heroes/pengelolaan.png | /pengelolaan/ | 71 KiB |
+| generated/heroes/kontak.png | /kontak/ | 44 KiB |
+| generated/heroes/berita.png | /berita/ | 78 KiB |
+| generated/heroes/beranda.png | / | 73 KiB |
 
 Empat rancangan hero Gardenville terdahulu tetap di arsip lokal. Halaman aktif memakai enam visualisasi di atas.
 

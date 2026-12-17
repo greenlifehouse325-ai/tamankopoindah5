@@ -38,6 +38,7 @@ for (const [path, html] of pages) {
     if (url.hash) assert(pages.get(url.pathname).includes('id="' + url.hash.slice(1) + '"'), path + ' → ' + raw);
   }
   for (const [, set] of html.matchAll(/\ssrcset="([^"]+)"/g)) {
+    if (set.startsWith('data:image/')) continue;
     for (const value of set.split(',')) files.add(value.trim().split(/\s+/)[0]);
   }
   for (const [tag] of html.matchAll(/<video\b[^>]*>/g)) {

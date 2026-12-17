@@ -65,6 +65,13 @@ jam layanan, telepon, email, dan Instagram.
 Di desktop, deretan rumah ditampilkan utuh di bawah teks hitam. Di ponsel portrait,
 foto diperbesar dan dinaikkan; sisi foto boleh terpotong agar rumah terlihat lebih dekat.
 Jalankan `node scripts/prepare-hero-media.mjs` dari root untuk membuat WebP hero.
+Gunakan `node scripts/prepare-mobile-media.mjs` dengan arsip gambar asli untuk menyiapkan
+logo dan ukuran 64, 144, 240, serta 768 piksel sesuai kebutuhan. Simpan berkas hasil
+bersama `src/data/mobile-sizes.json` agar build Vercel tetap mandiri.
+
+Gambar utama memakai prioritas tinggi. Galeri dan kartu memakai ukuran responsif
+dan dimuat saat kelompoknya berjarak 650 piksel dari layar. Saat JavaScript
+dinonaktifkan, browser memilih sumber gambar langsung dari `srcset`.
 Reveal baru disiapkan setelah scroll pertama. Petunjuk geser dan tombol jeda
 galeri dihapus; galeri tetap dapat digeser dan berhenti saat hover atau fokus.
 Lengkungan galeri ponsel dibuat lebih landai (22–30px) agar jarak tidak berlebihan.
