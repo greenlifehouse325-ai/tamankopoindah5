@@ -55,6 +55,7 @@ assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);
 for (const path of paths.slice(0,6)) {
   const html = pages.get(path);
   assert(html.includes('page-hero--sky'));
+  assert(!html.includes('hero-photo-note'), path+' masih memuat keterangan hero lama');
   assert(html.includes('.portrait.webp'),path+' tanpa hero ponsel');
   const main = html.split('<main')[1].split('</main>')[0];
   assert((main.match(/<section\b/g) ?? []).length >= (path==='/kontak/' ? 4 : 9), 'Bagian halaman hilang ' + path);

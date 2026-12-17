@@ -2,15 +2,15 @@
 import { photo } from '../data/estate';
 import variants from '../data/mobile-sizes.json';
 
-interface Props { file: string; alt: string; sizes?: string; eager?: boolean; }
-const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', eager } = Astro.props;
+interface Props { file: string; alt: string; sizes?: string; eager?: boolean; thumbnail?: boolean; }
+const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', eager, thumbnail } = Astro.props;
 const key = file.replace(/\.(png|jpe?g|webp)$/i, '');
 const extra = (variants as Record<string,number[]>)[key] ?? [];
-const widths = [...extra,480,960,1600].sort((a,b)=>a-b);
+const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
 ---
 <picture>
   {!eager && <source data-preview media="(scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="/>}
-  <img src={photo(file)} srcset={widths.map(w => photo(file,w) + ' ' + w + 'w').join(', ')}
+  <img src={photo(file,thumbnail?480:960)} srcset={widths.map(w => photo(file,w) + ' ' + w + 'w').join(', ')}
     sizes={eager ? sizes : 'auto, '+sizes} width="960" height="640" alt={alt}
     loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} draggable="false"/>
 </picture>

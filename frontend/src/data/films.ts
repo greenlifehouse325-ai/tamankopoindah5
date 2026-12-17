@@ -1,4 +1,3 @@
-import { photo } from '../data/estate';
 export const films = {
   gardenville: {
     title:'Di dalam', accent:'Gardenville.', duration:'00:10',
@@ -9,7 +8,7 @@ export const films = {
   sommerville: {
     title:'Sommerville', accent:'dari atas.', duration:'00:15',
     intro:'Lihat susunan rumah dan jalan di dalam klaster dari sudut pandang udara.',
-    poster:photo('cluster/sommerville/eksterior/kawasan-sommerville'),
+    poster:'/media/sommerville.webp',
     backdrop:'cluster/sommerville/eksterior/orchid-foto-unit',
     link:'Lihat tipe Orchid', href:'/cluster/sommerville/#tipe-orchid',
   },

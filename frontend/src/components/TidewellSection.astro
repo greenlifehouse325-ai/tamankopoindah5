@@ -1,4 +1,5 @@
 ---
+import Photo from './Photo.astro';
 const cards = [
   ['cluster/gardenville/eksterior/deretan-unit-horizontal', 'Hunian Gardenville'],
   ['cluster/gardenville/interior/ruang-tamu-vertikal', 'Ruang tamu Gardenville'],
@@ -24,7 +25,7 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
     </div>
     <h3 class="tki-tide-process" aria-hidden="true">Di dalam rumah.<br />Di sekitar rumah.</h3>
     <div class="tki-tide-deck" aria-label="Rumah dan lingkungan Taman Kopo Indah">
-      {cards.map(([file,alt],index) => <figure class="tki-tide-card" style={`--card-index:${index}`}><img src={`/images/${file}.480.webp`} alt={alt} width="480" height="640" loading="lazy" decoding="async" /></figure>)}
+      {cards.map(([file,alt],index) => <figure class="tki-tide-card" style={`--card-index:${index}`}><Photo file={file} alt={alt} sizes="(max-width:700px) 40vw, 21vw" thumbnail /></figure>)}
     </div>
     <div class="tki-tide-scene" aria-hidden="true">
       <img class="tki-tide-landscape" src="/images/fasilitas/taman/taman-kawasan.1600.webp" alt="" width="1600" height="900" loading="lazy" />
@@ -40,7 +41,7 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
 <script>
   import { initializeTidewell } from '../scripts/tidewell';
   const root = document.querySelector<HTMLElement>('.tki-tide');
-  const cleanup = root ? initializeTidewell(root) : () => {};
+  const cleanup = root && !matchMedia('(pointer: coarse)').matches ? initializeTidewell(root) : () => {};
   if (import.meta.hot) import.meta.hot.dispose(cleanup);
 </script>
 <style>
@@ -53,7 +54,7 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
   .tki-tide-process { display:none }
   .tki-tide-deck { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; padding:30px var(--side) 60px }
   .tki-tide-card { margin:0; aspect-ratio:.75; border-radius:8px; overflow:hidden; background:#eee }
-  .tki-tide-card img { width:100%; height:100%; object-fit:cover }
+  .tki-tide-card :global(img) { width:100%; height:100%; object-fit:cover }
   .tki-tide-scene { display:none }
   .tki-tide-finish { background:#171717; color:#fff; padding:70px var(--side); display:grid; justify-items:center; gap:35px }
   .tki-tide-finish-line { font-size:clamp(38px,7vw,100px); line-height:1.1; letter-spacing:-.065em; font-weight:450 }

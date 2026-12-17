@@ -10,11 +10,9 @@ interface Props {
   label?: string;
   action?: string;
   href?: string;
-  caption?: string;
-  note?: string;
   overlay?: boolean;
 }
-const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, caption, note, overlay = false } = Astro.props;
+const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, overlay = false } = Astro.props;
 const portrait = image.replace('.1920.webp','.portrait.webp');
 const external = href?.startsWith('https://');
 ---
@@ -34,4 +32,3 @@ const external = href?.startsWith('https://');
     </picture>
   </div>
 </section>
-{caption && <div class="hero-photo-note"><span>{caption}</span>{note && <span>{note}</span>}</div>}
