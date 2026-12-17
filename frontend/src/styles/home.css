@@ -15,10 +15,17 @@
 @media(max-width:700px){.home-gallery-section{padding-top:42px}.home-gallery-heading{padding-bottom:18px}.home-marquee{padding:6px 0}.marquee-mask{height:30px}.home-bottom{padding-top:20px;padding-bottom:48px}}
 @media(max-width:479px){.home-gallery-section{padding-top:38px}.home-gallery-heading{padding-bottom:16px}.marquee-mask{height:22px}.home-marquee-slide{border-radius:10px}}
 
-@media (hover:none), (pointer:coarse) {
-  .home-marquee { touch-action:auto; cursor:auto }
-  .home-marquee-track { width:100%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; will-change:auto }
-  .home-marquee-group { padding-inline:var(--side) }
-  .home-marquee-group[aria-hidden=true] { display:none }
-  .home-marquee-slide { scroll-snap-align:center }
+.home-marquee { overflow:clip }
+.home-marquee:has(.home-marquee-track:focus-visible) { outline:2px solid var(--forest); outline-offset:-3px }
+.home-marquee-group { flex:none; min-width:100vw }
+.home-marquee-slide { flex-grow:1 }
+
+/* Use one scrollable strip until the desktop animation takes over. */
+.home-marquee:not([data-loop]) { touch-action:auto; cursor:auto }
+.home-marquee:not([data-loop]) .home-marquee-track {
+  width:100%; overflow-x:auto; scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain; scrollbar-width:none; will-change:auto;
 }
+.home-marquee:not([data-loop]) .home-marquee-group { padding-right:0 }
+.home-marquee:not([data-loop]) .home-marquee-group[aria-hidden] { display:none }
+.home-marquee:not([data-loop]) .home-marquee-slide { scroll-snap-align:center }

@@ -35,6 +35,15 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
         groups.delete(target);
       }
     }, {rootMargin:'650px 0px'});
-    for (const group of groups.keys()) observer.observe(group);
+    const start = () => {
+      for (const group of groups.keys()) observer.observe(group);
+    };
+    // On Hunian both the rail and the next row fit in the preload margin.
+    // Give the full-screen hero priority until the visitor starts scrolling.
+    if (!window.scrollY && document.querySelector('.page-hero + #klaster')) {
+      window.addEventListener('scroll', start, {once:true, passive:true});
+    } else {
+      start();
+    }
   }
 </script>
