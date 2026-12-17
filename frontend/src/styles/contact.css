@@ -14,9 +14,7 @@
 .contact-copy:hover{color:var(--contact-accent)}
 .contact-socials{gap:30px;margin-top:2px;flex-wrap:wrap}
 .contact-socials a{position:relative;min-height:44px;font-size:15px;font-weight:500;letter-spacing:-.025em}
-.contact-socials a::after{content:'';position:absolute;inset:auto 0 5px;height:1px;background:var(--contact-accent);transform:scaleX(0);transform-origin:left}
-.contact-socials a:hover::after,.contact-socials a:focus-visible::after{transform:scaleX(1)}
-.contact-socials a:hover svg{translate:3px -3px;color:var(--contact-accent)}
+.contact-socials a:hover svg{translate:3px -3px}
 .contact-office{max-width:360px;border-top:1px solid #24321e1c;margin-top:24px;padding-top:19px;font-size:12px;color:var(--contact-muted);line-height:1.75}
 .contact-office>a:first-child{display:flex;align-items:flex-start;gap:14px}
 .contact-office>a:first-child svg{flex-shrink:0;margin-top:4px}
