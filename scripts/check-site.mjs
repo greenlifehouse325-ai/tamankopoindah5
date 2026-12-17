@@ -7,6 +7,8 @@ import { join } from 'node:path';
 const root = fileURLToPath(new URL('../frontend/dist/', import.meta.url));
 const catalog = JSON.parse(readFileSync(new URL('../shared/catalog.json', import.meta.url), 'utf8'));
 const paths = ['/', '/hunian/', '/komersial/', '/pengelolaan/', '/berita/', '/kontak/',
+  ...catalog.clusters.map(c => '/cluster/' + c.slug + '/'),
+  ...catalog.facilities.map(f => '/pengelolaan/' + f.slug + '/'),
   ...catalog.articles.map(a => '/berita/' + a.slug + '/'), '/404.html'];
 const pages = new Map(paths.map(path => {
   const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
@@ -18,6 +20,11 @@ const pages = new Map(paths.map(path => {
 const files = new Set();
 let links = 0;
 for (const [path, html] of pages) {
+  if(path!=='/404.html'){
+    const footer=html.slice(html.indexOf('<footer class="tki-footer"'));
+    assert(footer.includes('id="tim"'),path + ' tanpa kontak langsung');
+    for (const {phone} of catalog.site.marketing) assert(footer.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
+  }
   const base = new URL(path, 'https://tki.test');
   for (const [, raw] of html.matchAll(/<(?:a|img|link|script)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
     const url = new URL(raw.replaceAll('&amp;', '&'), base);
@@ -44,19 +51,30 @@ for (const file of files) {
 assert.match(pages.get('/404.html'), /name="robots" content="noindex"/);
 assert.match(pages.get('/kontak/'), /data-map-src=/);
 assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);
-for (const path of ['/hunian/', '/komersial/', '/pengelolaan/', '/berita/']) {
+for (const path of paths.slice(0,6)) {
   const html = pages.get(path);
   assert(html.includes('page-hero--sky'));
-  assert((html.match(/<section\b/g) ?? []).length >= 8, 'Bagian halaman hilang ' + path);
+  assert(html.includes('.portrait.webp'),path+' tanpa hero ponsel');
+  const main = html.split('<main')[1].split('</main>')[0];
+  assert((main.match(/<section\b/g) ?? []).length >= (path==='/kontak/' ? 4 : 9), 'Bagian halaman hilang ' + path);
 }
 for (const place of catalog.clusters) {
   const page = pages.get(place.category === 'commercial' ? '/komersial/' : '/hunian/');
+  const url = '/cluster/' + place.slug + '/';
+  const detail = pages.get(url);
+  assert(page.includes('href="'+url+'"'), 'Tautan klaster hilang '+url);
   for (const unit of place.units) {
-    const query = new URLSearchParams({cluster:place.slug,tipe:unit.name}).toString();
-    assert(page.replaceAll('&amp;', '&').includes(query), 'Tautan unit hilang ' + unit.name);
+    assert(page.includes(url+'#tipe-'+unit.slug), 'Tautan unit hilang ' + unit.name);
+    assert(detail.includes('id="tipe-'+unit.slug+'"'), 'Bagian tipe hilang '+unit.name);
+  }
+  for(const file of [place.hero,place.siteplan,...place.gallery,...place.units.flatMap(u=>[u.image,u.floorplan])].filter(Boolean)){
+    assert(detail.includes('/images/'+file.replace(/\.\w+$/,'.')), 'Aset klaster hilang '+file);
   }
 }
-for (const name of ['sommerville','tradepoint','rumah-contoh']) {
+for (const item of catalog.facilities) {
+  assert(pages.get('/pengelolaan/').includes('/pengelolaan/'+item.slug+'/'), 'Tautan fasilitas hilang '+item.slug);
+}
+for (const name of ['sommerville','tradepoint','rumah-contoh','gardenville']) {
   const file = '/media/' + name + '.mp4';
   assert(files.has(file) && statSync(join(root,file)).size>1024, 'Video tidak ditemukan ' + file);
 }

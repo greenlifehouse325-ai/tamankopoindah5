@@ -1,0 +1,32 @@
+---
+interface Props { target:string; label:string }
+const {target,label} = Astro.props;
+---
+<div class="rail-controls" data-track={target} hidden>
+  {[-1,1].map(direction => <button class="estate-round" type="button" aria-controls={target}
+    aria-label={label+(direction<0?' sebelumnya':' berikutnya')} data-direction={direction}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+  </button>)}
+</div>
+<script>
+  for (const controls of document.querySelectorAll<HTMLElement>('.rail-controls')) {
+    const track=document.getElementById(controls.dataset.track!)!;
+    const [first,second]=track.querySelectorAll<HTMLElement>(':scope > a');
+    if (!second) continue;
+    const update=()=>{controls.hidden=track.scrollWidth<=track.clientWidth+1;};
+    new ResizeObserver(update).observe(track);
+    controls.querySelectorAll('button').forEach(button=>{
+      button.onclick=()=>{
+        const step=second.offsetLeft-first.offsetLeft;
+        const end=track.scrollWidth-track.clientWidth;
+        const dir=Number(button.dataset.direction);
+        const left=dir>0 && track.scrollLeft>=end-1 ? 0 :
+          dir<0 && track.scrollLeft<=1 ? end : track.scrollLeft+dir*step;
+        track.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+      };
+    });
+  }
+</script>
+<style>
+  .rail-controls:not([hidden]) { display:flex; gap:10px }
+</style>

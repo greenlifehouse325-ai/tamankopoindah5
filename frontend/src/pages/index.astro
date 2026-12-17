@@ -5,6 +5,7 @@ import { heroAssets } from '../data/heroes';
 import GalleryMarquee from '../components/GalleryMarquee';
 import FilmRoom from '../components/FilmRoom.astro';
 import TidewellSection from '../components/TidewellSection.astro';
+import ClusterRail from '../components/ClusterRail.astro';
 import HomeInformation from '../components/HomeInformation.astro';
 const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20informasi%20hunian%20Taman%20Kopo%20Indah.';
 const images=[
@@ -17,25 +18,25 @@ const images=[
 ];
 ---
 <SiteLayout title="Beranda" description="Pilihan rumah dan ruang usaha di Taman Kopo Indah V, Bandung Selatan. Lihat hunian, galeri, dan informasi kawasan.">
-  <link slot="head" rel="preload" as="image" href={heroAssets.beranda.image} imagesrcset={heroAssets.beranda.imageSet} imagesizes={heroAssets.beranda.sizes} />
   <PageHero
     {...heroAssets.beranda}
     title={'Rumah yang pas\nuntuk Anda.'}
     description="Pilihan rumah dan ruang usaha di Taman Kopo Indah V, Bandung Selatan."
-    action="Hubungi marketing"
-    href={booking}
+    action="Jelajahi klaster"
+    href="#klaster"
   />
   <section class="home-gallery-section" id="properties" aria-label="Jelajahi hunian Taman Kopo Indah">
     <div class="home-gallery-heading" id="spaces">
       <h2 data-scroll-reveal>Kenali rumahnya.</h2>
       <p data-scroll-reveal style="--reveal-delay:90ms">Lihat foto rumah contoh, interior, dan lingkungan Taman Kopo Indah.</p>
     </div>
-    <div data-scroll-reveal="gallery"><GalleryMarquee images={images} client:visible /></div>
+    <div data-scroll-reveal="gallery"><GalleryMarquee images={images} client:gallery /></div>
   </section>
   <section class="home-bottom" id="about">
     <p data-scroll-reveal>Rumah satu dan dua lantai, ruang usaha, serta fasilitas untuk kebutuhan sehari-hari.</p>
     <div class="home-bottom-links" data-scroll-reveal style="--reveal-delay:120ms"><a href={booking} target="_blank" rel="noopener">Atur kunjungan</a><FilmRoom /><a href="#properties">Lihat galeri</a></div>
   </section>
   <TidewellSection />
+  <ClusterRail home />
   <HomeInformation />
 </SiteLayout>

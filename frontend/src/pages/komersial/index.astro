@@ -8,7 +8,7 @@ import UnitDirectory from '../../components/UnitDirectory.astro';
 import Photo from '../../components/Photo.astro';
 import PhotoPanels from '../../components/PhotoPanels.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
-import { cluster, ask, photo, facilities } from '../../data/estate';
+import { cluster, clusterUrl, photo, facilities } from '../../data/estate';
 import '../../styles/estate.css';
 
 const pine = cluster('pinewood-soho'), trade = cluster('tradepoint');
@@ -34,26 +34,40 @@ const panels = [
   {locations.map(({place,file,title,text,stats},index) =>
     <section class:list={['location','estate-block',{'estate-dark':index===0}]} id={place.slug} aria-labelledby={place.slug+'-title'}>
       <div class="location-copy" data-scroll-reveal>
-        <span class="estate-meta">0{index+1} &nbsp; / &nbsp; {place.name}</span>
+        <span class="estate-meta">0{index+1} &nbsp; / &nbsp; <a href={clusterUrl(place)}>{place.name}</a></span>
         <h2 id={place.slug+'-title'} class="estate-title">{title}</h2>
         <p class="estate-copy">{text}</p>
         <dl>{stats.map(([value,label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <div class="estate-line">
           <a class="estate-link" href={photo(place.siteplan!,1600)} data-plan={'Peta blok '+place.name}>Peta blok</a>
-          <a class="estate-link" href={ask(place)}>Tanya ketersediaan</a>
+          <a class="estate-link" href={clusterUrl(place)}>Lihat {place.name}</a>
         </div>
       </div>
-      <div class="estate-frame estate-pan" data-scroll-reveal="gallery">
+      <a href={clusterUrl(place)} class="estate-frame estate-pan" data-scroll-reveal="gallery">
         <Photo file={file} alt={'Perspektif bangunan '+place.name} />
-      </div>
+      </a>
     </section>)}
   <UnitDirectory commercial />
   <PhotoPanels id="sekitar" title="Di sekitar tempat usaha." intro="Pilih foto untuk melihat akses jalan dan fasilitas di sekitar lokasi." panels={panels} />
+  <section class="estate-block comparison" id="denah-ruko" aria-labelledby="comparison-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 class="estate-title" id="comparison-title">Dua lebar ruko <em>Tradepoint.</em></h2>
+      <p class="estate-copy">Bandingkan ruang di lantai dasar dan letak tangga. Ketuk denah untuk melihat ukurannya.</p>
+    </div>
+    <div class="drawings">
+      {trade.units.map(unit=><div data-scroll-reveal>
+        <a href={photo(unit.floorplan!,1600)} data-plan={'Tradepoint · '+unit.name}>
+          <Photo file={unit.floorplan!} alt={'Denah '+unit.name}/>
+        </a>
+        <a class="estate-link" href={clusterUrl(trade,unit.slug)}>{unit.name} · Tanah {unit.land} m²</a>
+      </div>)}
+    </div>
+  </section>
   <FilmFeature film="tradepoint" />
   <section class="estate-block visit" aria-labelledby="survei">
     <div data-scroll-reveal>
       <h2 class="estate-title" id="survei">Saat survei<br/><em>lokasi.</em></h2>
-      <a class="estate-link" href="/kontak/?minat=usaha#tulis-pesan">Bicarakan rencana usaha</a>
+      <a class="estate-link" href="#tim">Bicarakan rencana usaha</a>
     </div>
     <ol>
       <li data-scroll-reveal><h3>Ukur kebutuhan ruang</h3><p class="estate-copy">Bawa ukuran etalase, meja kerja, dan rak. Coba susun posisinya di atas denah.</p></li>
@@ -64,6 +78,9 @@ const panels = [
   <PlanViewer />
 </SiteLayout>
 <style>
+  .comparison { background:var(--wash) }
+  .drawings { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:32px }
+  .drawings :global(img) { width:100%; height:auto; cursor:zoom-in; aspect-ratio:2000/1414; object-fit:contain; margin-bottom:14px }
   .location { display:grid; grid-template-columns:1fr 1.12fr; align-items:center; gap:7vw }
   .location:not(.estate-dark) { grid-template-columns:1.12fr 1fr }
   .location:not(.estate-dark) .estate-frame { grid-area:1/1 }

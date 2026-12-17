@@ -22,9 +22,10 @@ export function initializeScrollReveals() {
   }
 
   // Do not spend a reveal while the visitor is still on the opening screen.
+  const waitForScroll = !!document.querySelector('.page-hero');
   let observing = false;
   const observeAfterScroll = () => {
-    if (observing || window.scrollY <= 0) return;
+    if (observing || (waitForScroll && window.scrollY <= 0)) return;
     observing = true;
     elements.forEach(element => {
       if (element.classList.contains('is-reveal-pending')) observer.observe(element);

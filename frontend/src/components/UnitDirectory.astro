@@ -1,5 +1,5 @@
 ---
-import { homes, shops, ask, area, photo } from '../data/estate';
+import { homes, shops, clusterUrl, area, photo } from '../data/estate';
 import Photo from './Photo.astro';
 const { commercial=false } = Astro.props as {commercial?:boolean};
 const places = commercial ? shops : homes;
@@ -46,7 +46,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
             {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link">Peta blok</a>}
             {place.video && <a class="estate-link" href={'https://www.youtube.com/watch?v='+place.video} target="_blank" rel="noopener">Video klaster</a>}
           </div>
-          <a class="ask" href={ask(place,unit.name)}>Tanyakan unit <span aria-hidden="true">↗</span></a>
+          <a class="ask" href={clusterUrl(place,unit.slug)}>Lihat rincian <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </details>)}

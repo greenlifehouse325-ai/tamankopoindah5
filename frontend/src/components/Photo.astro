@@ -4,4 +4,4 @@ interface Props { file: string; alt: string; sizes?: string; eager?: boolean; }
 const {file, alt, sizes = '(max-width: 760px) 100vw, 50vw', eager} = Astro.props;
 ---
 <img src={photo(file)} srcset={[480,960,1600].map(w => photo(file,w) + ' ' + w + 'w').join(', ')}
-  sizes={sizes} width="960" height="640" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false" />
+  sizes={eager?sizes:'auto, '+sizes} width="960" height="640" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager?'high':undefined} draggable="false" />

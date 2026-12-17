@@ -1,8 +1,9 @@
 :root{--sticky-nav-height:var(--nav-height);--sticky-nav-offset:var(--nav-height)}
 html{scroll-padding-top:calc(var(--sticky-nav-offset) + 12px)}
 .home-nav{height:var(--nav-height);padding:0 var(--side);display:grid;grid-template-columns:160px 1fr auto;gap:22px;background:transparent;border:1px solid transparent;isolation:isolate}
-.home-nav::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-radius:0;background:#fcfdfb00;box-shadow:0 0 0 #14241b00;backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:inset .65s var(--ease),border-radius .65s var(--ease),background .45s,border-color .45s,box-shadow .45s,backdrop-filter .45s}
-.home-nav.is-scrolled::before{inset:10px 24px;border-radius:14px;background:#fcfdfbf2;border-color:#ffffffb3;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 30px #14241b12,0 0 0 1px #14241b08}
+.home-nav::before{content:'';position:absolute;inset:10px 24px;z-index:-1;pointer-events:none;border:1px solid #ffffffb3;border-radius:14px;background:#fcfdfbf7;box-shadow:0 8px 30px #14241b12,0 0 0 1px #14241b08;opacity:0;transform:translateY(-4px) scaleX(1.04);transition:transform .75s var(--ease),opacity .56s ease .06s}
+.home-nav.is-scrolled::before{opacity:1;transform:none;transition-delay:0s}
+html:has(dialog[open]){overflow:hidden}
 .home-brand{display:inline-flex;align-items:center;gap:9px;width:max-content;min-width:0;font-size:19px;letter-spacing:-.055em;line-height:1.02;font-weight:750}
 .home-brand>img{width:35px;height:43px;object-fit:contain}
 .home-brand .brand-name{font-size:19px;line-height:1.02;font-weight:750;vertical-align:baseline;margin:0;letter-spacing:-.055em}
@@ -37,8 +38,8 @@ html{scroll-padding-top:calc(var(--sticky-nav-offset) + 12px)}
 @media(max-width:540px){.home-nav{padding:0 20px}.home-nav-cta{display:none}.home-drawer{width:100%}.drawer-links{margin-top:35px}.drawer-links a{font-size:28px;padding:17px 0}.drawer-note{margin-top:27px}}
 
 /* Hanya bidang latar yang menyatu; isi navbar tidak berubah ukuran/posisi. */
-@media(max-width:900px){.home-nav.is-scrolled::before{inset:10px 14px}}
-@media(max-width:700px){.home-nav.is-scrolled::before{inset:7px 10px;border-radius:12px}}
+@media(max-width:900px){.home-nav::before{inset:10px 14px}}
+@media(max-width:700px){.home-nav::before{inset:7px 10px;border-radius:12px}}
 
 /* Menu turun dari atas, termasuk pada ponsel kecil. */
 .home-drawer{inset:12px 12px auto;margin:0 auto;width:calc(100% - 24px);max-width:460px;height:auto;max-height:calc(100dvh - 24px);padding:20px 22px;border:1px solid #e5e8e1;border-radius:18px;box-shadow:0 15px 60px #14241b24}

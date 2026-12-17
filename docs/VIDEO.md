@@ -2,7 +2,7 @@
 
 Pemeriksaan terhadap 40 halaman publik menemukan 5 file MP4 dan 7 ID video
 YouTube unik. Semua URL MP4 mengembalikan HTTP 200 dengan tipe `video/mp4`
-saat diperiksa pada 16 Desember 2026. Empat video disimpan di arsip lokal dan tiga versi web diterbitkan.
+saat diperiksa pada 16 Desember 2026. Empat video disimpan di arsip lokal dan empat versi web diterbitkan.
 
 ## File MP4
 
@@ -25,11 +25,12 @@ videonya khusus untuk cluster tersebut. Video Gardenville/Edelweiss 2019 hanya d
 
 | Asal | Versi web | Penempatan |
 | --- | --- | --- |
-| Video dari halaman Sherwood | `frontend/public/media/rumah-contoh.mp4` | Berita, 26 detik |
-| Kawasan Sommerville | `frontend/public/media/sommerville.mp4` | Hunian, 15 detik |
-| Serah terima Tradepoint | `frontend/public/media/tradepoint.mp4` | Komersial, 17 detik |
+| Gardenville 2024 | `frontend/public/media/gardenville.mp4` | Gardenville, 9,5 detik |
+| Video dari halaman Sherwood | `frontend/public/media/rumah-contoh.mp4` | Berita dan Sherwood, 26 detik |
+| Kawasan Sommerville | `frontend/public/media/sommerville.mp4` | Hunian dan Sommerville, 15 detik |
+| Serah terima Tradepoint | `frontend/public/media/tradepoint.mp4` | Komersial dan Tradepoint, 17 detik |
 
-Ketiganya tersedia di pemutar Beranda dengan kontrol bawaan dan pemuatan saat diklik. Format H.264 dan AAC dengan metadata MP4 di awal berkas. Dua video vertikal dikompresi ke 720 × 1280. Video horizontal dipertahankan pada 960 × 544. Materi Gardenville 2024 disimpan lokal karena memuat promo lama.
+Keempatnya tersedia di pemutar Beranda. Pemutar menggunakan kontrol bawaan dan baru memuat MP4 saat diklik. Tiga video vertikal dikompresi ke 720 × 1280. Video horizontal dipertahankan pada 960 × 544. Potongan Gardenville 2024 menggunakan bagian interior dari detik 8,25 hingga 17,75 tanpa audio atau promo cicilan lama.
 
 ## Tautan YouTube
 

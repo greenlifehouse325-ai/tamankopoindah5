@@ -1,0 +1,40 @@
+---
+import { homes, clusterUrl } from '../data/estate';
+import Photo from './Photo.astro';
+import RailControls from './RailControls.astro';
+import '../styles/estate.css';
+const { home=false } = Astro.props as {home?:boolean};
+---
+<section id="klaster" class="estate-block" aria-labelledby="cluster-title">
+  <div class="estate-head" data-scroll-reveal>
+    <h2 class="estate-title" id="cluster-title">{home ? 'Pilihan klaster.' : 'Klaster hunian.'}</h2>
+    <div class="estate-line">
+      <a class="estate-link" href={(home?'/hunian/':'')+'#daftar-unit'}>Bandingkan tipe rumah</a>
+      <RailControls target="daftar-klaster" label="Klaster"/>
+    </div>
+  </div>
+  <div class="rail" data-lenis-prevent-horizontal id="daftar-klaster" data-scroll-reveal>
+    {homes.map(place=><a href={clusterUrl(place)}>
+      <div class="estate-frame"><Photo file={place.hero} sizes="(max-width:760px) 78vw, 30vw" alt=""/></div>
+      <h3>{place.name} <span aria-hidden="true">↗</span></h3>
+      <p>{place.units.length>1 ? place.units.length+' tipe rumah' : 'Tipe '+place.units[0].name}</p>
+    </a>)}
+  </div>
+</section>
+<style>
+  section { background:var(--wash) }
+  .rail { display:flex; gap:1.55vw; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-inline:contain }
+  .rail::-webkit-scrollbar { display:none }
+  .rail a { flex:0 0 30%; scroll-snap-align:start; outline-offset:-3px; padding-bottom:5px }
+  .estate-frame { aspect-ratio:1.12 }
+  h3 { display:flex; gap:14px; justify-content:space-between; font-size:clamp(21px,1.9vw,36px); font-weight:480; line-height:1.15; letter-spacing:-.045em; margin:22px 0 8px }
+  p { font-size:14px; color:var(--quiet) }
+  @media(max-width:960px) { .rail a {flex-basis:44%} }
+  @media(max-width:760px) {
+    .rail { gap:14px; margin-right:calc(-1 * var(--side)); padding-right:var(--side) }
+    .rail a { flex-basis:84% }
+    .estate-line { width:100%; justify-content:space-between; gap:8px }
+    .estate-link { gap:8px; font-size:13px }
+    h3 { margin-top:17px }
+  }
+</style>

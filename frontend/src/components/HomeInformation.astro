@@ -1,10 +1,10 @@
 ---
-import { articles, articleUrl, dateText, photo as image, shops as commercial, site } from '../data/estate';
+import { articles, clusterUrl, whatsapp, articleUrl, dateText, photo as image, shops as commercial, site } from '../data/estate';
 const news = articles.slice(0,2);
 ---
 <section class="home-info-section" id="commercial" aria-labelledby="commercial-title">
   <div class="home-info-heading"><h2 id="commercial-title" data-scroll-reveal>Ruang untuk usaha.</h2><p data-scroll-reveal>Kenali pilihan ruko dan S.O.H.O di kawasan Taman Kopo Indah.</p></div>
-  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal><img src={image(cluster.hero)} alt={cluster.name} loading="lazy" width="960" height="640"/><h3><a href={'/komersial/#'+cluster.slug}>{cluster.name}</a></h3><a href={`https://wa.me/628112290809?text=${encodeURIComponent(`Halo, saya ingin informasi unit ${cluster.name}.`)}`} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a></article>)}</div>
+  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal><a href={clusterUrl(cluster)}><img src={image(cluster.hero)} alt={cluster.name} loading="lazy" width="960" height="640"/></a><h3><a href={clusterUrl(cluster)}>{cluster.name}</a></h3><a href={whatsapp("saya ingin informasi unit "+cluster.name+".")} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a></article>)}</div>
 </section>
 <section class="home-management home-info-section" id="management" aria-labelledby="management-title">
   <div><span class="home-section-label" data-scroll-reveal><a href="/pengelolaan/#layanan">PENGELOLAAN KAWASAN</a></span><h2 id="management-title" data-scroll-reveal>Ada yang perlu<br/>dibantu?</h2></div>

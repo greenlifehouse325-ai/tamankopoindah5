@@ -1,0 +1,202 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Photo from '../../components/Photo.astro';
+import PlanViewer from '../../components/PlanViewer.astro';
+import FilmFeature from '../../components/FilmFeature.astro';
+import RailControls from '../../components/RailControls.astro';
+import { overview, featureIcon, specIcons, gardenAlbum } from '../../data/places';
+import { homes,shops,type Cluster,area,clusterUrl,photo,whatsapp } from '../../data/estate';
+import '../../styles/estate.css';
+
+export function getStaticPaths() {
+  return [...homes,...shops].map(place => ({ params:{ slug:place.slug }, props:{place} }));
+}
+interface Props { place:Cluster }
+const {place}=Astro.props;
+const {slug,name,units,siteplan,gallery,video}=place;
+const residential=place.category==='residential';
+const info=overview[slug];
+const facilities:Record<string,[string,string]> = {
+  'Area olahraga':['olahraga/kolam-renang-thumbnail','olahraga'],
+  'Taman bermain':['taman-bermain/taman-bermain-thumbnail','ruang-hijau'],
+  'Fasilitas umum':['layanan-publik/samsat-dan-kantor-pos-thumbnail','kebutuhan-harian'],
+};
+const cover = slug==='blossomville-townhouse' ? 'cluster/blossomville-townhouse/eksterior/rosella-tampak-depan-banner' : place.hero;
+const list=residential ? homes : shops;
+const next=list[(list.findIndex(c=>c.slug===slug)+1)%list.length];
+const parent=residential ? '/hunian/' : '/komersial/';
+const photos=gallery.map((file,i)=>({file,caption:info.captions[i]}));
+const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slug : slug==='sherwood' ? 'rumah-contoh' : null;
+---
+<SiteLayout title={name} description={info.intro} place={place}>
+  <div class="intro">
+    <a class="back" href={parent}>← &nbsp; {residential?'Semua rumah':'Semua ruang usaha'}</a>
+    <div class="mast">
+      <h1>{name}</h1>
+      <p class="estate-copy">{info.intro}</p>
+    </div>
+    <nav aria-label={'Isi halaman '+name}>
+      <a href="#tipe">{units.length} tipe unit</a><a href="#galeri">Galeri</a>
+      <a href="#fasilitas">{slug==='grand-sommerville'?'Desain':'Fasilitas'}</a>
+      {siteplan && <a href="#peta">Peta blok</a>}
+      <a href="#tim">Hubungi tim</a>
+    </nav>
+  </div>
+  <div class="cover estate-frame estate-pan"><Photo file={cover} sizes="100vw" alt={'Tampak depan '+name} eager /></div>
+  <section class="estate-block units" id="tipe" aria-labelledby="spec-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 class="estate-title" id="spec-title">{residential?'Tipe rumah.':'Ukuran dan denah.'}</h2>
+      {units.length>1 && <nav aria-label="Langsung ke tipe unit">{units.map(unit=><a href={'#tipe-'+unit.slug}>{unit.name}</a>)}</nav>}
+    </div>
+    {units.map(unit => {
+      const details: [string, string|number|null|false][] = [
+        ['Bangunan',area(unit.building)],['Tanah',unit.land && area(unit.land)],
+        ['Kamar tidur',unit.bedrooms],['Kamar mandi',unit.bathrooms],
+        ['Parkir',unit.carports && unit.carports+' mobil'],['Lantai',unit.floors],
+        ['Panjang lahan', slug==='tradepoint' && '25 m'],['Ruang kantor',slug==='tradepoint' && 'Opsional'],
+      ];
+      const plan=unit.floorplan;
+      return <article id={'tipe-'+unit.slug} data-scroll-reveal>
+        <div class="spec">
+          <h3>{unit.name}</h3>
+          <dl>{details.filter(([,value])=>!!value).map(([label,value])=><div>
+            <dt>{specIcons[label] && <img src={photo('ui/ikon-properti/'+specIcons[label],480)} width="17" height="17" loading="lazy" alt=""/>}{label}</dt><dd>{value}</dd></div>)}</dl>
+          <div class="estate-line">
+            {plan && <a class="estate-link" data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
+            <a class="estate-link" href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
+          </div>
+        </div>
+        <div class="pair">
+          <a class="estate-frame" href={photo(unit.image,1600)} data-plan={unit.name+' · '+name}>
+            <Photo file={unit.image} alt={'Tampak depan '+unit.name} sizes="(max-width:760px) 52vw, 30vw"/>
+          </a>
+          {plan && <a class="drawing" data-plan={'Denah '+unit.name} href={photo(plan,1600)}>
+            <Photo file={plan} alt={'Denah lengkap '+unit.name} sizes="(max-width:760px) 38vw, 23vw"/>
+          </a>}
+        </div>
+      </article>;
+    })}
+    {slug==='pinewood-soho' && <aside>
+      <a class="estate-link" data-plan="Pinewood S.O.H.O · Denah arsip 6 m" href={photo('cluster/pinewood-soho/denah/unit-lebar-6m-denah',1600)}>Denah lebar 6 m dari arsip</a>
+      <p class="estate-copy">Gambar pembanding. Konfirmasikan ukuran dan ketersediaan unit ini sebelum berkunjung.</p>
+    </aside>}
+  </section>
+  <section class="estate-block estate-dark" id="galeri" aria-labelledby="photos-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 class="estate-title" id="photos-title">Galeri <em>{name}.</em></h2>
+      <div class="estate-line">
+        <RailControls target="foto-klaster" label="Foto"/>
+        {video && <a href={'https://www.youtube.com/watch?v='+video} class="estate-link" target="_blank" rel="noopener">Video klaster</a>}
+      </div>
+    </div>
+    <div class="photos" data-lenis-prevent-horizontal id="foto-klaster">
+      {photos.map(({file,caption})=><a href={photo(file,1600)} data-plan={caption} data-scroll-reveal>
+        <div class="estate-frame"><Photo file={file} alt={caption} sizes="(max-width:760px) 81vw, 36vw"/></div>
+        <span>{caption}<span aria-hidden="true">↗</span></span>
+      </a>)}
+    </div>
+    {slug==='gardenville' && <details class="album">
+      <summary>Lebih banyak foto Gardenville <span aria-hidden="true">＋</span></summary>
+      <div>
+        {gardenAlbum.map(([file,caption])=><a href={photo('cluster/gardenville/'+file,1600)} data-plan={caption}>
+          <div class="estate-frame"><img src={photo('cluster/gardenville/'+file,480)} alt="" width="480" height="360" loading="lazy" decoding="async"/></div>
+          {caption}
+        </a>)}
+      </div>
+    </details>}
+  </section>
+  <section class="estate-block amenities" id="fasilitas">
+    <h2 class="estate-title" data-scroll-reveal>{slug==='grand-sommerville'?'Desain Alpine.':'Fasilitas klaster.'}</h2>
+    <ul>{info.facilities.map((label,i)=>{
+      const icon=featureIcon(slug,i);
+      const nearby = !icon && facilities[label];
+      if(nearby) return <li data-scroll-reveal>
+        <a class="nearby" href={'/pengelolaan/'+nearby[1]+'/'}>
+          <img src={photo('fasilitas/'+nearby[0],480)} loading="lazy" width="68" height="46" alt=""/>{label}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </li>;
+      return <li data-scroll-reveal>{icon ? <img src={photo(icon,480)} loading="lazy" width="56" height="38" alt=""/> : <small>0{i+1}</small>}{label}</li>
+    })}</ul>
+  </section>
+  {siteplan && <section class="estate-block estate-twocol siteplan" id="peta">
+    <div data-scroll-reveal>
+      <h2 class="estate-title">Posisi blok.</h2>
+      <p class="estate-copy">Lihat posisi unit terhadap jalan dan blok di sekitarnya. Tanyakan ketersediaan terbaru kepada tim pemasaran.</p>
+      <div class="estate-line"><a class="estate-link" href={photo(siteplan,1600)} data-plan={'Peta '+name}>Perbesar peta</a>
+        <a class="estate-link" href={photo(siteplan,1600)} download={'peta-'+slug+'.webp'}>Unduh peta</a></div>
+    </div>
+    <a data-scroll-reveal href={photo(siteplan,1600)} data-plan={'Peta '+name}>
+      <Photo file={siteplan} alt={'Peta blok '+name}/>
+    </a>
+  </section>}
+  {tour && <FilmFeature film={tour} />}
+  <a class="next" href={clusterUrl(next)} data-scroll-reveal>
+    <span class="estate-meta">Lihat juga</span><span>{next.name} ↗</span>
+  </a>
+  <PlanViewer />
+</SiteLayout>
+<style>
+  .intro { padding:calc(var(--nav-height) + 40px) var(--side) 32px; background:linear-gradient(145deg,#deedf9,#f6faf9) }
+  .mast { display:flex; align-items:end; justify-content:space-between; gap:38px; margin:38px 0 }
+  h1 { font-size:clamp(56px,7.3vw,138px); letter-spacing:-.075em; line-height:1.02; font-weight:460; text-wrap:balance }
+  .mast p { flex:0 0 34% }
+  .mast h1 { min-width:0; overflow-wrap:anywhere }
+  nav { display:flex; flex-wrap:wrap; gap:8px 25px }
+  nav a,.back { font-size:14px; font-weight:540; padding:9px 0; border-bottom:1px solid var(--rule) }
+  nav a:hover,.back:hover { border-color:currentColor }
+  .cover { height:clamp(390px,47vw,82svh) }
+  .units nav { max-width:56% }
+  article { display:grid; grid-template-columns:38% minmax(0,1fr); gap:6%; align-items:center; border-top:1px solid var(--rule); padding:clamp(30px,4vw,64px) 0 }
+  article:last-child { padding-bottom:0 }
+  h3 { margin:0; font-size:clamp(28px,3vw,54px); line-height:1.1; letter-spacing:-.055em; font-weight:480 }
+  dl { display:grid; grid-template-columns:1fr 1fr; gap:22px 15px; margin:32px 0 }
+  dt { color:var(--quiet); font-size:13px }
+  dd { margin:4px 0 0; font-size:clamp(17px,1.5vw,26px); letter-spacing:-.04em }
+  .pair { display:flex; gap:12px; min-height:clamp(320px,29vw,570px) }
+  .pair a { min-width:0; flex:1.18; cursor:zoom-in; position:relative }
+  .pair :global(img) { position:absolute; inset:0; width:100%; height:100% }
+  .pair .drawing { flex:1; border:1px solid var(--rule) }
+  .drawing :global(img) { object-fit:contain; padding:10px }
+  .photos { display:flex; gap:22px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#d7e5cc70 transparent; padding:6px 4px 24px }
+  .photos a { flex:1 0 36%; scroll-snap-align:start; cursor:zoom-in; outline-offset:2px }
+  .photos .estate-frame { aspect-ratio:1.24 }
+  .photos a>span { display:flex; justify-content:space-between; font-size:16px; margin-top:14px }
+  dt { display:flex; align-items:center; gap:6px }
+  dt img { opacity:.62 }
+  aside .estate-copy { margin-top:15px; max-width:62ch }
+  .album { margin-top:24px; border-block:1px solid #ffffff50 }
+  .album summary { cursor:pointer; display:flex; align-items:center; justify-content:space-between; padding:20px 0; font-size:18px }
+  .album[open] summary span { transform:rotate(45deg) }
+  .album>div { display:grid; grid-template-columns:repeat(4,1fr); gap:28px 16px; padding-bottom:30px }
+  .album .estate-frame { aspect-ratio:1.3; margin-bottom:10px }
+  .album a { font-size:14px; cursor:zoom-in }
+  li img { object-fit:contain; mix-blend-mode:multiply }
+  .nearby { width:100%; display:flex; align-items:center; gap:18px }
+  .nearby img { object-fit:cover }
+  .nearby span { margin-left:auto; font-size:.8em }
+  .amenities { display:grid; grid-template-columns:40% 1fr; gap:6% }
+  ul { list-style:none; padding:0; margin:0 }
+  li { border-top:1px solid var(--rule); display:flex; gap:30px; padding:19px 0; font-size:clamp(22px,2vw,36px); letter-spacing:-.04em; align-items:center }
+  small { font-size:13px; color:var(--fern); letter-spacing:0 }
+  .siteplan { background:var(--wash) }
+  .siteplan :global(img) { width:100%; height:auto; max-height:62svh; object-fit:contain; cursor:zoom-in }
+  .next { padding:60px var(--side); display:flex; justify-content:space-between; align-items:center; gap:25px; font-size:clamp(28px,4vw,64px); letter-spacing:-.05em }
+  .next:hover { color:var(--fern) }
+  @media(max-width:760px) {
+    .album>div { grid-template-columns:1fr 1fr; gap:20px 12px }
+    .intro { padding-top:calc(var(--nav-height) + 18px); padding-bottom:22px }
+    .mast { margin:25px 0 18px; display:grid; gap:17px }
+    h1 { font-size:clamp(34px,10.3vw,68px); overflow-wrap:anywhere }
+    nav { gap:6px 17px }
+    nav a { font-size:13px }
+    .cover { height:clamp(290px,72vw,440px) }
+    .units nav { max-width:none }
+    article,.amenities { grid-template-columns:minmax(0,1fr); gap:25px }
+    .pair { min-height:60vw; gap:8px }
+    dl { margin:22px 0; gap:15px }
+    .photos a { flex-basis:83% }
+    .photos { gap:13px }
+    .next { flex-direction:column; align-items:start; gap:10px; padding-block:42px }
+  }
+</style>

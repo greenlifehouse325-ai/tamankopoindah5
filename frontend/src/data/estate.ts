@@ -9,6 +9,8 @@ function story(slug: string) {
   return found;
 }
 export const picks = {
+  cables:story('tren-perumahan-saluran-kabel-bawah-tanah'),
+  neighborhood:story('waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah'),
   festival:story('kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah'),
   waste:story('sampurasun-wargi-margaasih'),
   ownership:story('alasan-pentingnya-sertifikat-hak-milik'),
@@ -32,11 +34,12 @@ export const photo = (file: string, width = 960) =>
   '/images/' + file.replace(/\.(png|jpe?g|webp)$/i, '') + '.' + width + '.webp';
 export const area = (value: number | string) =>
   (typeof value === 'number' ? value.toLocaleString('id-ID') : value.replace('/', ' atau ')) + ' m²';
-export function ask(place: Cluster, type?: string) {
-  const query = new URLSearchParams({ cluster: place.slug });
-  if (type) query.set('tipe', type);
-  return '/kontak/?' + query + '#tulis-pesan';
-}
+export const clusterUrl = (place: Cluster, unit?: string) =>
+  '/cluster/' + place.slug + '/' + (unit ? '#tipe-' + unit : '');
+export const facilityUrl = (item: typeof facilities[number]) => '/pengelolaan/' + item.slug + '/';
+export const whatsapp = (text:string, person=site.marketing[0]) =>
+  'https://wa.me/'+person.phone+'?text='+encodeURIComponent('Halo '+person.name+', '+text);
+export const mapsSearch = (query:string) => 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query+', Bandung');
 export const articleUrl = (article: Article) => '/berita/' + article.slug + '/';
 const dateFormat = new Intl.DateTimeFormat('id-ID', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
 export const dateText = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'));

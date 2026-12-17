@@ -1,7 +1,6 @@
 # Frontend Taman Kopo Indah
 
-Website menggunakan Astro dengan React islands untuk navigasi, galeri bergerak,
-dan formulir kontak pada halaman terkait.
+Website menggunakan Astro dengan React untuk galeri desktop dan formulir Kontak. Kedua komponen dimuat saat mendekati layar.
 Seluruh isi Beranda tetap tersedia, termasuk galeri, Tidewell, informasi komersial,
 pengelolaan, berita, dan kontak. Galeri memakai enam gambar asli dari aset TKI.
 
@@ -14,9 +13,16 @@ pengelolaan, berita, dan kontak. Galeri memakai enam gambar asli dari aset TKI.
 - Kontak menampilkan formulir dan Google Maps dengan pilihan peta jalan atau satelit. Tombol arah menuju pin kantor pada tautan resmi TKI.
 - Halaman 404 memiliki navigasi pulang, tautan ke Hunian dan ilustrasi pintu.
 
-Keempat halaman kategori punya delapan bagian termasuk hero. Komponen Astro mengadaptasi Field Notes, Blendy, Archive, Orvante, Freight, Recognition, Project Index, dan DocuMind dari proyek Portofolio. Gambar memakai WebP lokal. Galeri mendukung panah keyboard dan gestur sentuh. Peta dimuat ketika mendekati layar. Video dimuat saat dipilih. Daftar tiga film juga tersedia lewat tombol Tonton video di Beranda.
+Beranda dan empat kategori masing-masing punya sembilan bagian termasuk hero. Kontak punya empat bagian, termasuk panduan kunjungan. Komponen Astro mengadaptasi Field Notes, Blendy, Archive, Freight, Recognition, Project Index, dan DocuMind dari proyek Portofolio. Gambar memakai WebP lokal. Galeri mendukung panah keyboard dan gestur sentuh. Peta dimuat ketika mendekati layar. Video dimuat saat dipilih. Daftar empat film juga tersedia lewat tombol Tonton video di Beranda.
 
-Dari root proyek:
+## Halaman rincian
+
+- Kartu properti menuju sembilan halaman di `/cluster/[slug]/`. Tautan tiap tipe membuka bagian yang sesuai melalui `#tipe-[slug]`.
+- Kartu fasilitas menuju enam halaman di `/pengelolaan/[slug]/`. Setiap halaman menyediakan foto dan pilihan tujuan di Google Maps.
+- Foto dan denah dapat diperbesar. Lihat [laporan penggunaan aset](../docs/ASET.md) untuk memeriksa pemetaan sumber ke halaman.
+- Footer memuat tiga tautan WhatsApp dengan nama klaster otomatis pada halaman properti.
+
+## Perintah dari akar proyek
 
 ```powershell
 npm exec --workspace frontend -- astro dev --background
@@ -44,17 +50,14 @@ Konten memakai bahasa Indonesia dan font Manrope yang disimpan bersama aplikasi.
 Navbar mengikuti urutan Beranda, Hunian, Komersial, Pengelolaan, Berita, Kontak.
 Navbar dan footer menghubungkan keenam halaman. Penanda menu aktif mengikuti rute.
 Navbar transparan saat berada di atas, lalu latarnya menyatu menjadi bidang
-melayang melalui transisi 650ms. Ukuran dan posisi logo, menu, serta tombol sama
-sebelum/sesudah scroll; hanya bidang latar yang berubah inset, warna, dan radius.
+melayang melalui transisi opasitas dan transformasi. Posisi logo, menu, dan tombol tetap.
 Panel menu ponsel turun dari atas saat dibuka, dan naik saat ditutup.
 Kartu berita Beranda mengarah ke halaman artikel lokal.
-Lenis menghaluskan wheel dan tautan bagian halaman, dengan sentuhan native dan
-dukungan reduced motion. Menu menahan scroll latar sampai ditutup.
+Lenis hanya dimuat untuk mouse atau trackpad jika animasi diizinkan. Ponsel memakai pengguliran bawaan dan galeri geser. Menu menahan scroll latar sampai ditutup.
 Hero menggunakan satu tinggi viewport, termasuk navbar. Halaman dengan hero memakai
 visualisasi baru dari referensi aslinya: Gardenville, Blossomville, Pinewood
 S.O.H.O, taman kawasan, kegiatan Cap Go Meh, dan gerbang Gardenville.
-Langit biru berawan dan ruang teks disamakan. Pemetaan dan titik fokus ponsel
-berada di `src/data/heroes.ts`; gambar master, referensi, dan prompt lengkap
+Langit biru berawan dan ruang teks disamakan. Titik fokus untuk potongan WebP ponsel 1024 × 960 ditentukan di `scripts/prepare-hero-media.mjs`. Gambar master, referensi, dan prompt lengkap
 berada di arsip lokal `../assets/generated/heroes/`. Repositori memuat manifest dan gambar WebP siap pakai.
 Label kecil kategori pada hero dihilangkan; judul dan deskripsi tiap halaman
 dibedakan. Footer bersama menyediakan jadwal kunjungan, navigasi, alamat kantor,
@@ -72,7 +75,7 @@ Lengkungan galeri ponsel dibuat lebih landai (22–30px) agar jarak tidak berleb
 `D:/Portofolio/src/components/portfolio/ContactForm.tsx` dan stylesheet pasangannya.
 Judul memakai aksen Instrument Serif. Formulir menyediakan nama, email, pesan,
 pilihan keperluan dan cluster, lalu pratinjau sebelum membuka WhatsApp/email.
-Tautan kartu rumah mengisi cluster dan tipe pada formulir melalui query URL.
+Tautan formulir yang menyertakan parameter cluster dan tipe tetap dapat mengisi pesan.
 Tidak ada pengiriman otomatis atau penyimpanan pesan melalui API pada alur ini.
 Tombol salin memakai Clipboard API dengan fallback manual. Animasi menghormati
-preferensi reduced motion; formulir menjadi satu kolom di layar kecil.
+preferensi reduced motion. Formulir menjadi satu kolom di layar kecil.

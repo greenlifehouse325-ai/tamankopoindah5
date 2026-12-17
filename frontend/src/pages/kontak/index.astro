@@ -6,12 +6,45 @@ import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import catalog from '../../../../shared/catalog.json';
 import '../../styles/contact.css';
+import '../../styles/estate.css';
 const { email, instagram, phone, phoneHref, address, hours, maps, marketing } = catalog.site;
 const contact = { email, instagram, phone, phoneHref, address, hours, maps, whatsapp: marketing[0].phone };
 const clusters = catalog.clusters.map(({ slug, name, category }) => ({ slug, name, category }));
 ---
 <SiteLayout title="Kontak" description="Hubungi Taman Kopo Indah untuk informasi rumah dan jadwal kunjungan.">
   <PageHero {...heroAssets.kontak} title={'Ada yang ingin\nditanyakan?'} description="Hubungi tim kami untuk informasi rumah, ruang usaha, atau kunjungan." action="Tulis pesan" href="#tulis-pesan" />
-  <section class="contact-page" id="tulis-pesan" aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:load /></section>
+  <section class="contact-page" id="tulis-pesan" aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:visible={{rootMargin:"-1px"}} /></section>
   <OfficeMap />
+  <section class="estate-block estate-twocol visit" aria-labelledby="visit-heading">
+    <div data-scroll-reveal>
+      <h2 id="visit-heading" class="estate-title">Sebelum <em>berkunjung.</em></h2>
+      <p class="estate-copy">Kantor pemasaran ada di Taman Kopo Indah III. Untuk melihat unit di TKI V, sepakati titik temu dengan tim kami.</p>
+      <a href="#tim" class="estate-link">Atur waktu kunjungan</a>
+    </div>
+    <div>
+      <details open data-scroll-reveal>
+        <summary>Kapan kantor buka?</summary>
+        {hours.map(item=><p>{item}</p>)}
+      </details>
+      <details data-scroll-reveal>
+        <summary>Di mana titik temunya?</summary>
+        <p>{address}. <a href="#lokasi">Lihat peta kantor</a></p>
+      </details>
+      <details data-scroll-reveal>
+        <summary>Apa yang perlu disiapkan?</summary>
+        <p>Catat nama klaster dan unit yang ingin dilihat. Bandingkan <a href="/hunian/#daftar-unit">tipe rumah</a> atau <a href="/komersial/#daftar-unit">ukuran ruko</a> sebelum datang.</p>
+      </details>
+    </div>
+  </section>
 </SiteLayout>
+<style>
+  details { border-top:1px solid var(--rule); padding:0 0 22px }
+  details:last-child { border-bottom:1px solid var(--rule) }
+  summary { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:22px 0 0; cursor:pointer; font-size:clamp(20px,1.65vw,30px); letter-spacing:-.04em }
+  summary::-webkit-details-marker { display:none }
+  summary::after { content:'+'; font-size:1.2em; transition:transform .3s var(--ease) }
+  [open] summary::after { transform:rotate(45deg) }
+  details p { margin-top:12px; line-height:1.65; font-size:15px; color:var(--quiet) }
+  details a { text-decoration:underline; text-underline-offset:3px }
+  @media(prefers-reduced-motion:no-preference) { [open] p { animation:estate-enter .4s var(--ease) } }
+</style>

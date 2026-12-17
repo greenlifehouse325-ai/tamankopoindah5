@@ -1,13 +1,13 @@
 ---
 import Photo from './Photo.astro';
 import GalleryControls from './GalleryControls.astro';
-import { cluster } from '../data/estate';
+import { cluster, clusterUrl } from '../data/estate';
 const pine = cluster('pinewood-soho'), trade = cluster('tradepoint');
 const slides = [
-  {title:pine.name, type:'Kantor dan ruang pamer', file:pine.hero, alt:'Tampak depan deretan Pinewood S.O.H.O'},
-  {title:trade.name, type:'Ruko lebar 6 dan 8 meter', file:trade.hero, alt:'Rancangan deretan ruko Tradepoint'},
-  {title:pine.name, type:'Jalur masuk dan parkir', file:pine.gallery[1], alt:'Perspektif samping unit dan parkir Pinewood S.O.H.O'},
-  {title:trade.name, type:'Foto lokasi', file:trade.gallery[0], alt:'Foto deretan bangunan Tradepoint dari tepi jalan'},
+  {place:pine, type:'Kantor dan ruang pamer', file:pine.hero, alt:'Tampak depan deretan Pinewood S.O.H.O'},
+  {place:trade, type:'Ruko lebar 6 dan 8 meter', file:trade.hero, alt:'Rancangan deretan ruko Tradepoint'},
+  {place:pine, type:'Jalur masuk dan parkir', file:pine.gallery[1], alt:'Perspektif samping unit dan parkir Pinewood S.O.H.O'},
+  {place:trade, type:'Foto lokasi', file:trade.gallery[0], alt:'Foto deretan bangunan Tradepoint dari tepi jalan'},
 ];
 ---
 <section id="lokasi-usaha" class="estate-block" aria-labelledby="business-title">
@@ -19,7 +19,7 @@ const slides = [
     <div class="canvas" aria-live="polite" aria-atomic="true">
       {slides.map((slide,i) => <div class="scene" hidden={i>0} aria-hidden={i>0}>
         <div class="photo"><Photo file={slide.file} alt={slide.alt} sizes="92vw" /></div>
-        <div class="caption"><span class="estate-meta">{slide.type}</span><h3>{slide.title}</h3></div>
+        <div class="caption"><span class="estate-meta">{slide.type}</span><h3><a href={clusterUrl(slide.place)}>{slide.place.name}</a></h3></div>
       </div>)}
     </div>
     <GalleryControls count={slides.length}/>
@@ -68,6 +68,7 @@ const slides = [
   .photo::after { content:''; background:linear-gradient(transparent 36%,#0a170f30 55%,#06120be0) }
   .caption { position:absolute; bottom:var(--pad); left:var(--pad) }
   h3 { font-size:clamp(38px,5.8vw,115px); font-weight:450; letter-spacing:-.065em; margin:12px 0 0; line-height:1.05 }
+  h3 a::after { content:'↗'; font-size:.58em; vertical-align:top; margin-left:.4em }
   .stage :global(.pager) { position:absolute; bottom:var(--pad); right:var(--pad); z-index:3 }
   @media(max-width:830px) {
     .stage { height:clamp(435px,65svh,630px) }

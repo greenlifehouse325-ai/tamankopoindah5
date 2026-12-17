@@ -12,7 +12,7 @@ export function initializeTidewell(root:HTMLElement) {
   const keepsake=el('.tki-tide-keepsake'), finish=el('.tki-tide-finish');
   const line=el('.tki-tide-finish-line'), meter=el('.tki-tide-meter');
   const cards=[...root.querySelectorAll<HTMLElement>('.tki-tide-card')];
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 700px)');
   let frame=0, active=false, top=0, extent=0;
 
   function paint(progress:number) {

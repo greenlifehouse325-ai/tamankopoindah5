@@ -3,10 +3,11 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import Photo from '../../components/Photo.astro';
+import { landmarks } from '../../data/places';
 import ParkWalk from '../../components/ParkWalk.astro';
 import InkText from '../../components/InkText.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
-import { picks, articleUrl, site, facilities, photo, dateText } from '../../data/estate';
+import { picks, articleUrl, site, mapsSearch, facilityUrl, facilities, photo, dateText } from '../../data/estate';
 import '../../styles/estate.css';
 const areaMap='peta/peta-kawasan-taman-kopo-indah-v';
 const { waste } = picks;
@@ -34,7 +35,7 @@ const topics=[
         <summary>{title}<i aria-hidden="true"></i></summary>
         <div class="answer">
           <p class="estate-copy">{text}</p>
-          <a href="/kontak/?minat=pengelolaan#tulis-pesan" class="estate-link">Tulis pesan</a>
+          <a href={'mailto:'+site.email+'?subject='+encodeURIComponent(title+' di Taman Kopo Indah V')} class="estate-link">Kirim email</a>
         </div>
       </details>)}
     </div>
@@ -47,9 +48,9 @@ const topics=[
     </div>
     <div class="facilities">
       {facilities.map((item,i) => <article data-scroll-reveal style={'--reveal-delay:'+i%3*65+'ms'}>
-        <div class="estate-frame"><Photo file={item.image} alt={item.label} sizes="(max-width:550px) 90vw, (max-width:900px) 44vw, 30vw" /></div>
-        <h3>{item.label}</h3>
-        <p>{item.items.join(' · ')}</p>
+        <a href={facilityUrl(item)}><div class="estate-frame"><Photo file={item.image} alt={item.label} sizes="(max-width:550px) 90vw, (max-width:900px) 44vw, 30vw" /></div>
+        <h3>{item.label} <span aria-hidden="true">↗</span></h3>
+        <p>{item.items.join(' · ')}</p></a>
       </article>)}
     </div>
   </section>
@@ -73,6 +74,17 @@ const topics=[
     <a class="estate-frame" data-scroll-reveal="gallery" data-plan="Peta Taman Kopo Indah V" href={photo(areaMap,1600)}>
       <Photo file={areaMap} alt="Buka peta klaster Taman Kopo Indah V"/>
     </a>
+  </section>
+  <section class="estate-block estate-twocol directions" id="tujuan" aria-labelledby="directions-title">
+    <div data-scroll-reveal>
+      <h2 class="estate-title" id="directions-title">Tujuan sehari-hari.</h2>
+      <p class="estate-copy">Buka Google Maps untuk melihat rute dari posisi Anda.</p>
+    </div>
+    <div>
+      {['akses-tol','kesehatan-pendidikan','kebutuhan-harian'].flatMap(slug=>landmarks[slug].nearby).map(([label,query])=>
+        <a class="hours" href={mapsSearch(query)} target="_blank" rel="noopener" data-scroll-reveal>{label}<span aria-hidden="true">↗</span></a>
+      )}
+    </div>
   </section>
   <section class="estate-block estate-dark office" aria-labelledby="office-title">
     <div data-scroll-reveal>
@@ -112,6 +124,10 @@ const topics=[
   .route { background:var(--wash) }
   .route .estate-frame { cursor:zoom-in }
   .hours { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ffffff50; gap:10px; padding:21px 0; font-size:clamp(16px,1.38vw,25px); font-variant-numeric:tabular-nums }
+  .directions .hours { border-color:var(--rule); padding:18px 0 }
+  .directions .hours:hover { color:var(--fern) }
+  .facilities a { display:block }
+  .facilities h3 { display:flex; justify-content:space-between; gap:12px }
   .office .estate-link { overflow-wrap:anywhere; max-width:100% }
   @media(prefers-reduced-motion:no-preference) {
     [open] .answer { animation:estate-enter .48s var(--ease) }

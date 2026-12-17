@@ -1,5 +1,6 @@
 ---
-import HomeNavigation from '../components/HomeNavigation';
+import HomeNavigation from '../components/HomeNavigation.astro';
+import type { Cluster } from '../data/estate';
 import SiteFooter from '../components/SiteFooter.astro';
 import '../styles/home.css';
 import '../styles/navigation.css';
@@ -9,8 +10,9 @@ import '../styles/scrollbar.css';
 import 'lenis/dist/lenis.css';
 import fontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 
-interface Props { title: string; description: string; footer?: boolean; noindex?:boolean }
-const { title, description, footer = true, noindex = false } = Astro.props;
+interface Props { title: string; description: string; footer?: boolean; noindex?:boolean; place?:Cluster }
+const { title, description, footer = true, noindex = false, place } = Astro.props;
+const activePath = place ? (place.category==='commercial'?'/komersial/':'/hunian/') : Astro.url.pathname;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -29,9 +31,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <body>
     <a class="skip-link" href="#main">Langsung ke konten</a>
     <div class="home-page" id="home">
-      <HomeNavigation currentPath={Astro.url.pathname} client:load />
+      <HomeNavigation currentPath={activePath} />
       <main id="main"><slot /></main>
-      {footer && <SiteFooter />}
+      {footer && <SiteFooter place={place} />}
     </div>
     <script>
       import { initializeScrollReveals } from '../scripts/scroll-reveal';

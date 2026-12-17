@@ -3,18 +3,15 @@ const { text, label } = Astro.props as { text:string; label:string };
 const words=text.split(' ');
 ---
 <section class="estate-block ink" aria-label={label}>
-  <p class="estate-meta">{label}</p>
-  <p class="estate-title">{words.map((word,i) => <Fragment><span style={{'--i':i/words.length}}>{word}</span>{' '}</Fragment>)}</p>
+  <p class="estate-title" data-scroll-reveal="words">{words.map((word,i) => <Fragment><span><b style={{'--delay':i*47+'ms'}}>{word}</b></span>{' '}</Fragment>)}</p>
 </section>
 <style>
-  /* Orvante, Portofolio. Warna setiap kata mengikuti posisi paragraf. */
   .ink { color:var(--forest); background:#edf2e6 }
-  .estate-title { font-size:clamp(34px,4.65vw,88px); margin-top:36px; max-width:31ch; line-height:1.13 }
+  .ink .estate-title { font-size:clamp(34px,4.65vw,88px); max-width:31ch; line-height:1.16; transition:none; transform:none }
+  span { display:inline-block; overflow:clip; vertical-align:bottom; padding:.04em .055em .08em; margin:-.04em -.055em -.08em }
+  b { font-weight:inherit; display:block }
   @media (prefers-reduced-motion:no-preference) {
-    @supports (animation-timeline:view()) {
-      .ink { view-timeline-name:--ink }
-      @keyframes darken { from { color:#829081 } to { color:var(--forest) } }
-      span { animation:darken linear both; animation-timeline:--ink; animation-range:cover calc(11% + var(--i)*32%) cover calc(24% + var(--i)*32%) }
-    }
+    .is-revealed b { animation:lift-word .72s var(--ease) var(--delay) both }
+    @keyframes lift-word { from { transform:translateY(110%); opacity:0 } }
   }
 </style>

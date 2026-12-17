@@ -1,0 +1,63 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Photo from '../../components/Photo.astro';
+import PlanViewer from '../../components/PlanViewer.astro';
+import { facilities, facilityUrl, mapsSearch, photo } from '../../data/estate';
+import { landmarks } from '../../data/places';
+import '../../styles/estate.css';
+
+export function getStaticPaths() {
+  return facilities.map((item,i) => ({params:{slug:item.slug},props:{item,next:facilities[(i+1)%facilities.length]}}));
+}
+type Facility = typeof facilities[number];
+interface Props {item:Facility; next:Facility}
+const {item,next}=Astro.props;
+const detail=landmarks[item.slug];
+---
+<SiteLayout title={item.label} description={detail.intro}>
+  <div class="estate-block intro">
+    <a href="/pengelolaan/#fasilitas">← &nbsp; Semua fasilitas</a>
+    <div class="estate-head">
+      <h1 class="estate-title">{item.label}</h1>
+      <p class="estate-copy">{detail.intro}</p>
+    </div>
+    <div class="estate-frame cover"><Photo file={item.image} alt={item.label} sizes="91vw" eager/></div>
+  </div>
+  <section class="estate-block estate-twocol">
+    <div data-scroll-reveal>
+      <h2 class="estate-title">Lihat di peta.</h2>
+      <p class="estate-copy">Pilih tujuan untuk melihat lokasi dan petunjuk arah di Google Maps.</p>
+      {detail.nearby.map(([label,query])=><a class="route" href={mapsSearch(query)} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>)}
+    </div>
+    <a href={photo(detail.extra,1600)} data-plan={detail.caption} data-scroll-reveal="gallery">
+      <div class="estate-frame"><Photo file={detail.extra} alt={detail.caption}/></div>
+      <span class="caption">{detail.caption}<span aria-hidden="true">＋</span></span>
+    </a>
+  </section>
+  {item.slug==='ruang-hijau' && <div class="parks">
+    {['fasilitas/taman-bermain/taman-bermain','fasilitas/taman/taman-kawasan-dari-background'].map((file,i)=>
+      <a class="estate-frame" href={photo(file,1600)} data-plan={i?'Ilustrasi taman kawasan':'Area bermain'} data-scroll-reveal>
+        <Photo file={file} alt={i?'Ilustrasi taman kawasan':'Area bermain di taman'} />
+      </a>)}
+  </div>}
+  <nav aria-label="Jelajahi kawasan">
+    <a class="estate-link" href="/pengelolaan/#peta">Peta kawasan</a>
+    <a class="estate-link" href={facilityUrl(next)}>{next.label}</a>
+  </nav>
+  <PlanViewer/>
+</SiteLayout>
+<style>
+  .parks { display:grid; grid-template-columns:1fr 1fr; gap:2vw; padding:0 var(--side) var(--space) }
+  .parks a { aspect-ratio:1.35 }
+  .intro { padding-top:calc(var(--nav-height) + 38px); padding-bottom:0; background:linear-gradient(#e0effa,#fff) }
+  .intro>a { font-weight:530; font-size:14px }
+  .estate-head { margin-top:38px }
+  h1 { font-size:clamp(46px,6vw,112px); max-width:15ch }
+  .cover { height:clamp(300px,41vw,68svh) }
+  .route,.caption,nav { display:flex; align-items:center; justify-content:space-between; gap:20px }
+  .route { padding:19px 0; border-top:1px solid var(--rule); font-size:clamp(19px,1.7vw,32px); letter-spacing:-.035em }
+  .route:hover { color:var(--fern) }
+  .caption { font-size:14px; margin-top:16px; color:var(--quiet) }
+  nav { padding:0 var(--side) var(--space); flex-wrap:wrap }
+  @media (max-width:760px) { .intro { padding-top:calc(var(--nav-height) + 18px) } .estate-head { margin-top:25px } }
+</style>

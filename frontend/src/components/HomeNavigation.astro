@@ -1,0 +1,68 @@
+---
+import { navigation, booking } from '../data/navigation';
+const {currentPath} = Astro.props as { currentPath:string };
+const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.startsWith(href)) ? 'page' : undefined;
+---
+<header class="home-nav">
+  <a class="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-square.png" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
+  <nav class="home-nav-links" aria-label="Navigasi utama">
+    {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}</a>)}
+  </nav>
+  <div class="home-nav-actions">
+    <a class="home-nav-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <span aria-hidden="true">↗</span></a>
+    <button type="button" class="home-burger" aria-label="Buka menu" aria-haspopup="dialog" aria-expanded="false"><span>Menu</span><i></i><i></i></button>
+  </div>
+</header>
+<dialog class="home-drawer" data-lenis-prevent aria-label="Menu navigasi">
+  <div class="drawer-header">
+    <a class="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-square.png" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
+    <button type="button" class="drawer-close" aria-label="Tutup menu" autofocus><i></i><i></i></button>
+  </div>
+  <nav class="drawer-links" aria-label="Navigasi ponsel">
+    {navigation.map(({title,href},i)=><a href={href} aria-current={active(href)} style={{'--delay':(100+i*40)+'ms'}}><small>0{i+1}</small>{title}<span aria-hidden="true">↗</span></a>)}
+  </nav>
+  <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan ↗</a>
+  <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
+</dialog>
+<script>
+  const header=document.querySelector<HTMLElement>('.home-nav')!;
+  const menu=document.querySelector<HTMLDialogElement>('.home-drawer')!;
+  const trigger=header.querySelector('button')!;
+  let raised=false;
+  function syncBar() {
+    const next=raised ? scrollY>2 : scrollY>32;
+    if (raised === next) return;
+    raised = next;
+    header.classList.toggle('is-scrolled', raised);
+  }
+  syncBar();
+  window.addEventListener('scroll',syncBar,{passive:true});
+  window.addEventListener('pageshow',syncBar);
+  function hide() {
+    if(!menu.open || menu.classList.contains('is-closing')) return;
+    menu.classList.add('is-closing');
+    const duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:440;
+    setTimeout(()=>menu.close(),duration);
+  }
+  trigger.onclick=()=>{
+    menu.showModal();
+    trigger.setAttribute('aria-expanded','true');
+    window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
+  };
+  menu.onclose=()=>{
+    menu.classList.remove('is-closing');
+    trigger.setAttribute('aria-expanded','false');
+    window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
+    trigger.focus({preventScroll:true});
+  };
+  menu.oncancel=e=>{e.preventDefault();hide();};
+  menu.querySelector('button')!.onclick=hide;
+  menu.querySelector<HTMLAnchorElement>('.drawer-cta')!.onclick=hide;
+  menu.onclick=e=>{
+    if(e.target!==menu) return;
+    const r=menu.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) hide();
+  };
+  matchMedia('(min-width:901px)').addEventListener('change',e=>{if(e.matches)hide();});
+  window.addEventListener('pagehide',()=>{if(menu.open)menu.close();});
+</script>

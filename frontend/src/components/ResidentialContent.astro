@@ -1,5 +1,5 @@
 ---
-import { cluster, ask, photo as image } from '../data/estate';
+import { cluster, clusterUrl, whatsapp, photo as image } from '../data/estate';
 import '../styles/residential.css';
 const featured = ['gardenville', 'blossomville-townhouse', 'grand-sommerville'].map(cluster);
 const gardenville = featured[0];
@@ -10,12 +10,12 @@ const plan = image(edelweiss.floorplan!, 1600);
   <div class="residential-heading"><h2 id="residential-title" data-scroll-reveal>Lihat tipe<br />dan ukurannya.</h2><p data-scroll-reveal>Bandingkan luas bangunan, tanah, dan jumlah kamar sebelum berkunjung.</p></div>
   <div class="residential-cards">{featured.map((cluster, index) => {
     const unit = cluster.units[0];
-    const href = ask(cluster,unit.name);
+    const href = clusterUrl(cluster);
     return <article class="residential-card" data-scroll-reveal style={`--reveal-delay:${index * 80}ms`}>
-      <a class="residential-card-photo" href={href} aria-label={`Tanyakan tipe ${unit.name} di ${cluster.name}`}><img src={image(unit.image)} alt={`Rumah tipe ${unit.name} di ${cluster.name}`} width="960" height="1100" loading="lazy" decoding="async" /></a>
-      <div class="residential-card-body"><div class="residential-card-name"><h3><a href={href}>{unit.name}</a></h3><span>{unit.floors} lantai</span></div><p>{cluster.name}</p>
+      <a class="residential-card-photo" href={href} aria-label={`Lihat tipe ${unit.name} di ${cluster.name}`}><img src={image(unit.image)} alt={`Rumah tipe ${unit.name} di ${cluster.name}`} width="960" height="1100" loading="lazy" decoding="async" /></a>
+      <div class="residential-card-body"><div class="residential-card-name"><h3><a href={href}>{unit.name}</a></h3><span>{unit.floors} lantai</span></div><p><a href={href}>{cluster.name}</a></p>
         <dl><div><dt>Bangunan</dt><dd>{unit.building} m²</dd></div><div><dt>Tanah</dt><dd>{unit.land} m²</dd></div><div><dt>Kamar tidur</dt><dd>{unit.bedrooms}</dd></div></dl>
-        <a class="residential-card-link" href={href}>Tanyakan unit <span aria-hidden="true">↗</span></a>
+        <a class="residential-card-link" href={href}>Lihat klaster <span aria-hidden="true">↗</span></a>
       </div>
     </article>;
   })}</div>
@@ -24,8 +24,8 @@ const plan = image(edelweiss.floorplan!, 1600);
 <section class="residential-feature" aria-labelledby="residential-visit-title">
   <div class="residential-heading"><h2 id="residential-visit-title" data-scroll-reveal>Lihat ruangnya<br />secara langsung.</h2><p data-scroll-reveal>Datang ke rumah contoh untuk melihat tata ruang dan lingkungan di sekitarnya.</p></div>
   <div class="residential-feature-grid">
-    <div class="residential-feature-copy" data-scroll-reveal><div><h3>Rumah contoh<br />Gardenville.</h3><p>Lihat denahnya, lalu pilih waktu untuk datang.</p><a class="residential-visit-link" href="/kontak/?cluster=gardenville&amp;minat=kunjungan#tulis-pesan">Atur kunjungan <span aria-hidden="true">↗</span></a></div>
-      <nav aria-label="Langkah melihat rumah"><a href="#pilihan"><span>01</span> Pilih tipe rumah</a><a href={plan} data-plan="Denah Edelweiss"><span>02</span> Lihat denah</a><a href="/kontak/?cluster=gardenville&amp;minat=kunjungan#tulis-pesan"><span>03</span> Atur kunjungan</a></nav>
+    <div class="residential-feature-copy" data-scroll-reveal><div><h3>Rumah contoh<br />Gardenville.</h3><p>Lihat denahnya, lalu pilih waktu untuk datang.</p><a class="residential-visit-link" href={clusterUrl(gardenville)}>Lihat Gardenville <span aria-hidden="true">↗</span></a></div>
+      <nav aria-label="Langkah melihat rumah"><a href="#pilihan"><span>01</span> Pilih tipe rumah</a><a href={plan} data-plan="Denah Edelweiss"><span>02</span> Lihat denah</a><a href={whatsapp("saya ingin mengunjungi rumah contoh Gardenville.")} target="_blank" rel="noopener"><span>03</span> Atur kunjungan</a></nav>
     </div>
     <div class="residential-feature-media" data-scroll-reveal><img src={image(edelweiss.image, 1600)} alt="Tampak depan rumah Edelweiss di Gardenville" width="960" height="1100" loading="lazy" decoding="async" /><a class="residential-floorplan" href={plan} data-plan="Denah Edelweiss"><img src={image(edelweiss.floorplan!, 480)} alt="Denah rumah Edelweiss pada tanah 5 × 12 meter" width="480" height="320" loading="lazy" /><span>Lihat denah Edelweiss <span aria-hidden="true">↗</span></span></a></div>
   </div>

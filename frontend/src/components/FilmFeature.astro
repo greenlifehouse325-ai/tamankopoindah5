@@ -15,7 +15,7 @@ const id='video-'+film;
       <a href={href} class="estate-link">{link}</a>
     </div>
     <div class="screen" data-scroll-reveal>
-      {backdrop && <img src={photo(backdrop)} class="behind" alt="" loading="lazy" width="480" height="640"/>}
+      {backdrop && <img src={photo(backdrop,480)} class="behind" alt="" loading="lazy" width="480" height="640"/>}
       <div class="player">
         <a data-astro-prefetch="false" href={'/media/'+film+'.mp4'} aria-label={'Putar video '+title+' '+accent}>
           <img src={poster} alt="" loading="lazy" width={backdrop?540:960} height={backdrop?960:544}/>

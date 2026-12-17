@@ -82,4 +82,12 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
   @media(max-width:479px) { .tki-tide { --tide-top:var(--nav-height,76px) }.tki-tide-deck { grid-template-columns:repeat(2,1fr) }.tki-tide-keepsake { padding:9px 9px 0 }.tki-tide-keepsake figcaption { font-size:7px; padding:13px 2px } }
   @media(max-aspect-ratio:1/1) { [data-motion-ready] .tki-tide-intro h2 { font-size:13vw }[data-motion-ready] .tki-tide-card { width:26vw }[data-motion-ready] .tki-tide-process { font-size:10vw }.tki-tide-keepsake { width:86vw } }
   @media(prefers-reduced-motion:reduce) { .tki-tide[data-motion-ready] { height:auto }[data-motion-ready] .tki-tide-stage { position:relative; top:0; height:auto }[data-motion-ready] .tki-tide-intro { position:relative; padding:70px 24px 35px; top:auto; opacity:1!important; transform:none!important }[data-motion-ready] .tki-tide-process,[data-motion-ready] .tki-tide-scene,[data-motion-ready] .tki-tide-meter { display:none }[data-motion-ready] .tki-tide-deck { display:grid; padding:30px var(--side) 50px }[data-motion-ready] .tki-tide-card { position:static; width:auto; transform:none!important; will-change:auto }[data-motion-ready] .tki-tide-finish { position:relative; opacity:1!important; padding:55px 24px; justify-items:center }[data-motion-ready] .tki-tide-finish-line { white-space:normal; transform:none!important; font-size:9vw; padding:0 }[data-motion-ready] .tki-tide-finish a { position:static; translate:none } }
+  @media (pointer:coarse),(max-width:700px) {
+    .tki-tide-deck { grid-template-columns:none; grid-template-rows:repeat(2,1fr); grid-auto-flow:column; grid-auto-columns:45%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding-block:10px 44px }
+    .tki-tide-card { scroll-snap-align:center }
+    .tki-tide-intro p { display:none }
+    .tki-tide-intro { padding:45px var(--side) 12px }
+    .tki-tide-finish { padding-block:48px }
+    .tki-tide-finish-line { font-size:clamp(32px,8vw,60px) }
+  }
 </style>

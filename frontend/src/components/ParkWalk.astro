@@ -28,7 +28,7 @@ const stops = [
   const viewport = walk.querySelector<HTMLElement>('.viewport')!;
   const slides = [...walk.querySelectorAll('article')];
   const meters = walk.querySelectorAll('i');
-  const motion = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:530px)');
+  const motion = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:530px) and (min-width:761px) and (pointer:fine)');
   const clamp = (p:number) => Math.max(0, Math.min(1,p));
   let frame = 0;
   let active = false;

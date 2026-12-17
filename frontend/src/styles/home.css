@@ -43,3 +43,11 @@ body{font-size:16px}
 /* Lengkungan lebih landai dan jarak lebih rapat pada galeri ponsel. */
 @media(max-width:700px){.home-gallery-section{padding-top:42px}.home-gallery-heading{padding-bottom:18px}.home-marquee{padding:6px 0}.marquee-mask{height:30px}.home-bottom{padding-top:20px;padding-bottom:48px}}
 @media(max-width:479px){.home-gallery-section{padding-top:38px}.home-gallery-heading{padding-bottom:16px}.marquee-mask{height:22px}.home-marquee-slide{border-radius:10px}}
+
+@media (hover:none), (pointer:coarse) {
+  .home-marquee { touch-action:auto; cursor:auto }
+  .home-marquee-track { width:100%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; will-change:auto }
+  .home-marquee-group { padding-inline:var(--side) }
+  .home-marquee-group[aria-hidden=true] { display:none }
+  .home-marquee-slide { scroll-snap-align:center }
+}

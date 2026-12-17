@@ -65,9 +65,11 @@ a:hover .estate-frame img, a.estate-frame:hover img { transform:scale(1.045) }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes estate-enter { from { opacity:0; transform:translateY(14px) } }
   .estate-enter { animation:estate-enter .55s var(--ease) both }
+  @media(min-width:761px) and (pointer:fine) {
   @supports (animation-timeline:view()) {
     @keyframes estate-pan { from { translate:0 -5% } to { translate:0 5% } }
     .estate-pan img { scale:1.12; animation:estate-pan linear both; animation-timeline:view(); animation-range:cover 0% cover 100% }
+  }
   }
 }
 @media (prefers-reduced-motion:reduce) {

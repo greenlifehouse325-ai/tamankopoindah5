@@ -12,12 +12,12 @@ interface Props {
   caption?: string;
   note?: string;
   overlay?: boolean;
-  focus?: number;
 }
-const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, caption, note, overlay = false, focus = 32 } = Astro.props;
+const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, caption, note, overlay = false } = Astro.props;
+const portrait = image.replace('.1920.webp','.portrait.webp');
 const external = href?.startsWith('https://');
 ---
-<section class:list={['page-hero', { 'page-hero--sky': overlay }]} style={`--hero-image:url('${image}');--hero-small:url('${image.replace('.1920.webp','.960.webp')}');--hero-focus:-${focus}%;`} aria-labelledby="hero-title">
+<section class:list={['page-hero', { 'page-hero--sky': overlay }]} style={`--hero-image:url('${image}');--hero-small:url('${image.replace('.1920.webp','.960.webp')}');--hero-portrait:url('${portrait}');`} aria-labelledby="hero-title">
   <div class="page-hero-copy">
     <div class="page-hero-heading">
       {label && <p class="page-eyebrow">{label}</p>}
@@ -26,6 +26,11 @@ const external = href?.startsWith('https://');
     </div>
     <p class="page-hero-description">{description}</p>
   </div>
-  <div class="page-hero-visual"><img src={image} srcset={imageSet} sizes={sizes} width="1920" height="960" alt={alt} fetchpriority="high" decoding="async" /></div>
+  <div class="page-hero-visual">
+    <picture>
+      <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait} width="1024" height="960"/>
+      <img src={image} srcset={imageSet} sizes={sizes} width="1920" height="960" alt={alt} fetchpriority="high" decoding="async" />
+    </picture>
+  </div>
 </section>
 {caption && <div class="hero-photo-note"><span>{caption}</span>{note && <span>{note}</span>}</div>}
