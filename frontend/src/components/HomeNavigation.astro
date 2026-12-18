@@ -10,10 +10,10 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   </nav>
   <div class="home-nav-actions">
     <a class="home-nav-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <span aria-hidden="true">↗</span></a>
-    <button type="button" class="home-burger" aria-label="Buka menu" aria-haspopup="dialog" aria-expanded="false"><span>Menu</span><i></i><i></i></button>
+    <button type="button" class="home-burger" aria-label="Buka menu" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false"><span>Menu</span><i></i><i></i></button>
   </div>
 </header>
-<dialog class="home-drawer" data-lenis-prevent aria-label="Menu navigasi">
+<dialog id="mobile-menu" class="home-drawer" data-lenis-prevent aria-label="Menu navigasi" aria-modal="true" closedby="closerequest">
   <div class="drawer-header">
     <a class="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-mark.webp" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
     <button type="button" class="drawer-close" aria-label="Tutup menu" autofocus><i></i><i></i></button>
@@ -24,10 +24,16 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan ↗</a>
   <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
 </dialog>
+<div class="drawer-shade" aria-hidden="true"></div>
 <script>
   const header=document.querySelector<HTMLElement>('.home-nav')!;
   const menu=document.querySelector<HTMLDialogElement>('.home-drawer')!;
   const trigger=header.querySelector('button')!;
+  const closeButton=menu.querySelector('button')!;
+  const first=menu.querySelector('a')!;
+  const last=menu.querySelector<HTMLAnchorElement>('.drawer-cta')!;
+  const shade=document.querySelector<HTMLElement>('.drawer-shade')!;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   let raised=false;
   function syncBar() {
     const next=raised ? scrollY>2 : scrollY>32;
@@ -41,28 +47,43 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   function hide() {
     if(!menu.open || menu.classList.contains('is-closing')) return;
     menu.classList.add('is-closing');
-    const duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:440;
-    setTimeout(()=>menu.close(),duration);
+    menu.classList.remove('is-visible');
+    const slide=menu.getAnimations().find(a=>a instanceof CSSTransition && a.transitionProperty==='transform');
+    if (reduced.matches || !slide) menu.close();
+    else {
+      const finish=()=>{ if(menu.open && menu.classList.contains('is-closing')) menu.close(); };
+      slide.finished.then(finish,finish);
+    }
   }
   trigger.onclick=()=>{
-    menu.showModal();
+    if (menu.open) return;
+    // Keep the panel separate from the long page. Only animate after show()
+    // has laid it out, so opening never skips the start of the slide.
+    menu.show();
+    menu.scrollTop=0;
     trigger.setAttribute('aria-expanded','true');
     window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
+    menu.classList.add('is-visible');
   };
   menu.onclose=()=>{
-    menu.classList.remove('is-closing');
+    menu.classList.remove('is-visible','is-closing');
     trigger.setAttribute('aria-expanded','false');
     window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
     trigger.focus({preventScroll:true});
   };
   menu.oncancel=e=>{e.preventDefault();hide();};
-  menu.querySelector('button')!.onclick=hide;
-  menu.querySelector<HTMLAnchorElement>('.drawer-cta')!.onclick=hide;
-  menu.onclick=e=>{
-    if(e.target!==menu) return;
-    const r=menu.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) hide();
+  closeButton.onclick=hide;
+  last.onclick=hide;
+  shade.onclick=hide;
+  menu.onkeydown=e=>{
+    if (e.key==='Escape') { e.preventDefault(); hide(); return; }
+    if (e.key!=='Tab') return;
+    if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
   };
-  matchMedia('(min-width:901px)').addEventListener('change',e=>{if(e.matches)hide();});
+  document.addEventListener('focusin',e=>{
+    if(menu.open && !menu.contains(e.target as Node)) closeButton.focus({preventScroll:true});
+  });
+  matchMedia('(min-width:901px)').addEventListener('change',e=>{if(e.matches && menu.open)menu.close();});
   window.addEventListener('pagehide',()=>{if(menu.open)menu.close();});
 </script>

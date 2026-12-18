@@ -22,7 +22,6 @@ html:has(dialog[open]){overflow:hidden}
 .home-burger>i:last-child{top:25px}
 .home-burger>span{position:absolute;right:48px;top:12px;font-size:14px}
 .home-burger:hover>i:last-child{width:18px}
-.home-drawer{width:min(460px,100%);padding:25px 30px}
 .drawer-header{gap:20px}
 .drawer-links{margin-top:48px}
 .drawer-links a{padding:17px 0;border-bottom:1px solid #eee;font-size:29px;font-weight:450;letter-spacing:-.055em;align-items:center;justify-content:flex-start;gap:16px}
@@ -42,15 +41,31 @@ html:has(dialog[open]){overflow:hidden}
 @media(max-width:700px){.home-nav::before{inset:7px 10px;border-radius:12px}}
 
 /* Menu turun dari atas, termasuk pada ponsel kecil. */
-.home-drawer{inset:12px 12px auto;margin:0 auto;width:calc(100% - 24px);max-width:460px;height:auto;max-height:calc(100dvh - 24px);padding:20px 22px;border:1px solid #e5e8e1;border-radius:18px;box-shadow:0 15px 60px #14241b24}
-.home-drawer[open]{animation:menu-drop .45s var(--ease) both}
-.home-drawer[open].is-closing{animation:menu-lift .45s var(--ease) both}
-.home-drawer::backdrop{background:#101b1a40;backdrop-filter:blur(6px)}
+.home-drawer {
+  position:fixed; z-index:71; inset:12px 12px auto; margin:0 auto;
+  width:calc(100% - 24px); max-width:460px; height:auto; max-height:calc(100dvh - 24px);
+  padding:20px 22px; border:1px solid #e5e8e1; border-radius:18px;
+  color:var(--ink); background:white; box-shadow:0 12px 34px #14241b26;
+  overflow-y:auto; overscroll-behavior:contain; contain:layout paint;
+  opacity:0; transform:translate3d(0,calc(-100% - 24px),0);
+  transition:transform .36s cubic-bezier(.45,0,.3,1),opacity .3s ease;
+}
+.home-drawer.is-visible {
+  opacity:1; transform:translate3d(0,0,0);
+  transition:transform .45s cubic-bezier(.2,.74,.23,1),opacity .27s ease;
+}
+.drawer-shade {
+  position:fixed; z-index:70; inset:0; background:rgba(13,31,25,.36);
+  touch-action:none; opacity:0; pointer-events:none; transition:opacity .35s ease;
+}
+.home-drawer[open]+.drawer-shade { pointer-events:auto }
+.home-drawer.is-visible+.drawer-shade { opacity:1 }
+/* Keep the staggered items on their layers until the panel closes. */
+.home-drawer[open] .drawer-links a { animation:menu-item-in .5s var(--ease) var(--delay) both }
+.home-drawer[open] .drawer-cta { animation:menu-cta-in .5s var(--ease) .4s both }
 .home-drawer .drawer-links{margin-top:20px}
 .home-drawer .drawer-links a{font-size:22px;padding:13px 0;letter-spacing:-.04em}
 .home-drawer .drawer-links a>span{font-size:18px}
 .home-drawer .drawer-close{background:#f3f5f0}
 .home-drawer .drawer-cta{display:flex;justify-content:center;min-height:44px;margin-top:20px;padding:12px 16px;border-radius:10px;font-size:13px}
 .home-drawer .drawer-note{margin-top:20px;font-size:11px}
-@keyframes menu-drop{from{opacity:0;transform:translateY(calc(-100% - 24px))}to{opacity:1;transform:translateY(0)}}
-@keyframes menu-lift{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(calc(-100% - 24px))}}
