@@ -9,7 +9,7 @@ import ClusterRail from '../components/ClusterRail.astro';
 import HomeInformation from '../components/HomeInformation.astro';
 import '../styles/home.css';
 import '../styles/information.css';
-const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20informasi%20hunian%20Taman%20Kopo%20Indah.';
+import { booking } from '../data/navigation';
 const images=[
   {src:'/images/cluster/gardenville/interior/ruang-tamu-vertikal.960.webp',alt:'Interior rumah contoh Gardenville'},
   {src:'/images/cluster/gardenville/eksterior/edelweiss-foto-unit.960.webp',alt:'Rumah Edelweiss di Gardenville'},
@@ -17,7 +17,11 @@ const images=[
   {src:'/images/cluster/sherwood/eksterior/rosemary-foto-unit-depan.960.webp',alt:'Tipe Rosemary Garden di Sherwood'},
   {src:'/images/cluster/gardenville/interior/area-makan-dan-dapur.960.webp',alt:'Ruang makan dan dapur Gardenville'},
   {src:'/images/cluster/blossomville-townhouse/eksterior/rosella-tampak-depan.960.webp',alt:'Rumah Rosella di Blossomville Townhouse'},
-];
+].map(image => {
+  const widths = /\/(ruang-tamu-vertikal|ruang-makan-dan-halaman)\.960\.webp$/.test(image.src) ? [352,480,960] : [480,960];
+  const srcSet = widths.map(w=>image.src.replace('.960.', '.'+w+'.')+' '+w+'w').join(', ');
+  return { ...image, srcSet };
+});
 ---
 <SiteLayout title="Beranda" description="Pilihan rumah dan ruang usaha di Taman Kopo Indah V, Bandung Selatan. Lihat hunian, galeri, dan informasi kawasan.">
   <PageHero

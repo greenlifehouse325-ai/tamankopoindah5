@@ -33,6 +33,10 @@ for (const [path, html] of pages) {
     for (const {phone} of catalog.site.marketing) assert(footer.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
   }
   const base = new URL(path, 'https://tki.test');
+  // Long-lived browser caching is safe only when the URL changes with the file.
+  for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png)(?:\?v=[\da-f]+)?/g)) {
+    assert.match(asset, /\?v=[\da-f]{16}$/, path+' tanpa versi media '+asset);
+  }
   for (const [, raw] of html.matchAll(/<(?:a|img|link|script)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
     const url = new URL(raw.replaceAll('&amp;', '&'), base);
     if (url.origin !== base.origin) continue;
@@ -46,7 +50,7 @@ for (const [path, html] of pages) {
   }
   for (const [, set] of html.matchAll(/\ssrcset="([^"]+)"/g)) {
     if (set.startsWith('data:image/')) continue;
-    for (const value of set.split(',')) files.add(value.trim().split(/\s+/)[0]);
+    for (const value of set.split(',')) files.add(new URL(value.trim().split(/\s+/)[0], base).pathname);
   }
   for (const [tag] of html.matchAll(/<video\b[^>]*>/g)) {
     assert(tag.includes('preload="none"') && !/\ssrc=|autoplay/.test(tag), 'Video dimuat terlalu awal ' + path);
@@ -57,6 +61,8 @@ for (const file of files) {
   assert(existsSync(target) && statSync(target).isFile(), 'Aset tidak ditemukan ' + file);
 }
 assert.match(pages.get('/404.html'), /name="robots" content="noindex"/);
+const visits = [...pages.get('/').matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>Atur kunjungan/g)];
+assert.equal(new Set(visits.map(link => link[1])).size, 1, 'Tautan Atur kunjungan di beranda harus menuju pesan yang sama');
 assert.match(pages.get('/kontak/'), /data-map-src=/);
 assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);
 for (const path of paths.slice(0,6)) {

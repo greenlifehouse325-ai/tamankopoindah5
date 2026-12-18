@@ -11,7 +11,7 @@
 .tki-footer-brand>img{width:42px;height:51px;object-fit:contain}
 .tki-footer-brand>span{font-size:27px;font-weight:650;line-height:1;letter-spacing:-.065em}
 .tki-footer-brand sup{font-size:10px;vertical-align:top;letter-spacing:0;font-weight:450;margin-left:2px}
-.tki-footer-brand small{display:block;margin-top:16px;font-size:11px;font-weight:400;letter-spacing:0;color:#74806b}
+.tki-footer-brand small{display:block;margin-top:16px;font-size:11px;font-weight:400;letter-spacing:0;color:#596650}
 .tki-footer h3{font-size:12px;font-weight:600;margin:0 0 18px;letter-spacing:-.01em}
 .tki-footer-grid nav>a,.tki-footer-contact>a{display:block;width:fit-content;max-width:100%;font-size:13px;line-height:1.6;margin-top:10px}
 .tki-footer-grid a:hover:not(.tki-footer-brand,[href="/kontak/"],.tki-footer-contact a){text-decoration:underline;text-underline-offset:4px}
@@ -19,7 +19,7 @@
 .tki-footer-office>a{display:inline-block;margin-top:12px;font-size:12px;border-bottom:1px solid #9eac95;padding-bottom:4px}
 .tki-footer-office .tki-footer-hours{margin-top:18px;font-size:11px;line-height:1.9}
 .tki-footer-contact .tki-footer-email{font-size:12px;overflow-wrap:anywhere;margin-top:18px;color:#626c5b}
-.tki-footer-bottom{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #cad3c2;padding-top:21px;font-size:10px;color:#74806b;line-height:1.8}
+.tki-footer-bottom{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #cad3c2;padding-top:21px;font-size:10px;color:#596650;line-height:1.8}
 .tki-footer-bottom>div{display:flex;gap:28px}
 .tki-footer-bottom a{color:#4d5d45}
 .tki-footer-bottom a:hover{text-decoration:underline;text-underline-offset:4px}

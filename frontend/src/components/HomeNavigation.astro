@@ -4,7 +4,7 @@ const {currentPath} = Astro.props as { currentPath:string };
 const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.startsWith(href)) ? 'page' : undefined;
 ---
 <header class="home-nav">
-  <a class="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-mark.webp" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
+  <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
   <nav class="home-nav-links" aria-label="Navigasi utama">
     {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}</a>)}
   </nav>
@@ -15,13 +15,13 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
 </header>
 <dialog id="mobile-menu" class="home-drawer" data-lenis-prevent aria-label="Menu navigasi" aria-modal="true" closedby="closerequest">
   <div class="drawer-header">
-    <a class="home-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-mark.webp" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
+    <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
     <button type="button" class="drawer-close" aria-label="Tutup menu" autofocus><i></i><i></i></button>
   </div>
   <nav class="drawer-links" aria-label="Navigasi ponsel">
     {navigation.map(({title,href},i)=><a href={href} aria-current={active(href)} style={{'--delay':(100+i*40)+'ms'}}><small>0{i+1}</small>{title}<span aria-hidden="true">↗</span></a>)}
   </nav>
-  <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan ↗</a>
+  <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <span aria-hidden="true">↗</span></a>
   <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
 </dialog>
 <div class="drawer-shade" aria-hidden="true"></div>
@@ -41,9 +41,9 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
     raised = next;
     header.classList.toggle('is-scrolled', raised);
   }
-  syncBar();
+  // The browser emits scroll on initial anchor navigation and restoration.
   window.addEventListener('scroll',syncBar,{passive:true});
-  window.addEventListener('pageshow',syncBar);
+  window.addEventListener('pageshow', e=>{ if (e.persisted) syncBar(); });
   function hide() {
     if(!menu.open || menu.classList.contains('is-closing')) return;
     menu.classList.add('is-closing');

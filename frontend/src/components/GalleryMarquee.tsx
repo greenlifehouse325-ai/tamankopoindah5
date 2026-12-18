@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export interface MarqueeImage { src: string; alt: string; }
+export interface MarqueeImage { src: string; srcSet: string; alt: string; }
 
 function startLoop(root: HTMLDivElement, track: HTMLDivElement) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,7 +134,7 @@ export default function GalleryMarquee({ images }: { images: MarqueeImage[] }) {
            tabIndex={0} role="region" aria-label="Galeri foto Taman Kopo Indah">
         {[0,1].map(group => <div className="home-marquee-group" key={group} aria-hidden={group === 1 || undefined}>
           {images.map(image => <div className="home-marquee-slide" key={image.src}>
-            <img src={image.src} srcSet={image.src.replace('.960.', '.480.')+' 480w, '+image.src+' 960w'}
+            <img src={image.src} srcSet={image.srcSet}
                  sizes="auto, (max-width:700px) 240px, 320px" alt={group ? '' : image.alt}
                  width="640" height="960" loading="lazy" decoding="async" draggable={false}/>
           </div>)}

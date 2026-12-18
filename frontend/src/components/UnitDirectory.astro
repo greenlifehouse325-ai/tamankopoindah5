@@ -42,11 +42,11 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
             {!unit.floorplan && <li>Tanyakan denah dan spesifikasi lengkap ke tim pemasaran.</li>}
           </ul>
           <div class="estate-line">
-            {unit.floorplan && <a href={photo(unit.floorplan,1600)} data-plan={'Denah '+unit.name} class="estate-link">Lihat denah</a>}
-            {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link">Peta blok</a>}
-            {place.video && <a class="estate-link" href={'https://www.youtube.com/watch?v='+place.video} target="_blank" rel="noopener">Video klaster</a>}
+            {unit.floorplan && <a href={photo(unit.floorplan,1600)} data-plan={'Denah '+unit.name} class="estate-link" aria-label={'Lihat denah '+unit.name+' di '+place.name}>Lihat denah</a>}
+            {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link" aria-label={'Peta blok '+place.name}>Peta blok</a>}
+            {place.video && <a class="estate-link" href={'https://www.youtube.com/watch?v='+place.video} target="_blank" rel="noopener" aria-label={'Video klaster '+place.name}>Video klaster</a>}
           </div>
-          <a class="ask" href={clusterUrl(place,unit.slug)}>Lihat rincian <span aria-hidden="true">↗</span></a>
+          <a class="ask" href={clusterUrl(place,unit.slug)} aria-label={'Lihat rincian '+unit.name+' di '+place.name}>Lihat rincian <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </details>)}

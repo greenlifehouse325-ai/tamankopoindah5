@@ -1,5 +1,6 @@
 ---
 import Photo from './Photo.astro';
+import { booking } from '../data/navigation';
 const cards = [
   ['cluster/gardenville/eksterior/deretan-unit-horizontal', 'Hunian Gardenville'],
   ['cluster/gardenville/interior/ruang-tamu-vertikal', 'Ruang tamu Gardenville'],
@@ -14,7 +15,6 @@ const cards = [
   ['fasilitas/taman/taman-kawasan', 'Ruang terbuka kawasan'],
   ['cluster/gardenville/eksterior/aster-foto-deretan-unit', 'Tipe Aster di Gardenville'],
 ];
-const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwalkan%20kunjungan%20ke%20Taman%20Kopo%20Indah.';
 ---
 <section class="tki-tide" id="life-in-motion" aria-label="Kehidupan di Taman Kopo Indah">
   <div class="tki-tide-stage">
@@ -28,12 +28,12 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
       {cards.map(([file,alt],index) => <figure class="tki-tide-card" style={`--card-index:${index}`}><Photo file={file} alt={alt} sizes="(max-width:700px) 40vw, 21vw" thumbnail /></figure>)}
     </div>
     <div class="tki-tide-scene" aria-hidden="true">
-      <img class="tki-tide-landscape" src="/images/fasilitas/taman/taman-kawasan.1600.webp" alt="" width="1600" height="900" loading="lazy" />
-      <figure class="tki-tide-keepsake"><img src="/images/cluster/gardenville/eksterior/deretan-unit-horizontal.960.webp" alt="" width="960" height="640" loading="lazy" /><figcaption>GARDENVILLE &nbsp; / &nbsp; TKI V.</figcaption></figure>
+      <Photo file="fasilitas/taman/taman-kawasan" alt="" sizes="100vw" />
+      <figure class="tki-tide-keepsake"><Photo file="cluster/gardenville/eksterior/deretan-unit-horizontal" alt="" sizes="(max-aspect-ratio:1/1) 86vw, min(65svh,64vw)" /><figcaption>GARDENVILLE &nbsp; / &nbsp; TKI V.</figcaption></figure>
     </div>
     <div class="tki-tide-finish">
-      <p class="tki-tide-finish-line">Lihat <img src="/images/cluster/gardenville/interior/ruang-tamu-vertikal.480.webp" alt="" width="300" height="300" loading="lazy" /> rumahnya. <span>Kunjungi kawasannya.</span></p>
-      <a href={booking} target="_blank" rel="noopener">Atur kunjungan &nbsp; ↗</a>
+      <p class="tki-tide-finish-line">Lihat <Photo file="cluster/gardenville/interior/ruang-tamu-vertikal" alt="" thumbnail /> rumahnya. <span>Kunjungi kawasannya.</span></p>
+      <a href={booking} target="_blank" rel="noopener">Atur kunjungan &nbsp; <span aria-hidden="true">↗</span></a>
     </div>
     <div class="tki-tide-meter" aria-hidden="true"></div>
   </div>
@@ -58,7 +58,7 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
   .tki-tide-scene { display:none }
   .tki-tide-finish { background:#171717; color:#fff; padding:70px var(--side); display:grid; justify-items:center; gap:35px }
   .tki-tide-finish-line { font-size:clamp(38px,7vw,100px); line-height:1.1; letter-spacing:-.065em; font-weight:450 }
-  .tki-tide-finish-line>img { display:inline-block; width:1.04em; height:1.04em; object-fit:cover; border-radius:20%; vertical-align:middle; rotate:10deg; margin:0 .08em }
+  .tki-tide-finish-line :global(img) { display:inline-block; width:1.04em; height:1.04em; object-fit:cover; border-radius:20%; vertical-align:middle; rotate:10deg; margin:0 .08em }
   .tki-tide-finish-line>span { color:#a3a3a3 }
   .tki-tide-finish a { font-size:12px; border-bottom:1px solid #ffffff80; padding:7px 0; width:max-content }
   .tki-tide-meter { display:none }
@@ -71,9 +71,9 @@ const booking='https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwa
   [data-motion-ready] .tki-tide-card { position:absolute; left:50%; top:50%; width:min(15.2vw,23svh); box-shadow:0 6px 22px #17171724,0 2px 4px #17171712; }
   [data-motion-ready][data-active] .tki-tide-card { will-change:transform }
   [data-motion-ready] .tki-tide-scene { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; display:grid; place-items:center; opacity:0; background:#e8ebe4 }
-  .tki-tide-landscape { position:absolute; inset:0; height:100%; width:100%; object-fit:cover }
+  .tki-tide-scene > :global(picture > img) { position:absolute; inset:0; height:100%; width:100%; object-fit:cover }
   .tki-tide-keepsake { position:relative; width:min(65svh,64vw); margin:0; background:#fff; padding:14px 14px 0; box-shadow:0 15px 65px #0003; transform-origin:55% 33%; rotate:0deg }
-  .tki-tide-keepsake>img { width:100%; height:auto; aspect-ratio:1.2; object-fit:cover }
+  .tki-tide-keepsake :global(img) { width:100%; height:auto; aspect-ratio:1.2; object-fit:cover }
   .tki-tide-keepsake figcaption { padding:18px 4px; font-size:9px; font-weight:500; color:#555; letter-spacing:.07em }
   [data-motion-ready] .tki-tide-finish { position:absolute; inset:0; opacity:0; padding:0; align-items:center; justify-items:start }
   [data-motion-ready] .tki-tide-finish-line { white-space:nowrap; font-size:min(14vw,21svh); padding-left:6vw; letter-spacing:-.075em }

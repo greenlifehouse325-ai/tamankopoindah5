@@ -64,8 +64,16 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
     };
     // On Hunian both the rail and the next row fit in the preload margin.
     // Give the full-screen hero priority until the visitor starts scrolling.
-    if (!window.scrollY && document.querySelector('.page-hero + #klaster')) {
+    if (document.querySelector('.page-hero + #klaster')) {
       window.addEventListener('scroll', start, {once:true, passive:true});
+      const initial = new ResizeObserver(() => {
+        initial.disconnect();
+        if (window.scrollY > 0) {
+          window.removeEventListener('scroll', start);
+          start();
+        }
+      });
+      initial.observe(document.documentElement);
     } else {
       start();
     }

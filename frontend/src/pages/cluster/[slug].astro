@@ -62,8 +62,8 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
           <dl>{details.filter(([,value])=>!!value).map(([label,value])=><div>
             <dt>{specIcons[label] && <img src={photo('ui/ikon-properti/'+specIcons[label],64)} width="17" height="17" loading="lazy" alt=""/>}{label}</dt><dd>{value}</dd></div>)}</dl>
           <div class="estate-line">
-            {plan && <a class="estate-link" data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
-            <a class="estate-link" href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
+            {plan && <a class="estate-link" aria-label={'Perbesar denah '+unit.name} data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
+            <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
           </div>
         </div>
         <div class="pair">

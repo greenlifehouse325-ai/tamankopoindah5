@@ -25,7 +25,7 @@ html:has(dialog[open]){overflow:hidden}
 .drawer-header{gap:20px}
 .drawer-links{margin-top:48px}
 .drawer-links a{padding:17px 0;border-bottom:1px solid #eee;font-size:29px;font-weight:450;letter-spacing:-.055em;align-items:center;justify-content:flex-start;gap:16px}
-.drawer-links a small{font-size:10px;color:#8b8b8b;letter-spacing:0;font-weight:450}
+.drawer-links a small{font-size:10px;color:#666;letter-spacing:0;font-weight:450}
 .drawer-links a>span{margin-left:auto}
 .drawer-links a[aria-current]{color:#557346}
 .drawer-cta{font-size:15px;border-radius:0;padding:15px 22px;margin-top:32px;min-height:46px}
@@ -68,4 +68,4 @@ html:has(dialog[open]){overflow:hidden}
 .home-drawer .drawer-links a>span{font-size:18px}
 .home-drawer .drawer-close{background:#f3f5f0}
 .home-drawer .drawer-cta{display:flex;justify-content:center;min-height:44px;margin-top:20px;padding:12px 16px;border-radius:10px;font-size:13px}
-.home-drawer .drawer-note{margin-top:20px;font-size:11px}
+.home-drawer .drawer-note{margin-top:20px;font-size:11px;color:#666}

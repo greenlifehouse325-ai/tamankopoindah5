@@ -13,10 +13,10 @@ const plan = image(edelweiss.floorplan!, 1600);
     const unit = cluster.units[0];
     const href = clusterUrl(cluster);
     return <article class="residential-card" data-scroll-reveal style={`--reveal-delay:${index * 80}ms`}>
-      <a class="residential-card-photo" href={href} aria-label={`Lihat tipe ${unit.name} di ${cluster.name}`}><Photo file={unit.image} sizes="(max-width:760px) 92vw, 30vw" alt={`Rumah tipe ${unit.name} di ${cluster.name}`} /></a>
+      <a class="residential-card-photo" href={href} aria-label={`Rumah tipe ${unit.name} di ${cluster.name}`}><Photo file={unit.image} sizes="(max-width:760px) 92vw, 30vw" alt={`Rumah tipe ${unit.name} di ${cluster.name}`} /></a>
       <div class="residential-card-body"><div class="residential-card-name"><h3><a href={href}>{unit.name}</a></h3><span>{unit.floors} lantai</span></div><p><a href={href}>{cluster.name}</a></p>
         <dl><div><dt>Bangunan</dt><dd>{unit.building} m²</dd></div><div><dt>Tanah</dt><dd>{unit.land} m²</dd></div><div><dt>Kamar tidur</dt><dd>{unit.bedrooms}</dd></div></dl>
-        <a class="residential-card-link" href={href}>Lihat klaster <span aria-hidden="true">↗</span></a>
+        <a class="residential-card-link" href={href} aria-label={'Lihat klaster '+cluster.name}>Lihat klaster <span aria-hidden="true">↗</span></a>
       </div>
     </article>;
   })}</div>

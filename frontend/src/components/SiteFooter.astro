@@ -22,7 +22,7 @@ const subject = place?.name ?? ({
     </div>
   </section>
   <div class="tki-footer-grid">
-    <a class="tki-footer-brand" href="/" aria-label="Taman Kopo Indah - Beranda"><img src="/brand/tki-mark.webp" width="45" height="55" alt="" loading="lazy" /><span>taman kopo<br />indah <sup>V</sup><small>Bandung Selatan</small></span></a>
+    <a class="tki-footer-brand" href="/" title="Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="45" height="55" alt="" loading="lazy" /><span>taman kopo<br />indah <sup>V</sup><small>Bandung Selatan</small></span></a>
     <nav aria-label="Jelajahi website"><h3>Jelajahi</h3>{navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}</nav>
     <div class="tki-footer-office"><h3>Kantor pemasaran</h3><p>{site.address}</p><a href={site.maps} target="_blank" rel="noopener">Lihat peta <span aria-hidden="true">↗</span></a><p class="tki-footer-hours">{site.hours[0]}<br />{site.hours[1]}</p></div>
     <div class="tki-footer-contact"><h3>Hubungi kami</h3><a href={`tel:${site.phoneHref}`}>{site.phone}</a><a class="tki-footer-email" href={`mailto:${site.email}`}>{site.email}</a></div>

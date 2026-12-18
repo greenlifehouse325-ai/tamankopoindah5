@@ -22,18 +22,24 @@ export function initializeScrollReveals() {
   }
 
   // Do not spend a reveal while the visitor is still on the opening screen.
-  const waitForScroll = !!document.querySelector('.page-hero');
   let observing = false;
   const observeAfterScroll = () => {
-    if (observing || (waitForScroll && window.scrollY <= 0)) return;
+    if (observing) return;
     observing = true;
     elements.forEach(element => {
       if (element.classList.contains('is-reveal-pending')) observer.observe(element);
     });
     window.removeEventListener('scroll', observeAfterScroll);
   };
-  window.addEventListener('scroll', observeAfterScroll, { passive: true });
-  observeAfterScroll();
+  // Read a restored scroll position only once layout has settled.
+  const initial = new ResizeObserver(() => {
+    initial.disconnect();
+    if (window.scrollY > 0) observeAfterScroll();
+  });
+  if (document.querySelector('.page-hero')) {
+    window.addEventListener('scroll', observeAfterScroll, { passive: true });
+    initial.observe(document.documentElement);
+  } else observeAfterScroll();
 
   // Keyboard navigation must never leave a focused link hidden.
   const handleFocus = (event: FocusEvent) => {
@@ -50,6 +56,7 @@ export function initializeScrollReveals() {
 
   return () => {
     observer.disconnect();
+    initial.disconnect();
     window.removeEventListener('scroll', observeAfterScroll);
     document.removeEventListener('focusin', handleFocus);
     motion.removeEventListener('change', handlePreference);

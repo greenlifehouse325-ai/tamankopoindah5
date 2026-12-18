@@ -39,7 +39,7 @@ const panels = [
         <p class="estate-copy">{text}</p>
         <dl>{stats.map(([value,label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <div class="estate-line">
-          <a class="estate-link" href={photo(place.siteplan!,1600)} data-plan={'Peta blok '+place.name}>Peta blok</a>
+          <a class="estate-link" href={photo(place.siteplan!,1600)} aria-label={'Peta blok '+place.name} data-plan={'Peta blok '+place.name}>Peta blok</a>
           <a class="estate-link" href={clusterUrl(place)}>Lihat {place.name}</a>
         </div>
       </div>

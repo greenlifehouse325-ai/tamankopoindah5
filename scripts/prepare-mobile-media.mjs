@@ -55,5 +55,13 @@ await sharp(path.join(root,'assets/cluster/sommerville/eksterior/kawasan-sommerv
   .toFile(path.join(pub,'media/sommerville.webp'));
 await sharp(path.join(pub,'brand/tki-square.png')).resize(112).webp({quality:90,effort:6})
   .toFile(path.join(pub,'brand/tki-mark.webp'));
+await sharp(path.join(pub,'brand/tki-square.png')).resize(56).webp({quality:90,effort:6})
+  .toFile(path.join(pub,'brand/tki-mark-small.webp'));
+const livingRoom = 'cluster/gardenville/interior/ruang-tamu-vertikal';
+await sharp(path.join(root,'assets',livingRoom+'.jpg')).rotate().resize({width:352})
+  .webp({quality:80,effort:5}).toFile(path.join(pub,'images',livingRoom+'.352.webp'));
+const diningRoom = 'cluster/grand-sommerville/interior/ruang-makan-dan-halaman';
+await sharp(path.join(root,'assets',diningRoom+'.png')).rotate().resize(352,528,{fit:'cover'})
+  .webp({quality:74,effort:5}).toFile(path.join(pub,'images',diningRoom+'.352.webp'));
 await writeFile(path.join(root,'frontend/src/data/mobile-sizes.json'),JSON.stringify(widths,null,2)+'\n');
 console.log('Created',Object.values(widths).flat().length,'mobile image variants, a video poster and a 112px logo.');

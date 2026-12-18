@@ -70,7 +70,7 @@ export function initializeTidewell(root:HTMLElement) {
     if(reduced.matches) {
       intro.removeAttribute('aria-hidden');finish.removeAttribute('aria-hidden');
       [intro,process,scene,keepsake,finish,line,meter,...cards].forEach(node=>{node.style.transform='';node.style.opacity='';});
-    } else { resize();render(); }
+    }
   }
   preference();
   const observer=new IntersectionObserver(([entry])=>{
@@ -81,11 +81,10 @@ export function initializeTidewell(root:HTMLElement) {
   },{rootMargin:'100px'});
   observer.observe(root);
   const resizer=new ResizeObserver(resize);resizer.observe(root);resizer.observe(stage);resizer.observe(line);
-  window.addEventListener('resize',resize,{passive:true});
   reduced.addEventListener('change',preference);
   return()=>{
     cancelAnimationFrame(frame);observer.disconnect();resizer.disconnect();
-    window.removeEventListener('scroll',schedule);window.removeEventListener('resize',resize);
+    window.removeEventListener('scroll',schedule);
     reduced.removeEventListener('change',preference);root.removeAttribute('data-motion-ready');
     finish.inert=false;
   };

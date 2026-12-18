@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import { versionMedia } from './version-media.mjs';
 
 export default defineConfig({
   output: 'static',
@@ -8,6 +9,9 @@ export default defineConfig({
   build: { inlineStylesheets: 'always' },
   site: process.env.SITE_URL || 'https://tamankopoindah.co.id',
   integrations: [react(), {
+    name: 'tki-media',
+    hooks: { 'astro:build:done': ({dir}) => versionMedia(dir) },
+  }, {
     name: 'tki-gallery',
     hooks: {
       'astro:config:setup'({ addClientDirective }) {
