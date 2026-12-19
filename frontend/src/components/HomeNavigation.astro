@@ -14,22 +14,22 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   </div>
 </header>
 <dialog id="mobile-menu" class="home-drawer" data-lenis-prevent aria-label="Menu navigasi" aria-modal="true" closedby="closerequest" inert>
-  <div class="drawer-header">
-    <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
-    <button type="button" class="drawer-close" aria-label="Tutup menu" autofocus><i></i><i></i></button>
+  <div class="drawer-surface" aria-hidden="true"></div>
+  <div class="drawer-body">
+    <nav class="drawer-links" aria-label="Navigasi ponsel">
+      {navigation.map(({title,href},i)=><a href={href} aria-current={active(href)}><small>0{i+1}</small>{title}<svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>)}
+    </nav>
+    <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <svg class="nav-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
   </div>
-  <nav class="drawer-links" aria-label="Navigasi ponsel">
-    {navigation.map(({title,href},i)=><a href={href} aria-current={active(href)}><small>0{i+1}</small>{title}<svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>)}
-  </nav>
-  <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <svg class="nav-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-  <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
 </dialog>
 <div class="drawer-shade" aria-hidden="true"></div>
 <script>
   const header=document.querySelector<HTMLElement>('.home-nav')!;
   const menu=document.querySelector<HTMLDialogElement>('.home-drawer')!;
+  const surface=menu.querySelector<HTMLElement>('.drawer-surface')!;
+  const body=menu.querySelector<HTMLElement>('.drawer-body')!;
   const trigger=header.querySelector('button')!;
-  const closeButton=menu.querySelector('button')!;
   const first=menu.querySelector('a')!;
   const last=menu.querySelector<HTMLAnchorElement>('.drawer-cta')!;
   const shade=document.querySelector<HTMLElement>('.drawer-shade')!;
@@ -44,45 +44,61 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   // The browser emits scroll on initial anchor navigation and restoration.
   window.addEventListener('scroll',syncBar,{passive:true});
   window.addEventListener('pageshow', e=>{ if (e.persisted) syncBar(); });
+  function open() {
+    if (menu.open && !menu.classList.contains('is-closing')) return;
+    menu.classList.remove('is-closing');
+    menu.inert=false;
+    if (!menu.open) menu.show();
+    header.classList.add('is-menu-open');
+    trigger.setAttribute('aria-expanded','true');
+    trigger.setAttribute('aria-label','Tutup menu');
+    window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
+    menu.classList.add('is-visible');
+  }
   function hide() {
     if(!menu.open || menu.classList.contains('is-closing')) return;
     menu.classList.add('is-closing');
     menu.classList.remove('is-visible');
-    const slide=menu.getAnimations().find(a=>a instanceof CSSTransition && a.transitionProperty==='transform');
-    if (reduced.matches || !slide) menu.close();
+    header.classList.remove('is-menu-open');
+    trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-label','Buka menu');
+    const morph=surface.getAnimations().find(a=>a instanceof CSSTransition && a.transitionProperty==='transform');
+    if (reduced.matches || !morph) menu.close();
     else {
       const finish=()=>{ if(menu.open && menu.classList.contains('is-closing')) menu.close(); };
-      slide.finished.then(finish,finish);
+      morph.finished.then(finish,finish);
     }
   }
-  trigger.onclick=()=>{
-    if (menu.open) return;
-    menu.inert=false;
-    menu.show();
-    trigger.setAttribute('aria-expanded','true');
-    window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
-    menu.classList.add('is-visible');
-  };
+  trigger.onclick=()=>{ if (menu.open && !menu.classList.contains('is-closing')) hide(); else open(); };
   menu.onclose=()=>{
     menu.classList.remove('is-visible','is-closing');
+    header.classList.remove('is-menu-open');
     menu.inert=true;
-    if (menu.scrollTop) menu.scrollTop=0;
+    if (body.scrollTop) body.scrollTop=0;
     trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-label','Buka menu');
     window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
     trigger.focus({preventScroll:true});
   };
   menu.oncancel=e=>{e.preventDefault();hide();};
-  closeButton.onclick=hide;
   last.onclick=hide;
   shade.onclick=hide;
   menu.onkeydown=e=>{
     if (e.key==='Escape') { e.preventDefault(); hide(); return; }
     if (e.key!=='Tab') return;
-    if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && document.activeElement===first) { e.preventDefault(); trigger.focus(); }
+    else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); trigger.focus(); }
   };
+  header.addEventListener('keydown',e=>{
+    if (!menu.open || menu.classList.contains('is-closing')) return;
+    if (e.key==='Escape') { e.preventDefault(); hide(); return; }
+    if (e.key!=='Tab') return;
+    if (e.shiftKey && document.activeElement===trigger) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement===trigger) { e.preventDefault(); first.focus(); }
+  });
   document.addEventListener('focusin',e=>{
-    if(menu.open && !menu.contains(e.target as Node)) closeButton.focus({preventScroll:true});
+    const target=e.target as Node;
+    if(menu.open && !menu.contains(target) && !header.contains(target)) trigger.focus({preventScroll:true});
   });
   matchMedia('(min-width:901px)').addEventListener('change',e=>{if(e.matches && menu.open)menu.close();});
   window.addEventListener('pagehide',()=>{if(menu.open)menu.close();});
