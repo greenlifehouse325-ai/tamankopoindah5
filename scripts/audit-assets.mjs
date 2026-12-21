@@ -25,8 +25,7 @@ const variants = new Map([
 function reason(file,n) {
   if(variants.has(n)) return 'Versi lain dari '+images[variants.get(n)-1].file;
   if(n===39) return 'Gambar menunjukkan blok Rosemary dan Clover di Sherwood. Perlu peta Blossomville yang benar.';
-  if(n===133) return 'Cuplikan wawancara tanpa konteks artikel atau transkrip.';
-  if(n===142) return 'Status terjual perlu konfirmasi terbaru.';
+  if(n===142) return 'Tanda terjual ditampilkan sebagai teks pada klaster dan tipe yang sesuai.';
   if(file.startsWith('testimoni/')) return 'Avatar tanpa kutipan testimoni yang terverifikasi.';
   if(file.startsWith('ui/')) return 'Kontrol, dekorasi atau font dari antarmuka lama.';
   if(file.startsWith('brand/')) return 'Versi alternatif logo.';
@@ -49,6 +48,11 @@ const lines = [
   '',
   'Kolom halaman mencakup gambar yang ditampilkan, galeri lipat, dan tautan untuk memperbesar gambar. Sebagian media baru diunduh jika bagian tersebut terlihat atau dibuka.',
   '',
+  '## Status penjualan pada 21 Desember 2026', '',
+  'Penanda `soldout.png` di [beranda resmi](https://tamankopoindah.co.id/) muncul pada Tradepoint, Pinewood / Redwood, Sommerville, dan Springville. Tradepoint muncul dua kali. Pada [halaman Gardenville](https://tamankopoindah.co.id/cluster/gardenville/), hanya Peony A dan B yang ditandai.',
+  '',
+  'Katalog mengikuti penanda publik tersebut. Tipe tanpa penanda perlu konfirmasi pemasaran. Saat status berubah, sesuaikan `shared/catalog.json` dan sumber data di `scripts/prepare-content.py`.',
+  '',
   '## Klaster', '',
   '| Klaster | Dipakai di situs | Total di folder |',
   '| --- | ---: | ---: |',
@@ -60,13 +64,13 @@ const lines = [
   ...report.filter(r=>!r.routes.length).map(r=>'| '+r.file+' | '+r.note+' |'),
   '', '## Video lokal', '', '| File asli | Versi web | Halaman |','| --- | --- | --- |',
 ];
-for(const name of ['gardenville','sherwood','sommerville','tradepoint']){
+for(const name of ['gardenville','gardenville-2024','edelweiss','sherwood','sommerville','tradepoint']){
   const file='/media/'+(name==='sherwood'?'rumah-contoh':name)+'.mp4';
   const locations=routesFor(file);
   assert(locations.length && existsSync(join(dist,file)),file);
-  lines.push('| video/'+name+'.mp4 | '+file+' | '+locations.join(', ')+' |');
+  lines.push('| video/'+name.replace('-2024','')+'.mp4 | '+file+' | '+locations.join(', ')+' |');
 }
-lines.push('', 'Gardenville memakai potongan interior tanpa promo cicilan lama. Lihat [catatan video](VIDEO.md) untuk sumber dan durasi.', '',
+lines.push('', 'Versi panjang Gardenville 2024 diberi keterangan arsip promosi. Lihat [catatan video](VIDEO.md) untuk sumber dan durasi.', '',
   '## Hero', '', '| File sumber | Halaman | Ukuran WebP ponsel |', '| --- | --- | ---: |');
 for(const {page,file} of JSON.parse(read(join(source,'generated','heroes','manifest.json'))).heroes){
   const image='/heroes/'+page+'.portrait.webp';

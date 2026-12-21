@@ -4,8 +4,11 @@ import Photo from '../../components/Photo.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
 import FilmFeature from '../../components/FilmFeature.astro';
 import RailControls from '../../components/RailControls.astro';
+import SoldBadge from '../../components/SoldBadge.astro';
+import PageGuide from '../../components/PageGuide.astro';
+import { clusterGuides } from '../../data/guides';
 import { overview, featureIcon, specIcons, gardenAlbum } from '../../data/places';
-import { homes,shops,type Cluster,area,clusterUrl,photo,whatsapp } from '../../data/estate';
+import { homes,shops,type Cluster,area,clusterUrl,photo,whatsapp,isSold } from '../../data/estate';
 import '../../styles/estate.css';
 
 export function getStaticPaths() {
@@ -32,7 +35,7 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
   <div class="intro">
     <a class="back" href={parent}>← &nbsp; {residential?'Semua rumah':'Semua ruang usaha'}</a>
     <div class="mast">
-      <h1>{name}</h1>
+      <h1>{name} <SoldBadge place={place}/></h1>
       <p class="estate-copy">{info.intro}</p>
     </div>
     <nav aria-label={'Isi halaman '+name}>
@@ -58,12 +61,14 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
       const plan=unit.floorplan;
       return <article id={'tipe-'+unit.slug} data-scroll-reveal>
         <div class="spec">
-          <h3>{unit.name}</h3>
+          <h3>{unit.name} <SoldBadge place={place} unit={unit}/></h3>
           <dl>{details.filter(([,value])=>!!value).map(([label,value])=><div>
             <dt>{specIcons[label] && <img src={photo('ui/ikon-properti/'+specIcons[label],64)} width="17" height="17" loading="lazy" alt=""/>}{label}</dt><dd>{value}</dd></div>)}</dl>
           <div class="estate-line">
             {plan && <a class="estate-link" aria-label={'Perbesar denah '+unit.name} data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
-            <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
+            {isSold(place,unit)
+              ? <a class="estate-link" href="#panduan">Lihat pilihan lain</a>
+              : <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>}
           </div>
         </div>
         <div class="pair">
@@ -95,6 +100,10 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
         <span>{caption}<span aria-hidden="true">↗</span></span>
       </a>)}
     </div>
+    {slug==='gardenville' && <p class="archive-note">
+      <a class="estate-link" href="/media/gardenville-2024.mp4" target="_blank" rel="noopener" data-astro-prefetch="false">Video Gardenville 2024</a>
+      <span>Arsip promosi. Angka cicilan dalam video mengikuti program tahun 2024.</span>
+    </p>}
     {slug==='gardenville' && <details class="album">
       <summary>Lebih banyak foto Gardenville <span aria-hidden="true">＋</span></summary>
       <div>
@@ -122,7 +131,7 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
   {siteplan && <section class="estate-block estate-twocol siteplan" id="peta">
     <div data-scroll-reveal>
       <h2 class="estate-title">Posisi blok.</h2>
-      <p class="estate-copy">Lihat posisi unit terhadap jalan dan blok di sekitarnya. Tanyakan ketersediaan terbaru kepada tim pemasaran.</p>
+      <p class="estate-copy">Lihat posisi unit terhadap jalan dan blok di sekitarnya.{!isSold(place) && ' Tanyakan ketersediaan terbaru kepada tim pemasaran.'}</p>
       <div class="estate-line"><a class="estate-link" href={photo(siteplan,1600)} data-plan={'Peta '+name}>Perbesar peta</a>
         <a class="estate-link" href={photo(siteplan,1600)} download={'peta-'+slug+'.webp'}>Unduh peta</a></div>
     </div>
@@ -132,11 +141,13 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
   </section>}
   {tour && <FilmFeature film={tour} />}
   <a class="next" href={clusterUrl(next)} data-scroll-reveal>
-    <span class="estate-meta">Lihat juga</span><span>{next.name} ↗</span>
+    <span class="estate-meta">Lihat juga</span><span>{next.name} <SoldBadge place={next}/> ↗</span>
   </a>
   <PlanViewer />
+  <PageGuide {...clusterGuides[slug]} dark />
 </SiteLayout>
 <style>
+  .archive-note { margin-top:26px; display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; font-size:14px; line-height:1.6; color:#dde4dc }
   .intro { padding:calc(var(--nav-height) + 40px) var(--side) 32px; background:linear-gradient(145deg,#deedf9,#f6faf9) }
   .mast { display:flex; align-items:end; justify-content:space-between; gap:38px; margin:38px 0 }
   h1 { font-size:clamp(56px,7.3vw,138px); letter-spacing:-.075em; line-height:1.02; font-weight:460; text-wrap:balance }

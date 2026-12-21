@@ -5,12 +5,19 @@ import { heroAssets } from '../../data/heroes';
 import Photo from '../../components/Photo.astro';
 import { landmarks } from '../../data/places';
 import ParkWalk from '../../components/ParkWalk.astro';
+import PageGuide from '../../components/PageGuide.astro';
 import InkText from '../../components/InkText.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
 import { picks, articleUrl, site, mapsSearch, facilityUrl, facilities, photo, dateText } from '../../data/estate';
 import '../../styles/estate.css';
 const areaMap='peta/peta-kawasan-taman-kopo-indah-v';
 const { waste } = picks;
+const reports = ['Lampu jalan mati','Kerusakan di taman','Sampah belum diangkut'].map(label => ({
+  label,
+  href:'mailto:'+site.email+'?subject='+encodeURIComponent(label+' di Taman Kopo Indah V')+
+    '&body='+encodeURIComponent('Halo tim Taman Kopo Indah,\r\n\r\nSaya ingin melaporkan kondisi berikut.\r\n'+label+
+      '\r\nKlaster dan blok: \r\nPatokan terdekat: \r\nWaktu kejadian: \r\nKeterangan: \r\n\r\nTerima kasih.'),
+}));
 const topics=[
   {title:'Kondisi lingkungan',text:'Ada fasilitas yang perlu diperiksa? Sebutkan nama klaster, blok, patokan terdekat, dan kondisi yang Anda lihat.'},
   {title:'Penggunaan fasilitas',text:'Sampaikan nama fasilitas dan hari kunjungan untuk menanyakan jam buka, ketentuan, atau biaya penggunaan.'},
@@ -98,6 +105,9 @@ const topics=[
     </div>
   </section>
   <PlanViewer />
+  <PageGuide label="Layanan warga" title="Laporkan kondisi" accent="lingkungan."
+    intro="Pilih kendala untuk membuka draf email. Lengkapi lokasi dan waktu kejadian, lalu lampirkan foto jika ada."
+    image="cluster/gardenville/fasilitas/kawasan-taman" alt="Jalan di tepi taman Gardenville" links={reports}/>
 </SiteLayout>
 <style>
   .service,.office { display:grid; grid-template-columns:1fr 1fr; gap:8% }

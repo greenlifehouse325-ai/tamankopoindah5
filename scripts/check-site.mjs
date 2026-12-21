@@ -28,10 +28,13 @@ const files = new Set();
 let links = 0;
 for (const [path, html] of pages) {
   if(path!=='/404.html'){
+    assert.equal((html.match(/<section\b[^>]*id="panduan"/g)??[]).length,1,path+' tanpa panduan penutup');
+    assert(html.indexOf('id="panduan"') < html.indexOf('id="tim"'),path+' urutan panduan salah');
     const footer=html.slice(html.indexOf('<footer class="tki-footer"'));
     assert(footer.includes('id="tim"'),path + ' tanpa kontak langsung');
     for (const {phone} of catalog.site.marketing) assert(footer.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
   }
+  assert(html.includes('class="quick-chat"') && html.includes('https://wa.me/'+catalog.site.marketing[0].phone+'?'),path+' tanpa pintasan WhatsApp');
   const base = new URL(path, 'https://tki.test');
   // Long-lived browser caching is safe only when the URL changes with the file.
   for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png)(?:\?v=[\da-f]+)?/g)) {
@@ -78,9 +81,15 @@ for (const place of catalog.clusters) {
   const url = '/cluster/' + place.slug + '/';
   const detail = pages.get(url);
   assert(page.includes('href="'+url+'"'), 'Tautan klaster hilang '+url);
+  const sold = place.availability === 'Sudah terjual';
+  assert.equal(detail.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1].includes('Sudah terjual'), sold, 'Status klaster salah '+url);
   for (const unit of place.units) {
     assert(page.includes(url+'#tipe-'+unit.slug), 'Tautan unit hilang ' + unit.name);
     assert(detail.includes('id="tipe-'+unit.slug+'"'), 'Bagian tipe hilang '+unit.name);
+    const section = detail.split('id="tipe-'+unit.slug+'"')[1].split('</article>')[0];
+    const unitSold = sold || !!place.soldUnits?.includes(unit.slug);
+    assert.equal(section.includes('Sudah terjual'),unitSold,'Status tipe salah '+unit.name);
+    if(unitSold) assert(!section.includes('https://wa.me/'),'Ajakan membeli tipe terjual '+unit.name);
   }
   for(const file of [place.hero,place.siteplan,...place.gallery,...place.units.flatMap(u=>[u.image,u.floorplan])].filter(Boolean)){
     assert(detail.includes('/images/'+file.replace(/\.\w+$/,'.')), 'Aset klaster hilang '+file);
@@ -89,7 +98,10 @@ for (const place of catalog.clusters) {
 for (const item of catalog.facilities) {
   assert(pages.get('/pengelolaan/').includes('/pengelolaan/'+item.slug+'/'), 'Tautan fasilitas hilang '+item.slug);
 }
-for (const name of ['sommerville','tradepoint','rumah-contoh','gardenville']) {
+for (const id of ['8beakP0fJW8','K50ZyDiiFu4','M3x8fFb-EUg','h1dPFaAEzYg','5fAedBPFfLM','HwRmQ0jpsr0','t_GsEZBDCZE']) {
+  assert([...pages.values()].some(html=>html.includes('youtube.com/watch?v='+id)), 'Video YouTube hilang '+id);
+}
+for (const name of ['sommerville','tradepoint','rumah-contoh','gardenville','gardenville-2024','edelweiss']) {
   const file = '/media/' + name + '.mp4';
   assert(files.has(file) && statSync(join(root,file)).size>1024, 'Video tidak ditemukan ' + file);
 }

@@ -3,6 +3,8 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import BusinessGallery from '../../components/BusinessGallery.astro';
+import PageGuide from '../../components/PageGuide.astro';
+import SoldBadge from '../../components/SoldBadge.astro';
 import FilmFeature from '../../components/FilmFeature.astro';
 import UnitDirectory from '../../components/UnitDirectory.astro';
 import Photo from '../../components/Photo.astro';
@@ -34,7 +36,7 @@ const panels = [
   {locations.map(({place,file,title,text,stats},index) =>
     <section class:list={['location','estate-block',{'estate-dark':index===0}]} id={place.slug} aria-labelledby={place.slug+'-title'}>
       <div class="location-copy" data-scroll-reveal>
-        <span class="estate-meta">0{index+1} &nbsp; / &nbsp; <a href={clusterUrl(place)}>{place.name}</a></span>
+        <span class="estate-meta">0{index+1} &nbsp; / &nbsp; <a href={clusterUrl(place)}>{place.name}</a></span> <SoldBadge place={place}/>
         <h2 id={place.slug+'-title'} class="estate-title">{title}</h2>
         <p class="estate-copy">{text}</p>
         <dl>{stats.map(([value,label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -51,7 +53,7 @@ const panels = [
   <PhotoPanels id="sekitar" title="Di sekitar tempat usaha." intro="Pilih foto untuk melihat akses jalan dan fasilitas di sekitar lokasi." panels={panels} />
   <section class="estate-block comparison" id="denah-ruko" aria-labelledby="comparison-title">
     <div class="estate-head" data-scroll-reveal>
-      <h2 class="estate-title" id="comparison-title">Dua lebar ruko <em>Tradepoint.</em></h2>
+      <h2 class="estate-title" id="comparison-title">Dua lebar ruko <em>Tradepoint.</em> <SoldBadge place={trade}/></h2>
       <p class="estate-copy">Bandingkan ruang di lantai dasar dan letak tangga. Ketuk denah untuk melihat ukurannya.</p>
     </div>
     <div class="drawings">
@@ -76,6 +78,12 @@ const panels = [
     </ol>
   </section>
   <PlanViewer />
+  <PageGuide label="Ruko dan ruang pamer" title="Dari denah" accent="ke serah terima."
+    intro="Lihat proses penyerahan kunci di Tradepoint. Untuk ruang usaha dengan tempat tinggal di lantai atas, cek denah Pinewood S.O.H.O."
+    image={trade.gallery[0]} alt="Deretan ruko Tradepoint" video dark links={[
+      {label:'Serah terima Tradepoint di YouTube',href:'https://www.youtube.com/watch?v=M3x8fFb-EUg'},
+      {label:'Denah Pinewood S.O.H.O',href:clusterUrl(pine,pine.units[0].slug)},
+    ]}/>
 </SiteLayout>
 <style>
   .comparison { background:var(--wash) }

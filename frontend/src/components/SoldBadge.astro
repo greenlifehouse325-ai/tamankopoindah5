@@ -1,0 +1,15 @@
+---
+import { isSold, type Cluster } from '../data/estate';
+interface Props { place: Cluster; unit?: Cluster['units'][number]; overlay?: boolean }
+const { place, unit, overlay } = Astro.props;
+---
+{isSold(place,unit) && <small class:list={['sold-badge',{overlay}]}>Sudah terjual</small>}
+<style>
+  .sold-badge { display:inline-flex; align-items:center; gap:7px; background:#e5ede3; color:#214431;
+    border-radius:50px; padding:6px 11px; font:600 12px/1.25 Manrope,sans-serif; letter-spacing:0;
+    vertical-align:middle; white-space:nowrap; text-transform:none }
+  .sold-badge::before { content:''; width:9px; height:5px; border:solid currentColor; border-width:0 0 1.5px 1.5px; transform:translateY(-1px) rotate(-45deg) }
+  .overlay { position:absolute; top:16px; left:16px; background:#fcfdf9; box-shadow:0 2px 12px #102b1e22 }
+  :global(h1) .sold-badge,:global(h3) .sold-badge { margin-inline-start:8px }
+  @media(max-width:760px) { .sold-badge { font-size:11px; padding:5px 9px } }
+</style>

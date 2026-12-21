@@ -1,11 +1,18 @@
 ---
 import Photo from './Photo.astro';
-import { articles, clusterUrl, whatsapp, articleUrl, dateText, shops as commercial, site } from '../data/estate';
+import { articles, clusterUrl, whatsapp, articleUrl, dateText, shops as commercial, site, isSold } from '../data/estate';
+import SoldBadge from './SoldBadge.astro';
 const news = articles.slice(0,2);
 ---
 <section class="home-info-section" id="commercial" aria-labelledby="commercial-title">
   <div class="home-info-heading"><h2 id="commercial-title" data-scroll-reveal>Ruang untuk usaha.</h2><p data-scroll-reveal>Kenali pilihan ruko dan S.O.H.O di kawasan Taman Kopo Indah.</p></div>
-  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal><a href={clusterUrl(cluster)}><Photo file={cluster.hero} alt={cluster.name}/></a><h3><a href={clusterUrl(cluster)}>{cluster.name}</a></h3><a aria-label={'Tanyakan unit di '+cluster.name} href={whatsapp("saya ingin informasi unit "+cluster.name+".")} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a></article>)}</div>
+  <div class="home-info-grid">{commercial.map(cluster => <article class="home-info-card" data-scroll-reveal>
+    <a class="shop-cover" href={clusterUrl(cluster)}><Photo file={cluster.hero} alt={cluster.name}/><SoldBadge place={cluster} overlay /></a>
+    <h3><a href={clusterUrl(cluster)}>{cluster.name}</a></h3>
+    {isSold(cluster)
+      ? <a href={clusterUrl(cluster)+'#galeri'}>Lihat galeri {cluster.name} <span aria-hidden="true">↗</span></a>
+      : <a aria-label={'Tanyakan unit di '+cluster.name} href={whatsapp("saya ingin informasi unit "+cluster.name+".")} target="_blank" rel="noopener">Tanyakan unit <span aria-hidden="true">↗</span></a>}
+  </article>)}</div>
 </section>
 <section class="home-management home-info-section" id="management" aria-labelledby="management-title">
   <div><span class="home-section-label" data-scroll-reveal><a href="/pengelolaan/#layanan">PENGELOLAAN KAWASAN</a></span><h2 id="management-title" data-scroll-reveal>Ada yang perlu<br/>dibantu?</h2></div>
@@ -19,3 +26,4 @@ const news = articles.slice(0,2);
   <div><span class="home-section-label" data-scroll-reveal>KANTOR PEMASARAN</span><h2 id="contact-title" data-scroll-reveal>Mari lihat<br/>langsung.</h2></div>
   <div data-scroll-reveal><p>{site.address}</p><a class="home-info-link" href="https://wa.me/628112290809" target="_blank" rel="noopener">Hubungi marketing <span aria-hidden="true">↗</span></a><a class="home-contact-email" href={`mailto:${site.email}`}>{site.email}</a><a class="home-contact-map" href={site.maps} target="_blank" rel="noopener">Buka peta ↗</a></div>
 </section>
+<style>.shop-cover { display:block; position:relative }</style>

@@ -2,14 +2,23 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import ContactForm from '../../components/ContactForm';
 import OfficeMap from '../../components/OfficeMap.astro';
+import PageGuide from '../../components/PageGuide.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import catalog from '../../../../shared/catalog.json';
+import { isSold } from '../../data/estate';
 import '../../styles/contact.css';
 import '../../styles/estate.css';
 const { email, instagram, phone, phoneHref, address, hours, maps, marketing } = catalog.site;
 const contact = { email, instagram, phone, phoneHref, address, hours, maps, whatsapp: marketing[0].phone };
-const clusters = catalog.clusters.map(({ slug, name, category }) => ({ slug, name, category }));
+const vcard = [
+  'BEGIN:VCARD','VERSION:3.0','N:Taman Kopo Indah V;;;;','FN:Kantor Pemasaran Taman Kopo Indah V',
+  'ORG:Taman Kopo Indah V','TEL;TYPE=WORK,VOICE:'+phoneHref.replace(/^0/,'+62'),
+  'EMAIL;TYPE=WORK:'+email,'ADR;TYPE=WORK:;;'+address.replaceAll(',', '\\,')+';;;;','END:VCARD','',
+].join('\r\n');
+const clusters = catalog.clusters.map(place => ({
+  slug:place.slug, name:place.name + (isSold(place) ? ' · Sudah terjual' : ''), category:place.category,
+}));
 ---
 <SiteLayout title="Kontak" description="Hubungi Taman Kopo Indah untuk informasi rumah dan jadwal kunjungan.">
   <PageHero {...heroAssets.kontak} title={'Ada yang ingin\nditanyakan?'} description="Hubungi tim kami untuk informasi rumah, ruang usaha, atau kunjungan." action="Tulis pesan" href="#tulis-pesan" />
@@ -36,6 +45,12 @@ const clusters = catalog.clusters.map(({ slug, name, category }) => ({ slug, nam
       </details>
     </div>
   </section>
+  <PageGuide label="Buku alamat" title="Simpan kontak" accent="kantor."
+    intro="Simpan nomor telepon, email, dan alamat kantor pemasaran di ponsel. Jika datang bersama keluarga, bagikan titik temu lewat WhatsApp."
+    image="beranda/galeri-kegiatan/konsultasi-marketing" alt="Pengunjung berbincang dengan tim pemasaran" dark links={[
+      {label:'Simpan kontak kantor',href:'data:text/vcard;charset=utf-8,'+encodeURIComponent(vcard),download:'Taman-Kopo-Indah-V.vcf'},
+      {label:'Bagikan lokasi kantor',href:'https://wa.me/?text='+encodeURIComponent('Kantor pemasaran Taman Kopo Indah V\n'+address+'\n'+maps)},
+    ]}/>
 </SiteLayout>
 <style>
   details { border-top:1px solid var(--rule); padding:0 0 22px }

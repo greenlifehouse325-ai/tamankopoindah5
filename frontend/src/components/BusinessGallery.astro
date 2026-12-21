@@ -1,6 +1,7 @@
 ---
 import Photo from './Photo.astro';
 import GalleryControls from './GalleryControls.astro';
+import SoldBadge from './SoldBadge.astro';
 import { cluster, clusterUrl } from '../data/estate';
 const pine = cluster('pinewood-soho'), trade = cluster('tradepoint');
 const slides = [
@@ -19,7 +20,7 @@ const slides = [
     <div class="canvas" aria-live="polite" aria-atomic="true">
       {slides.map((slide,i) => <div class="scene" hidden={i>0} aria-hidden={i>0}>
         <div class="photo"><Photo file={slide.file} alt={slide.alt} sizes="92vw" /></div>
-        <div class="caption"><span class="estate-meta">{slide.type}</span><h3><a href={clusterUrl(slide.place)}>{slide.place.name}</a></h3></div>
+        <div class="caption"><span class="estate-meta">{slide.type}</span><h3><a href={clusterUrl(slide.place)}>{slide.place.name}</a> <SoldBadge place={slide.place}/></h3></div>
       </div>)}
     </div>
     <GalleryControls count={slides.length}/>

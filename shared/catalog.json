@@ -131,6 +131,10 @@
       "source": "https://tamankopoindah.co.id/cluster/gardenville/",
       "label": "Hunian",
       "availability": "Konsultasikan ketersediaan",
+      "soldUnits": [
+        "peony-a",
+        "peony-b"
+      ],
       "video": "HwRmQ0jpsr0"
     },
     {
@@ -356,7 +360,7 @@
       ],
       "source": "https://tamankopoindah.co.id/cluster/tradepoint/",
       "label": "Komersial",
-      "availability": "Konsultasikan ketersediaan",
+      "availability": "Sudah terjual",
       "video": null
     },
     {
@@ -392,7 +396,7 @@
       ],
       "source": "https://tamankopoindah.co.id/cluster/pinewood-redwood-2/",
       "label": "Hunian",
-      "availability": "Konsultasikan ketersediaan",
+      "availability": "Sudah terjual",
       "video": null
     },
     {
@@ -428,7 +432,7 @@
       ],
       "source": "https://tamankopoindah.co.id/cluster/sommerville-2/",
       "label": "Hunian",
-      "availability": "Konsultasikan ketersediaan",
+      "availability": "Sudah terjual",
       "video": null
     },
     {
@@ -478,7 +482,7 @@
       ],
       "source": "https://tamankopoindah.co.id/cluster/springville-2/",
       "label": "Hunian",
-      "availability": "Konsultasikan ketersediaan",
+      "availability": "Sudah terjual",
       "video": null
     }
   ],

@@ -4,7 +4,7 @@ const outdoor = ['Area olahraga','Taman bermain','Fasilitas umum'];
 
 export const overview: Record<string,Overview> = {
   gardenville: {
-    intro:'Aster punya dua kamar di satu lantai. Untuk keluarga yang butuh tiga atau empat kamar, ada tiga pilihan Peony.',
+    intro:'Aster punya dua kamar di satu lantai. Kalau perlu tiga kamar dan tempat parkir untuk dua mobil, lihat denah Peony C.',
     facilities:['Taman bermain','Ruang terbuka hijau','Area olahraga','Keamanan dan CCTV 24 jam','Taman'],
     captions:['Deretan rumah','Ruang makan dan tangga','Ruang tamu','Ruang keluarga','Kamar tidur','Meja kerja','Taman bermain','Gazebo','Gerbang klaster'],
   },
@@ -29,7 +29,7 @@ export const overview: Record<string,Overview> = {
     captions:['Ruang usaha','Tampak sudut','Deretan unit'],
   },
   tradepoint: {
-    intro:'Unit selebar 6 atau 8 meter di lahan sepanjang 25 meter. Pilih ruang terbuka di lantai dasar atau tambahkan kantor di lantai atas.',
+    intro:'Ruko selebar 6 atau 8 meter di lahan sepanjang 25 meter. Lihat denah lantai dasar dan letak kantor di lantai atas.',
     facilities:shared,
     captions:['Foto deretan unit','Bagian depan unit','Rancangan fasad','Akses dari jalan'],
   },

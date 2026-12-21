@@ -1,0 +1,35 @@
+---
+import { isSold, site, whatsapp, type Cluster } from '../data/estate';
+interface Props { place?:Cluster }
+const { place } = Astro.props;
+const topics:Record<string,string> = {
+  hunian:'pilihan rumah', komersial:'ruang usaha', pengelolaan:'fasilitas kawasan', kontak:'jadwal kunjungan',
+};
+const subject = place?.name ?? topics[Astro.url.pathname.split('/')[1]] ?? site.name;
+const message = place && isSold(place)
+  ? 'saya melihat '+subject+' sudah terjual. Boleh minta informasi pilihan serupa?'
+  : 'saya ingin bertanya tentang '+subject+'.';
+---
+<a class="quick-chat" href={whatsapp(message)} target="_blank" rel="noopener" aria-label={'WhatsApp '+site.marketing[0].name+' dari tim pemasaran'}>
+  <span>WhatsApp {site.marketing[0].name}</span>
+  <svg viewBox="0 0 24 24" width="29" height="29" fill="currentColor" aria-hidden="true">
+    <path fill-rule="evenodd" d="M12 1a11 11 0 0 0-9.52 16.5L1 23l5.64-1.47A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.7 16.67l-.36-.22-3.1.81.82-3.01-.24-.38A9 9 0 0 1 12 3Z"/>
+    <path d="M8.45 6.95c-.28 0-.59.08-.86.37-.32.34-1.15 1.13-1.15 2.66 0 1.54 1.17 3.02 1.33 3.23.16.22 2.2 3.4 5.48 4.58 2.71.98 3.44.38 4.05-.02.55-.37 1.03-1.35 1.03-2.04 0-.26-.06-.4-.3-.51l-2.46-1.17c-.31-.14-.55-.19-.78.13l-1.09 1.34c-.19.23-.39.25-.7.1a8.4 8.4 0 0 1-3.91-3.44c-.17-.29-.09-.47.12-.69.22-.25.53-.6.73-.92.15-.24.16-.47.06-.7L9.03 7.3c-.1-.25-.27-.35-.58-.35Z"/>
+  </svg>
+</a>
+<style>
+  .quick-chat { position:fixed; z-index:45; right:max(16px,1.8vw,env(safe-area-inset-right)); bottom:calc(clamp(16px,2vw,32px) + env(safe-area-inset-bottom));
+    display:grid; place-items:center; width:54px; height:54px; color:white; background:#087948;
+    border:1px solid #ffffffa6; border-radius:50%; box-shadow:0 4px 20px #0e362730; transition:transform .35s var(--ease),background .25s }
+  .quick-chat span { position:absolute; right:calc(100% + 10px); font-size:13px; font-weight:550; white-space:nowrap; background:#173c2d;
+    border-radius:8px; padding:10px 14px; pointer-events:none; opacity:0; transform:translateX(6px); transition:opacity .2s,transform .35s var(--ease) }
+  .quick-chat:focus-visible { outline:3px solid #173c2d; outline-offset:3px }
+  .quick-chat:focus-visible span { opacity:1; transform:none }
+  @media(hover:hover) {
+    .quick-chat:hover { background:#06623a; transform:translateY(-3px) }
+    .quick-chat:hover span { opacity:1; transform:none }
+  }
+  :global(.home-drawer[open]) ~ .quick-chat, :global(main:has(input:focus,textarea:focus)) ~ .quick-chat { visibility:hidden }
+  @media(max-width:760px) { .quick-chat { width:48px; height:48px } .quick-chat svg { width:26px } }
+  :global(.tki-footer-bottom) { padding-right:68px }
+</style>

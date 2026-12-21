@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
+import PageGuide from '../../components/PageGuide.astro';
+import { articleGuide } from '../../data/guides';
 import ReadingList from '../../components/ReadingList.astro';
 import { articles, dateText, type Article } from '../../data/estate';
 import '../../styles/estate.css';
@@ -37,7 +39,15 @@ const waste = article.slug==='sampurasun-wargi-margaasih';
     </div>
   </article>
   <ReadingList title="Baca juga." items={related}/>
+  <PageGuide {...articleGuide(article,new URL(Astro.url.pathname,Astro.site).href)} dark />
 </SiteLayout>
+<script>
+  const share = document.querySelector<HTMLAnchorElement>('#panduan a[href^="https://wa.me/"]');
+  if (share) {
+    const title = document.querySelector('h1')!.textContent;
+    share.href = 'https://wa.me/?text='+encodeURIComponent(title+'\n'+location.origin+location.pathname);
+  }
+</script>
 <style>
   .reading { padding:calc(var(--nav-height) + 30px) var(--side) var(--space); background:#fafbf8 }
   header { text-align:center; max-width:1120px; margin:0 auto 44px }

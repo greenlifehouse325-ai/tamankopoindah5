@@ -1,0 +1,80 @@
+---
+import Photo from './Photo.astro';
+import '../styles/estate.css';
+
+interface Props {
+  label: string;
+  title: string;
+  accent: string;
+  intro: string;
+  image: string;
+  alt: string;
+  links: { label:string; href:string; download?:string }[];
+  dark?: boolean;
+  video?: boolean;
+  portrait?: boolean;
+}
+const { label, title, accent, intro, image, alt, links, dark, video, portrait } = Astro.props;
+const external = (url:string) => url.startsWith('https://') || url.endsWith('.mp4');
+---
+<section id="panduan" aria-labelledby="guide-title" class:list={['guide','estate-block',{'estate-dark':dark,portrait}]}>
+  <div class="copy" data-scroll-reveal>
+    <span class="estate-meta">{label}</span>
+    <h2 id="guide-title" class="estate-title">{title} <em>{accent}</em></h2>
+    <p class="estate-copy">{intro}</p>
+    <div class="links">
+      {links.map(({href,label,download},i)=>
+        <a href={href} download={download} target={external(href)?'_blank':undefined} rel={external(href)?'noopener':undefined}
+          data-astro-prefetch="false">
+          <small aria-hidden="true">0{i+1}</small>{label}
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <path d={download ? 'M12 3v13m-6-6 6 6 6-6M4 20h16' : 'M5 19 19 5M5 5h14v14'} />
+          </svg>
+        </a>
+      )}
+    </div>
+  </div>
+  {video ? <a class="visual" href={links[0].href} target="_blank" rel="noopener" aria-label={links[0].label}
+    data-astro-prefetch="false" data-scroll-reveal="gallery">
+    {image.startsWith('/media/') ? <img src={image} alt={alt} width="960" height="540" loading="lazy" decoding="async"/> : <Photo file={image} alt={alt}/>}
+    <span><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6 3 21 12 6 21Z"/></svg></span>
+  </a> : <div class="visual" data-scroll-reveal="gallery"><Photo file={image} alt={alt}/></div>}
+</section>
+<style>
+  .guide { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center; gap:8vw; color:var(--forest); background:#f9f9f5 }
+  /* The end of the page can wait, including the italic font on Beranda. */
+  .guide { content-visibility:auto; contain-intrinsic-block-size:auto clamp(460px,36vw,850px) }
+  .guide.estate-dark { background:var(--forest); color:#fcfbf5; --rule:#ffffff42 }
+  .copy { grid-column:2; max-width:610px }
+  h2 { margin:20px 0 18px }
+  em,.estate-meta { color:var(--fern) }
+  .estate-dark :is(em,.estate-meta) { color:#d6e6bc }
+  .visual { display:grid; position:relative; place-items:center; grid-area:1/1; aspect-ratio:1.28; overflow:clip; background:#dfe6dc }
+  .visual :global(img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease) }
+  .portrait .visual { width:min(100%,355px); justify-self:center; aspect-ratio:357/581 }
+  .visual span { display:grid; place-items:center; width:70px; height:70px; border-radius:50%; background:#fff; color:var(--forest);
+    position:relative; box-shadow:0 3px 30px #14241b25; transition:transform .45s var(--ease),background .25s }
+  .portrait .visual span { align-self:end; margin-bottom:6% }
+  .visual:is(:hover,:focus-visible) :global(img) { transform:scale(1.04) }
+  .visual:is(:hover,:focus-visible) span { transform:scale(1.08); background:#e4efcc }
+  .links { margin-top:clamp(24px,2.55vw,48px); border-bottom:1px solid var(--rule) }
+  .links a { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:clamp(12px,1.7vw,32px); padding:17px 2px;
+    min-height:52px; font-size:clamp(15px,1.27vw,22px); font-weight:530; letter-spacing:-.025em; border-top:1px solid var(--rule) }
+  small { font-size:12px; font-variant-numeric:tabular-nums }
+  .links svg { transition:transform .4s var(--ease) }
+  .links a:is(:hover,:focus-visible) svg { transform:translate(2px,-3px) }
+  @media(max-width:980px) {
+    .guide { gap:5vw; grid-template-columns:1fr 1fr }
+    .visual { aspect-ratio: .88 }
+  }
+  @media(max-width:760px) {
+    .guide { grid-template-columns:minmax(0,1fr); gap:28px; contain-intrinsic-block-size:auto calc(370px + 55vw) }
+    .portrait { contain-intrinsic-block-size:auto 750px }
+    .copy { grid-column:auto; max-width:none }
+    .visual { aspect-ratio:1.65 }
+    .visual span { width:54px; height:54px }
+    .portrait .visual { width:min(69%,240px) }
+    h2 { margin:13px 0 14px }
+    .links a { padding:14px 0 }
+  }
+</style>

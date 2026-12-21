@@ -32,7 +32,9 @@ source_slugs={'sherwood':'sherwood-2','pinewood-soho':'pinewood-s-o-h-o','pinewo
 for c in clusters:
  c['source']='https://tamankopoindah.co.id/cluster/'+source_slugs.get(c['slug'],c['slug'])+'/'
  c['label']='Hunian' if c['category']=='residential' else 'Komersial'
- c['availability']='Konsultasikan ketersediaan'
+ # Penanda soldout.png di beranda dan pada masing-masing tipe Gardenville, 21 Des 2026.
+ c['availability']='Sudah terjual' if c['slug'] in {'tradepoint','pinewood-redwood','sommerville','springville'} else 'Konsultasikan ketersediaan'
+ if c['slug']=='gardenville': c['soldUnits']=['peony-a','peony-b']
  c['video']={'gardenville':'HwRmQ0jpsr0','blossomville-townhouse':'t_GsEZBDCZE'}.get(c['slug'])
 
 article_pages=[p for p in manifest['pages'] if re.search(r'/\d{4}/\d{2}/\d{2}/[^/]+/$',p['url'])]

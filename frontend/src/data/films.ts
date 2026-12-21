@@ -1,4 +1,10 @@
 export const films = {
+  edelweiss: {
+    title:'Tur rumah', accent:'Edelweiss.', duration:'02:15',
+    intro:'Lihat ruang makan, dapur, dan kamar tidur dalam tur rumah dua lantai di Gardenville.',
+    poster:'/media/edelweiss.webp', backdrop:'',
+    link:'Lihat denah Edelweiss', href:'/cluster/gardenville/#tipe-edelweiss',
+  },
   gardenville: {
     title:'Di dalam', accent:'Gardenville.', duration:'00:10',
     intro:'Dari meja makan ke kamar tidur, lihat bagaimana sudut belajar ditempatkan di antara rak buku.',
@@ -16,7 +22,7 @@ export const films = {
     title:'Serah terima', accent:'Tradepoint.', duration:'00:17',
     intro:'Ikuti pemilik saat memeriksa unit bersama tim TKI, menandatangani dokumen, dan menerima kunci.',
     poster:'/media/tradepoint.webp', backdrop:'cluster/tradepoint/eksterior/unit-tradepoint-foto-depan',
-    link:'Lihat pilihan unit', href:'/cluster/tradepoint/#tipe',
+    link:'Lihat denah ruko', href:'/cluster/tradepoint/#tipe',
   },
   'rumah-contoh': {
     title:'Sehari di', accent:'rumah contoh.', duration:'00:26',

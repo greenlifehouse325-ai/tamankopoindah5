@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
+import PageGuide from '../../components/PageGuide.astro';
+import { facilityGuide } from '../../data/guides';
 import PlanViewer from '../../components/PlanViewer.astro';
 import { facilities, facilityUrl, mapsSearch, photo } from '../../data/estate';
 import { landmarks } from '../../data/places';
@@ -45,6 +47,7 @@ const detail=landmarks[item.slug];
     <a class="estate-link" href={facilityUrl(next)}>{next.label}</a>
   </nav>
   <PlanViewer/>
+  <PageGuide {...facilityGuide(item.slug)} dark/>
 </SiteLayout>
 <style>
   .parks { display:grid; grid-template-columns:1fr 1fr; gap:2vw; padding:0 var(--side) var(--space) }

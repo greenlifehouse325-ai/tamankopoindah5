@@ -4,6 +4,7 @@ import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import { picks, dateText, articleUrl } from '../../data/estate';
 import NewsArchive from '../../components/NewsArchive.astro';
+import PageGuide from '../../components/PageGuide.astro';
 import CommunityPhotos from '../../components/CommunityPhotos.astro';
 import FilmFeature from '../../components/FilmFeature.astro';
 import Photo from '../../components/Photo.astro';
@@ -71,6 +72,12 @@ const guides = [
   <FilmFeature film="rumah-contoh" />
   <ReadingList id="kawasan" title="Mengenal lingkungan rumah." items={[picks.cables,picks.choices,picks.neighborhood]} link={false} />
   <NewsArchive />
+  <PageGuide label="Arsip wawancara" title="Bincang KPR" accent="bersama BCA."
+    intro="Simak wawancara tim Taman Kopo Indah dengan BCA. Untuk bunga dan ketentuan KPR terbaru, cek langsung ke pihak bank."
+    image="berita/kerjasama-bank/wawancara-bca" alt="Cuplikan wawancara dengan BCA" video portrait dark links={[
+      {label:'Tonton di Instagram',href:'https://www.instagram.com/reel/DJS4ELLs8cx/'},
+      {label:'Baca tentang sertifikat hak milik',href:articleUrl(picks.ownership)},
+    ]}/>
 </SiteLayout>
 <style>
   .lead h2 em { color:var(--fern) }
