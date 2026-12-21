@@ -1,4 +1,5 @@
 ---
+import ChoicePicker from './ChoicePicker.astro';
 import { area, clusterUrl, homes, isSold, photo } from '../data/estate';
 const choices = homes.flatMap(place => place.units.map(unit => ({
   name:unit.name, cluster:place.name, sold:isSold(place,unit), url:clusterUrl(place,unit.slug),
@@ -8,22 +9,22 @@ const choices = homes.flatMap(place => place.units.map(unit => ({
 const labels = ['Bangunan','Tanah','Kamar tidur','Kamar mandi','Lantai','Mobil'];
 const initial = ['Aster','Edelweiss'].map(name=>choices.find(item=>item.name===name)!);
 ---
-<section class="estate-block compare" id="panduan" aria-labelledby="guide-title" data-choices={JSON.stringify(choices)}>
+<section class="estate-block compare" id="bandingkan" aria-labelledby="compare-title" data-choices={JSON.stringify(choices)}>
   <div data-scroll-reveal>
-    <span class="estate-meta">Perbandingan tipe</span>
-    <h2 class="estate-title" id="guide-title">Bandingkan <em>dua rumah.</em></h2>
-    <p class="estate-copy">Pilih dua tipe untuk melihat selisih luas, jumlah kamar, dan kapasitas parkir.</p>
+    <h2 class="estate-title" id="compare-title">Bandingkan tipe rumah.</h2>
+    <p class="estate-copy">Pilih dua tipe untuk membandingkan ukuran dan jumlah kamar.</p>
     <a class="estate-link" href="#daftar-unit">Kembali ke semua tipe</a>
   </div>
   <div class="pair" data-scroll-reveal>
     {initial.map((item,i)=><div class="option">
-      <select class="estate-select" aria-label={'Rumah '+(i?'kedua':'pertama')} hidden>
-        {homes.map(place=><optgroup label={place.name}>
-          {choices.map((option,index)=>option.cluster===place.name &&
-            <option value={index} selected={item===option}>{option.name}{option.sold && ' · Sudah terjual'}</option>)}
-        </optgroup>)}
-      </select>
-      <noscript>{item.name}</noscript>
+      <ChoicePicker id={'tipe-pilihan-'+i} label={i?'Pilih rumah kedua':'Pilih rumah pertama'} searchable>
+        <select class="estate-select" aria-label={i?'Rumah kedua':'Rumah pertama'}>
+          {homes.map(place=><optgroup label={place.name}>
+            {choices.map((option,index)=>option.cluster===place.name &&
+              <option value={index} selected={item===option}>{option.name}{option.sold && ' · Sudah terjual'}</option>)}
+          </optgroup>)}
+        </select>
+      </ChoicePicker>
       <div aria-live="polite" aria-atomic="true">
         <a href={item.url}>
           <img src={item.image} width="480" height="320" alt={item.name} loading="lazy" decoding="async"/>
@@ -42,7 +43,7 @@ const initial = ['Aster','Edelweiss'].map(name=>choices.find(item=>item.name===n
   const selects = Array.from(compare.querySelectorAll('select'));
   const update = () => {
     for(const [i,select] of selects.entries()) {
-      const group = select.parentElement!;
+      const group = select.closest<HTMLElement>('.option')!;
       const item = items[Number(select.value)];
       for(const option of select.options) option.disabled = option.value===selects[1-i].value;
       const img=group.querySelector('img')!;
@@ -52,7 +53,7 @@ const initial = ['Aster','Edelweiss'].map(name=>choices.find(item=>item.name===n
       if(first && img.alt===item.name) continue;
       img.src=item.image;
       img.alt=item.name;
-      group.querySelector('span')!.textContent=item.cluster;
+      group.querySelector('a span')!.textContent=item.cluster;
       group.querySelector('strong')!.hidden=!item.sold;
       group.querySelectorAll('dd').forEach((value,j)=>value.textContent=String(item.specs[j]));
       for(const link of group.querySelectorAll('a')) {
@@ -63,32 +64,31 @@ const initial = ['Aster','Edelweiss'].map(name=>choices.find(item=>item.name===n
     }
   };
   for(const select of selects) {
-    select.hidden=false;
     select.addEventListener('change',update);
   }
   update();
 </script>
 <style>
-  .compare { display:grid; grid-template-columns:1fr 1.6fr; gap:7vw; background:var(--wash); color:var(--forest) }
+  .compare { display:grid; grid-template-columns:1fr 1.6fr; gap:7vw; background:#fff; color:var(--ink) }
   .compare { content-visibility:auto; contain-intrinsic-block-size:auto calc(445px + 15vw) }
-  h2 { margin:22px 0; max-width:12ch }
-  em,.estate-meta { color:var(--fern) }
+  h2 { margin:0 0 20px; max-width:13ch }
   .estate-link { margin-top:24px }
   .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2vw }
+  .option { font-size:clamp(16px,1.5vw,26px) }
   select { width:100%; padding:10px 0; font-size:clamp(16px,1.5vw,26px); font-weight:550; letter-spacing:-.035em; text-overflow:ellipsis; min-height:48px }
   optgroup,option { font-size:16px }
   .option a:first-child { display:block; margin:18px 0 0; position:relative }
   img { width:100%; height:auto; aspect-ratio:1.65; object-fit:cover }
   a span { display:block; margin-top:12px; font-size:14px; line-height:1.4; min-height:2.8em }
   strong { position:absolute; left:6px; top:6px; padding:5px 9px; border-radius:25px; background:white; color:var(--forest); font-size:11px; font-weight:600 }
-  dl,dd { margin:0 }
+  dl,dd { margin:0; font-size:16px }
   dl>div { display:flex; align-items:center; justify-content:space-between; gap:5px; border-bottom:1px solid var(--rule); padding:11px 0 }
   dt { color:var(--quiet); font-size:14px }
   dd { font-weight:550; font-variant-numeric:tabular-nums }
   @media(max-width:950px) {
     .compare { grid-template-columns:minmax(0,1fr); gap:30px; contain-intrinsic-block-size:auto 885px }
     .pair { gap:4vw }
-    h2 { max-width:none; margin:15px 0 }
+    h2 { max-width:none; margin-bottom:15px }
   }
   @media(max-width:600px) {
     dl>div { align-items:start; flex-direction:column }

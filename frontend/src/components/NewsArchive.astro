@@ -1,38 +1,42 @@
 ---
 import Photo from './Photo.astro';
 import { articles, articleUrl, dateText } from '../data/estate';
-const groups = ['Semua', ...new Set(articles.map(a=>a.category))];
+const entries = [
+  ...articles.map(item=>({...item,href:articleUrl(item)})),
+  {title:'Wawancara KPR dengan BCA',category:'Video',date:'',image:'berita/kerjasama-bank/wawancara-bca',href:'https://www.instagram.com/reel/DJS4ELLs8cx/'},
+];
+const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
 ---
 <section class="estate-block archive" id="arsip" aria-labelledby="archive-title">
   <div class="estate-head" data-scroll-reveal>
     <h2 class="estate-title" id="archive-title">Arsip berita.</h2>
     <label hidden>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-      <input type="search" placeholder="Cari artikel" aria-label="Cari artikel berdasarkan judul" />
+      <input type="search" placeholder="Cari judul" aria-label="Cari judul artikel atau video" />
     </label>
   </div>
   <div class="tools" hidden>
     <div class="estate-chips" role="group" aria-label="Kategori berita">
       {groups.map((group,i)=><button type="button" data-group={group} aria-pressed={i===0}>{group}</button>)}
     </div>
-    <span role="status" aria-live="polite">{articles.length} artikel</span>
+    <span role="status" aria-live="polite">{entries.length} hasil</span>
   </div>
   <div class="archive-grid">
-    {articles.map(item =>
+    {entries.map(item =>
       <article data-kind={item.category} data-scroll-reveal>
-        <a href={articleUrl(item)}>
+        <a href={item.href} target={item.href.startsWith("https:")?"_blank":undefined} rel="noopener">
           <div class="estate-frame">
             <Photo file={item.image} alt="" sizes="(max-width:600px) 28vw, (max-width:930px) 45vw, 30vw"/>
             <span aria-hidden="true">↗</span>
           </div>
-          <div class="byline"><span>{item.category}</span><time datetime={item.date}>{dateText(item.date)}</time></div>
+          <div class="byline"><span>{item.category}</span>{item.date ? <time datetime={item.date}>{dateText(item.date)}</time> : 'Instagram ↗'}</div>
           <h3>{item.title}</h3>
         </a>
       </article>)}
   </div>
   <div class="empty" hidden>
-    <p>Artikel belum ditemukan. Coba kata lain atau ubah kategori.</p>
-    <button class="estate-link" type="button">Tampilkan semua artikel</button>
+    <p>Judul belum ditemukan. Coba kata lain atau ubah kategori.</p>
+    <button class="estate-link" type="button">Tampilkan semua</button>
   </div>
 </section>
 <script>
@@ -61,7 +65,7 @@ const groups = ['Semua', ...new Set(articles.map(a=>a.category))];
       if (!reduced.matches) card.animate([{opacity:.35,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:350,delay:Math.min(5,count)*35,easing:'ease-out',fill:'backwards'});
       count++;
     }
-    controls.querySelector('[role=status]')!.textContent=count+' artikel';
+    controls.querySelector('[role=status]')!.textContent=count+' hasil';
     empty.hidden=count!==0;
   }
   filters.forEach(button=>button.onclick=()=>filter(button));

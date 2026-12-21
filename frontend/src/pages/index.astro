@@ -1,6 +1,4 @@
 ---
-import PageGuide from '../components/PageGuide.astro';
-import { films } from '../data/films';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { heroAssets } from '../data/heroes';
@@ -47,11 +45,4 @@ const images=[
   <TidewellSection />
   <ClusterRail home />
   <HomeInformation />
-  <PageGuide label="Video kawasan" title={films.edelweiss.title} accent={films.edelweiss.accent}
-    intro={films.edelweiss.intro} image={films.edelweiss.poster} alt="Ruang duduk dan dapur Edelweiss" video dark
-    links={[
-      {label:'Putar tur Edelweiss · 02:15',href:'/media/edelweiss.mp4'},
-      {label:'Cerita penghuni di YouTube',href:'https://www.youtube.com/watch?v=8beakP0fJW8'},
-      {label:'Kawasan dari udara di YouTube',href:'https://www.youtube.com/watch?v=h1dPFaAEzYg'},
-    ]}/>
 </SiteLayout>

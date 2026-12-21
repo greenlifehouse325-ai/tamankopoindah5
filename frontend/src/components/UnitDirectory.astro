@@ -1,4 +1,5 @@
 ---
+import ChoicePicker from './ChoicePicker.astro';
 import { homes, shops, clusterUrl, area, photo, isSold } from '../data/estate';
 import SoldBadge from './SoldBadge.astro';
 import Photo from './Photo.astro';
@@ -11,23 +12,25 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
     <h2 id="unit-title" class="estate-title">{commercial ? 'Bandingkan ukuran unit.' : 'Cari rumah per klaster.'}</h2>
     <div>
       <p class="estate-copy">{commercial ? 'Pilih unit untuk melihat denah standar dan pilihan lantai tambahan di Tradepoint.' : 'Buka tiap tipe untuk melihat ukuran, denah, dan posisi klaster.'}</p>
-      {!commercial && <a class="estate-link" href="#panduan">Bandingkan dua rumah</a>}
+      {!commercial && <a class="estate-link" href="#bandingkan">Bandingkan dua rumah</a>}
     </div>
   </div>
   {!commercial && <div class="filters" hidden>
     <div class="estate-chips" role="group" aria-label="Jumlah lantai">
       {['Semua','1 lantai','2 lantai'].map((label,i) => <button type="button" aria-pressed={i===0}>{label}</button>)}
     </div>
-    <select class="estate-select" aria-label="Pilih klaster">
-      <option value="">Semua klaster</option>
-      {places.map(place => <option value={place.slug}>{place.name}{isSold(place) && ' · Sudah terjual'}</option>)}
-    </select>
+    <ChoicePicker id="pilih-klaster" label="Pilih klaster">
+      <select class="estate-select" aria-label="Pilih klaster">
+        <option value="">Semua klaster</option>
+        {places.map(place => <option value={place.slug}>{place.name}{isSold(place) && ' · Sudah terjual'}</option>)}
+      </select>
+    </ChoicePicker>
     <span role="status">{units.length} tipe</span>
   </div>}
   <div class="list">
     {units.map(({unit,place}) => <details data-slug={place.slug} data-floors={unit.floors} data-scroll-reveal>
       <summary>
-        <div class="thumb"><Photo file={unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
+        <div class="thumb"><Photo file={place.slug==='sherwood'?'cluster/sherwood/eksterior/rosemary-render-view-01-versi-background':unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
         <div class="name"><h3>{unit.name}</h3><div>{place.name}<SoldBadge place={place} unit={unit}/></div></div>
         <div class="size"><span>Bangunan</span>{area(unit.building)}</div>
         <div class="size"><span>Tanah</span>{unit.land ? area(unit.land) : '—'}</div>
@@ -63,7 +66,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
     filters.hidden=false;
     const rows = [...document.querySelectorAll<HTMLDetailsElement>('.directory details')];
     const select = filters.querySelector('select')!;
-    const buttons = filters.querySelectorAll('button');
+    const buttons = filters.querySelectorAll<HTMLButtonElement>('.estate-chips button');
     const empty = document.querySelector<HTMLElement>('.directory .empty')!;
     let floor = 0;
     const update = () => {
@@ -79,14 +82,15 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
     };
     buttons.forEach((button,i) => button.onclick = () => {floor=i;update();});
     select.onchange = update;
-    empty.querySelector('button')!.onclick = () => { select.value=''; floor=0; update(); buttons[0].focus(); };
+    empty.querySelector('button')!.onclick = () => { select.value=''; floor=0; select.dispatchEvent(new Event('change')); buttons[0].focus(); };
     update();
   }
 </script>
 <style>
   .directory { background:var(--wash) }
   .filters:not([hidden]) { display:flex; align-items:center; gap:16px 28px; flex-wrap:wrap; margin-bottom:24px }
-  .filters span { margin-left:auto; font-size:14px; color:var(--quiet) }
+  .filters :global(.picker) { width:min(235px,72%); font-size:15px }
+  .filters>span { margin-left:auto; font-size:14px; color:var(--quiet) }
   details { border-top:1px solid var(--rule) }
   .list { border-bottom:1px solid var(--rule) }
   summary { display:grid; grid-template-columns:min(9vw,150px) 1fr 19% 16% 35px; align-items:center; gap:2.8%; padding:18px 0; list-style:none; cursor:pointer; font-size:clamp(15px,1.25vw,21px) }
@@ -113,7 +117,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
   @media(max-width:760px) {
     .filters:not([hidden]) { gap:10px; margin-bottom:16px }
     .estate-chips { width:100% }
-    .estate-select { max-width:75%; padding-left:0 }
+    .estate-select { width:100%; padding-left:0 }
     summary { grid-template-columns:65px minmax(0,1fr) minmax(0,.75fr) 18px; gap:12px; padding:18px 0; font-size:13px }
     .thumb { grid-row:1/3; height:78px; width:100%; aspect-ratio:auto }
     .name { grid-column:2/4 }

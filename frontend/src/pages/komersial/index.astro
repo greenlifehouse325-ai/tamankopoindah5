@@ -3,7 +3,6 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import BusinessGallery from '../../components/BusinessGallery.astro';
-import PageGuide from '../../components/PageGuide.astro';
 import SoldBadge from '../../components/SoldBadge.astro';
 import FilmFeature from '../../components/FilmFeature.astro';
 import UnitDirectory from '../../components/UnitDirectory.astro';
@@ -78,12 +77,6 @@ const panels = [
     </ol>
   </section>
   <PlanViewer />
-  <PageGuide label="Ruko dan ruang pamer" title="Dari denah" accent="ke serah terima."
-    intro="Lihat proses penyerahan kunci di Tradepoint. Untuk ruang usaha dengan tempat tinggal di lantai atas, cek denah Pinewood S.O.H.O."
-    image={trade.gallery[0]} alt="Deretan ruko Tradepoint" video dark links={[
-      {label:'Serah terima Tradepoint di YouTube',href:'https://www.youtube.com/watch?v=M3x8fFb-EUg'},
-      {label:'Denah Pinewood S.O.H.O',href:clusterUrl(pine,pine.units[0].slug)},
-    ]}/>
 </SiteLayout>
 <style>
   .comparison { background:var(--wash) }

@@ -5,8 +5,6 @@ import PlanViewer from '../../components/PlanViewer.astro';
 import FilmFeature from '../../components/FilmFeature.astro';
 import RailControls from '../../components/RailControls.astro';
 import SoldBadge from '../../components/SoldBadge.astro';
-import PageGuide from '../../components/PageGuide.astro';
-import { clusterGuides } from '../../data/guides';
 import { overview, featureIcon, specIcons, gardenAlbum } from '../../data/places';
 import { homes,shops,type Cluster,area,clusterUrl,photo,whatsapp,isSold } from '../../data/estate';
 import '../../styles/estate.css';
@@ -67,7 +65,7 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
           <div class="estate-line">
             {plan && <a class="estate-link" aria-label={'Perbesar denah '+unit.name} data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
             {isSold(place,unit)
-              ? <a class="estate-link" href="#panduan">Lihat pilihan lain</a>
+              ? <a class="estate-link" href={residential ? '/hunian/#bandingkan' : '/cluster/pinewood-soho/'}>Lihat pilihan lain</a>
               : <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>}
           </div>
         </div>
@@ -91,7 +89,11 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
       <h2 class="estate-title" id="photos-title">Galeri <em>{name}.</em></h2>
       <div class="estate-line">
         <RailControls target="foto-klaster" label="Foto"/>
-        {video && <a href={'https://www.youtube.com/watch?v='+video} class="estate-link" target="_blank" rel="noopener">Video klaster</a>}
+        {video && <a href={'https://www.youtube.com/watch?v='+video} class="estate-link" target="_blank" rel="noopener">{slug==='gardenville'?'Tur Edelweiss':'Video klaster'}</a>}
+        {slug==='gardenville' && <>
+          <a href="https://www.youtube.com/watch?v=5fAedBPFfLM" class="estate-link" target="_blank" rel="noopener">Tur Peony</a>
+          <a href="https://www.youtube.com/watch?v=K50ZyDiiFu4" class="estate-link" target="_blank" rel="noopener">Open house Peony</a>
+        </>}
       </div>
     </div>
     <div class="photos" data-lenis-prevent-horizontal id="foto-klaster">
@@ -144,7 +146,6 @@ const tour=slug==='tradepoint'||slug==='sommerville'||slug==='gardenville' ? slu
     <span class="estate-meta">Lihat juga</span><span>{next.name} <SoldBadge place={next}/> ↗</span>
   </a>
   <PlanViewer />
-  <PageGuide {...clusterGuides[slug]} dark />
 </SiteLayout>
 <style>
   .archive-note { margin-top:26px; display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; font-size:14px; line-height:1.6; color:#dde4dc }

@@ -4,6 +4,12 @@ import Photo from './Photo.astro';
 import SoldBadge from './SoldBadge.astro';
 import RailControls from './RailControls.astro';
 import '../styles/estate.css';
+const covers:Record<string,string> = {
+  gardenville:'cluster/gardenville/eksterior/camellia-render-view-01-versi-02',
+  'grand-sommerville':'cluster/grand-sommerville/eksterior/alpine-render-versi-01',
+  sherwood:'cluster/sherwood/eksterior/rosemary-render-view-02-versi-01',
+  'pinewood-redwood':'cluster/pinewood-redwood/eksterior/kawasan-foto-versi-02',
+};
 const { home=false } = Astro.props as {home?:boolean};
 ---
 <section id="klaster" class="estate-block" aria-labelledby="cluster-title">
@@ -16,7 +22,7 @@ const { home=false } = Astro.props as {home?:boolean};
   </div>
   <div class="rail" data-lenis-prevent-horizontal id="daftar-klaster" data-scroll-reveal>
     {homes.map(place=><a href={clusterUrl(place)}>
-      <div class="estate-frame"><Photo file={place.hero} sizes="(max-width:760px) 78vw, 30vw" alt=""/><SoldBadge place={place} overlay /></div>
+      <div class="estate-frame"><Photo file={home && covers[place.slug] || place.hero} sizes="(max-width:760px) 78vw, 30vw" alt=""/><SoldBadge place={place} overlay /></div>
       <h3>{place.name} <span aria-hidden="true">↗</span></h3>
       <p>{place.units.length>1 ? place.units.length+' tipe rumah' : 'Tipe '+place.units[0].name}</p>
     </a>)}

@@ -25,7 +25,7 @@ videonya khusus untuk klaster tersebut. Video Edelweiss 2019 ditempatkan di Bera
 
 | Asal | Versi web | Penempatan |
 | --- | --- | --- |
-| Edelweiss 2019 | `frontend/public/media/edelweiss.mp4` | Tur di Beranda, 2 menit 15 detik |
+| Edelweiss 2019 | `frontend/public/media/edelweiss.mp4` | Pemutar Beranda, 2 menit 15 detik |
 | Gardenville 2024 | `frontend/public/media/gardenville-2024.mp4` | Galeri Gardenville, arsip promosi lengkap 20 detik |
 | Gardenville 2024 | `frontend/public/media/gardenville.mp4` | Gardenville, 9,5 detik |
 | Video dari halaman Sherwood | `frontend/public/media/rumah-contoh.mp4` | Berita dan Sherwood, 26 detik |
@@ -36,7 +36,7 @@ Pemutar Beranda berisi lima video dengan kontrol bawaan. MP4 baru dimuat setelah
 
 ## Tautan YouTube
 
-Ketujuh ID dari HTML sumber mengembalikan judul dan metadata melalui YouTube oEmbed pada 21 Desember 2026. Pemutaran di luar situs bergantung pada YouTube. Daftar berikut mengelompokkan tautan menurut halaman sumber. Di situs baru, rekaman open house ada di Gardenville dan video serah terima ada di Komersial.
+Ketujuh ID dari HTML sumber mengembalikan judul dan metadata melalui YouTube oEmbed pada 21 Desember 2026. Pemutaran di luar situs bergantung pada YouTube. Daftar berikut mengelompokkan tautan menurut halaman sumber. Di situs baru, rekaman open house ada di Gardenville dan tautan YouTube serah terima ada di pemutar Beranda.
 
 - Beranda: [8beakP0fJW8](https://www.youtube.com/watch?v=8beakP0fJW8),
   [K50ZyDiiFu4](https://www.youtube.com/watch?v=K50ZyDiiFu4),

@@ -28,16 +28,18 @@ const files = new Set();
 let links = 0;
 for (const [path, html] of pages) {
   if(path!=='/404.html'){
-    assert.equal((html.match(/<section\b[^>]*id="panduan"/g)??[]).length,1,path+' tanpa panduan penutup');
-    assert(html.indexOf('id="panduan"') < html.indexOf('id="tim"'),path+' urutan panduan salah');
+    assert(!html.includes('id="panduan"'),path+' masih memuat bagian tambahan');
     const footer=html.slice(html.indexOf('<footer class="tki-footer"'));
     assert(footer.includes('id="tim"'),path + ' tanpa kontak langsung');
     for (const {phone} of catalog.site.marketing) assert(footer.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
   }
-  assert(html.includes('class="quick-chat"') && html.includes('https://wa.me/'+catalog.site.marketing[0].phone+'?'),path+' tanpa pintasan WhatsApp');
+  const contacts = html.match(/<details class="quick-chat"[\s\S]*?<\/details>/)?.[0];
+  assert(contacts?.includes('<summary'),path+' tanpa pilihan WhatsApp');
+  for(const {phone} of catalog.site.marketing) assert(contacts.includes('https://wa.me/'+phone+'?'),path+' tanpa kontak '+phone);
   const base = new URL(path, 'https://tki.test');
   // Long-lived browser caching is safe only when the URL changes with the file.
   for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png)(?:\?v=[\da-f]+)?/g)) {
+    files.add(asset.split('?')[0]);
     assert.match(asset, /\?v=[\da-f]{16}$/, path+' tanpa versi media '+asset);
   }
   for (const [, raw] of html.matchAll(/<(?:a|img|link|script)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
@@ -66,6 +68,8 @@ for (const file of files) {
 assert.match(pages.get('/404.html'), /name="robots" content="noindex"/);
 const visits = [...pages.get('/').matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>Atur kunjungan/g)];
 assert.equal(new Set(visits.map(link => link[1])).size, 1, 'Tautan Atur kunjungan di beranda harus menuju pesan yang sama');
+const residential = pages.get('/hunian/').split('</main>')[0];
+assert(residential.includes('id="bandingkan"') && residential.lastIndexOf('<section ')===residential.lastIndexOf('<section class="estate-block" id="bacaan"'), 'Urutan blog Hunian salah');
 assert.match(pages.get('/kontak/'), /data-map-src=/);
 assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);
 for (const path of paths.slice(0,6)) {

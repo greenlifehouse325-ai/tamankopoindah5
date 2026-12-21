@@ -10,26 +10,65 @@ const message = place && isSold(place)
   ? 'saya melihat '+subject+' sudah terjual. Boleh minta informasi pilihan serupa?'
   : 'saya ingin bertanya tentang '+subject+'.';
 ---
-<a class="quick-chat" href={whatsapp(message)} target="_blank" rel="noopener" aria-label={'WhatsApp '+site.marketing[0].name+' dari tim pemasaran'}>
-  <span>WhatsApp {site.marketing[0].name}</span>
-  <svg viewBox="0 0 24 24" width="29" height="29" fill="currentColor" aria-hidden="true">
-    <path fill-rule="evenodd" d="M12 1a11 11 0 0 0-9.52 16.5L1 23l5.64-1.47A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.7 16.67l-.36-.22-3.1.81.82-3.01-.24-.38A9 9 0 0 1 12 3Z"/>
+<details class="quick-chat">
+  <summary aria-label="Pilih kontak WhatsApp" title="Pilih kontak WhatsApp">
+    <svg viewBox="0 0 24 24" width="29" height="29" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M12 1a11 11 0 0 0-9.52 16.5L1 23l5.64-1.47A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.7 16.67l-.36-.22-3.1.81.82-3.01-.24-.38A9 9 0 0 1 12 3Z"/>
     <path d="M8.45 6.95c-.28 0-.59.08-.86.37-.32.34-1.15 1.13-1.15 2.66 0 1.54 1.17 3.02 1.33 3.23.16.22 2.2 3.4 5.48 4.58 2.71.98 3.44.38 4.05-.02.55-.37 1.03-1.35 1.03-2.04 0-.26-.06-.4-.3-.51l-2.46-1.17c-.31-.14-.55-.19-.78.13l-1.09 1.34c-.19.23-.39.25-.7.1a8.4 8.4 0 0 1-3.91-3.44c-.17-.29-.09-.47.12-.69.22-.25.53-.6.73-.92.15-.24.16-.47.06-.7L9.03 7.3c-.1-.25-.27-.35-.58-.35Z"/>
   </svg>
-</a>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+  </summary>
+  <div class="contacts" data-lenis-prevent>
+    <h2>WhatsApp pemasaran</h2>
+    {site.marketing.map(person=>
+      <a href={whatsapp(message,person)} target="_blank" rel="noopener" aria-label={'WhatsApp '+person.name}>
+        {person.name}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
+      </a>
+    )}
+  </div>
+</details>
+<script>
+  const chat = document.querySelector<HTMLDetailsElement>('.quick-chat')!;
+  const trigger = chat.querySelector('summary')!;
+  function closeOutside(event: Event) {
+    if (chat.open && !chat.contains(event.target as Node)) chat.open=false;
+  }
+  document.addEventListener('pointerdown',closeOutside,{passive:true});
+  document.addEventListener('focusin',closeOutside);
+  chat.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && chat.open) {
+      event.preventDefault();
+      chat.open=false;
+      trigger.focus({preventScroll:true});
+    }
+  });
+  chat.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{chat.open=false;}));
+</script>
 <style>
-  .quick-chat { position:fixed; z-index:45; right:max(16px,1.8vw,env(safe-area-inset-right)); bottom:calc(clamp(16px,2vw,32px) + env(safe-area-inset-bottom));
-    display:grid; place-items:center; width:54px; height:54px; color:white; background:#087948;
+  .quick-chat { position:fixed; z-index:45; right:max(16px,1.8vw,env(safe-area-inset-right)); bottom:calc(clamp(16px,2vw,32px) + env(safe-area-inset-bottom)); }
+  summary { display:grid; place-items:center; width:54px; height:54px; color:white; background:#087948; cursor:pointer; list-style:none;
     border:1px solid #ffffffa6; border-radius:50%; box-shadow:0 4px 20px #0e362730; transition:transform .35s var(--ease),background .25s }
-  .quick-chat span { position:absolute; right:calc(100% + 10px); font-size:13px; font-weight:550; white-space:nowrap; background:#173c2d;
-    border-radius:8px; padding:10px 14px; pointer-events:none; opacity:0; transform:translateX(6px); transition:opacity .2s,transform .35s var(--ease) }
-  .quick-chat:focus-visible { outline:3px solid #173c2d; outline-offset:3px }
-  .quick-chat:focus-visible span { opacity:1; transform:none }
+  summary::-webkit-details-marker { display:none }
+  summary svg { grid-area:1/1; transition:transform .3s var(--ease),opacity .2s }
+  details:not([open]) summary svg:last-child,details[open] summary svg:first-child { transform:rotate(-45deg) scale(.7); opacity:0 }
+  summary:focus-visible,.contacts a:focus-visible { outline:2px solid var(--ink); outline-offset:2px }
+  details[open] summary { background:#171717 }
+  .contacts { position:absolute; bottom:calc(100% + 12px); right:0; width:min(276px,calc(100vw - 32px)); max-height:calc(100dvh - 110px);
+    overflow:auto; overscroll-behavior:contain; background:white; color:var(--ink); border:1px solid #0001; border-radius:16px;
+    padding:8px; box-shadow:0 10px 44px #11231922,0 1px 5px #0001; transform-origin:bottom right }
+  h2 { margin:0 10px 4px; padding:10px 0 15px; font-size:14px; font-weight:550; letter-spacing:-.015em; color:#555; border-bottom:1px solid #dedede }
+  a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:0 11px; font-size:17px; font-weight:550; letter-spacing:-.035em; border-radius:9px; transition:background .2s,color .2s }
+  a svg { color:#087948 }
   @media(hover:hover) {
-    .quick-chat:hover { background:#06623a; transform:translateY(-3px) }
-    .quick-chat:hover span { opacity:1; transform:none }
+    summary:hover { transform:translateY(-2px) }
+    a:hover { background:#edf6ef; color:#075c37 }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    [open] .contacts { animation:chat-in .32s var(--ease) }
+    @keyframes chat-in { from { opacity:0; transform:translateY(10px) scale(.97) } }
   }
   :global(.home-drawer[open]) ~ .quick-chat, :global(main:has(input:focus,textarea:focus)) ~ .quick-chat { visibility:hidden }
-  @media(max-width:760px) { .quick-chat { width:48px; height:48px } .quick-chat svg { width:26px } }
+  @media(max-width:760px) { summary { width:48px; height:48px } summary svg:first-child { width:26px } }
   :global(.tki-footer-bottom) { padding-right:68px }
 </style>
