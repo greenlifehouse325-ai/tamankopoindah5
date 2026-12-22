@@ -69,6 +69,15 @@ assert.match(pages.get('/404.html'), /name="robots" content="noindex"/);
 const visits = [...pages.get('/').matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>Atur kunjungan/g)];
 assert.equal(new Set(visits.map(link => link[1])).size, 1, 'Tautan Atur kunjungan di beranda harus menuju pesan yang sama');
 const residential = pages.get('/hunian/').split('</main>')[0];
+// An auto-sized lazy image can switch candidates several times as the panel opens.
+for (const path of ['/hunian/', '/komersial/']) {
+  const panels = pages.get(path).split(' data-panels')[1].split('</section>')[0];
+  const images = [...panels.matchAll(/<img\b[^>]*>/g)];
+  assert(images.length >= 2, path+' tanpa foto panel');
+  for (const [img] of images) {
+    assert(img.includes('loading="lazy"') && /\ssizes="(?!auto)[^"]+vw"/.test(img), path+' ukuran sumber gambar panel harus stabil');
+  }
+}
 assert(residential.includes('id="bandingkan"') && residential.lastIndexOf('<section ')===residential.lastIndexOf('<section class="estate-block" id="bacaan"'), 'Urutan blog Hunian salah');
 assert.match(pages.get('/kontak/'), /data-map-src=/);
 assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);

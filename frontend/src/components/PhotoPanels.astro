@@ -11,7 +11,8 @@ const {title,intro,id,panels} = Astro.props;
   <div class="panels" data-panels data-scroll-reveal="gallery" role="group" aria-label={title}>
     {panels.map((entry,i) =>
       <button type="button" aria-pressed={i===0}>
-        <Photo file={entry.file} alt="" sizes="(max-width:760px) 95vw, 56vw" />
+        {/* Pakai lebar panel terbuka agar browser tidak berganti WebP saat flex berubah. */}
+        <Photo file={entry.file} alt="" autoSize={false} sizes="(max-width:760px) 90vw, 53vw" />
         <span class="position">0{i+1}</span>
         <span class="edge" aria-hidden="true">{entry.title}</span>
         <span class="body"><strong>{entry.title}</strong><span>{entry.text}</span></span>
@@ -49,7 +50,8 @@ const {title,intro,id,panels} = Astro.props;
   button :global(img),button::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
   button :global(img) { opacity:.76; transition:opacity .45s,scale 1s var(--ease); scale:1.065 }
   button::after { content:''; background:linear-gradient(175deg,#0b130e52,transparent 24%,transparent 46%,#0b130ee8) }
-  button:hover :global(img),button[aria-pressed=true] :global(img) { opacity:1; scale:1 }
+  button[aria-pressed=true] :global(img) { opacity:1; scale:1 }
+  @media(hover:hover) { button:hover :global(img) { opacity:1; scale:1 } }
   .position,.body,.mark { position:absolute; z-index:1; left:clamp(16px,2vw,38px) }
   .position { top:26px; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #0008 }
   .body { bottom:clamp(24px,2.8vw,55px); display:grid; gap:8px; opacity:0; translate:0 14px; width:min(36vw,570px) }
@@ -63,17 +65,16 @@ const {title,intro,id,panels} = Astro.props;
   [aria-pressed=true] .edge { opacity:0; transition-delay:0s }
   [aria-pressed=true] .mark { opacity:0; rotate:90deg }
   @media(max-width:760px) {
-    .edge { display:none }
+    .edge { writing-mode:horizontal-tb; rotate:none; top:16px; bottom:auto; left:50px; right:42px; font-size:16px; line-height:1.25; letter-spacing:-.02em }
     .panels { flex-direction:column; height:clamp(525px,74svh,690px); gap:6px; padding:0 }
     button[aria-pressed=true] { flex:5.2 }
     .position { top:17px; left:16px; font-size:12px }
     .mark { bottom:auto; top:17px; left:auto; right:18px; width:17px; height:17px }
     .body { width:calc(100% - 36px); bottom:17px; gap:5px }
-    [aria-pressed=false] .body { transition:none; opacity:1; translate:none; bottom:auto; top:16px; left:50px; width:calc(100% - 92px) }
-    [aria-pressed=false] strong { font-size:16px; font-weight:550; letter-spacing:-.02em; line-height:1.25 }
-    [aria-pressed=false] .body span { display:none }
-    [aria-pressed=false]::after { background:#101b1878 }
+    button::before { content:''; position:absolute; inset:0; background:#101b1878; z-index:1 }
+    button::before,button::after { transition:opacity .45s }
+    [aria-pressed=true]::before,[aria-pressed=false]::after { opacity:0 }
     .body span { font-size:14px; line-height:1.45 }
   }
-  @media(prefers-reduced-motion:reduce) { button,button :global(img),[aria-pressed=true] .body,.mark { transition:none } }
+  @media(prefers-reduced-motion:reduce) { button,button :global(img),button::before,button::after,[aria-pressed=true] .body,.mark,.edge { transition:none } }
 </style>
