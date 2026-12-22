@@ -62,7 +62,7 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
     header.classList.remove('is-menu-open');
     trigger.setAttribute('aria-expanded','false');
     trigger.setAttribute('aria-label','Buka menu');
-    const morph=surface.getAnimations().find(a=>a instanceof CSSTransition && a.transitionProperty==='transform');
+    const morph=surface.getAnimations().find(a=>'transitionProperty' in a && a.transitionProperty==='transform');
     if (reduced.matches || !morph) menu.close();
     else {
       const finish=()=>{ if(menu.open && menu.classList.contains('is-closing')) menu.close(); };
