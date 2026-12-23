@@ -13,6 +13,10 @@ const places=[...homes,...shops];
   <div class="headline">
     <h1 id="hero-title">Taman Kopo Indah V</h1>
     <p>Semakin lengkap, semakin indah.</p>
+    <div class="hero-actions">
+      <a href="/hunian/#daftar-unit">Model Rumah</a>
+      <a class="contact" href="/kontak/">Hubungi</a>
+    </div>
   </div>
   <div class="search-panel">
     <form action="/#klaster" role="search" aria-label="Cari properti">
@@ -78,7 +82,7 @@ const places=[...homes,...shops];
 </script>
 <style>
   .property-hero {
-    --curve:clamp(22px,2.4vw,42px); --accent:#00ed38;
+    --curve:clamp(22px,2.4vw,42px); --accent:var(--whatsapp-green);
     position:relative; isolation:isolate; overflow:hidden;
     height:100vh; height:100svh; min-height:420px;
     color:white; background:#093150; text-align:center;
@@ -97,6 +101,22 @@ const places=[...homes,...shops];
   .headline p {
     font-size:clamp(20px,.335em,40px); font-weight:410; line-height:1.28;
     letter-spacing:-.035em; margin-top:clamp(12px,1.2vw,22px); text-wrap:balance;
+  }
+  .hero-actions {
+    display:flex; justify-content:center; gap:clamp(10px,1vw,16px); margin-top:clamp(18px,2.6svh,32px);
+  }
+  .hero-actions a {
+    display:inline-flex; align-items:center; justify-content:center; min-height:clamp(44px,3.55vw,58px);
+    padding-inline:clamp(20px,2vw,34px); border-radius:50px; background:white; color:var(--ink);
+    font-size:clamp(14px,1.06vw,18px); letter-spacing:-.02em; line-height:1.15; font-weight:600;
+    text-decoration:none; transition:background-color .22s,transform .3s var(--ease);
+  }
+  .hero-actions a:hover { background:#eaf5ef }
+  .hero-actions .contact { background:var(--accent); color:white }
+  .hero-actions .contact:hover { background:#125237 }
+  .hero-actions a:focus-visible { outline:2px solid white; outline-offset:4px }
+  @media(hover:hover) and (prefers-reduced-motion:no-preference) {
+    .hero-actions a:hover { transform:translateY(-2px) }
   }
   .search-panel {
     --border:clamp(12px,1.37vw,24px);
@@ -119,8 +139,8 @@ const places=[...homes,...shops];
   .field :global(.pick:hover),.field :global(.pick[aria-expanded=true]) { background:#333 }
   .field :global(.pick:focus-visible),select:focus-visible,.submit:focus-visible { outline-color:var(--accent); outline-offset:3px }
   .field :global(.pick svg) { width:15px }
-  .submit { border-radius:50%; width:clamp(62px,5.5vw,92px); aspect-ratio:1; background:var(--accent); color:#041208; display:grid; place-items:center; margin-left:6px; transition:background .2s }
-  .submit:hover { background:#72ff85 }
+  .submit { border-radius:50%; width:clamp(62px,5.5vw,92px); aspect-ratio:1; background:var(--accent); color:white; display:grid; place-items:center; margin-left:6px; transition:background .2s }
+  .submit:hover { background:#125237 }
   .submit span { display:none }
   @media(prefers-reduced-motion:no-preference){
     img { animation:focus-landscape 1.6s var(--ease) }
@@ -159,6 +179,8 @@ const places=[...homes,...shops];
     .property-hero { min-height:320px }
     .property-hero .headline { top:78px; font-size:clamp(26px,8.8svh,38px) }
     .headline p { font-size:15px; margin-top:6px }
+    .hero-actions { margin-top:9px }
+    .hero-actions a { min-height:38px }
     .property-hero .search-panel { --border:8px; width:92% }
     .property-hero form { grid-template-columns:repeat(3,minmax(0,1fr)) auto; padding:12px; gap:9px }
     .property-hero .field:first-child,.property-hero .submit { grid-column:auto }

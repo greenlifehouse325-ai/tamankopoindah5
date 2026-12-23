@@ -47,7 +47,7 @@ const message = place && isSold(place)
 </script>
 <style>
   .quick-chat { position:fixed; z-index:45; right:max(16px,1.8vw,env(safe-area-inset-right)); bottom:calc(clamp(16px,2vw,32px) + env(safe-area-inset-bottom)); }
-  summary { display:grid; place-items:center; width:54px; height:54px; color:white; background:#087948; cursor:pointer; list-style:none;
+  summary { display:grid; place-items:center; width:54px; height:54px; color:white; background:var(--whatsapp-green); cursor:pointer; list-style:none;
     border:1px solid #ffffffa6; border-radius:50%; box-shadow:0 4px 20px #0e362730; transition:transform .35s var(--ease),background .25s }
   summary::-webkit-details-marker { display:none }
   summary svg { grid-area:1/1; transition:transform .3s var(--ease),opacity .2s }
@@ -59,7 +59,7 @@ const message = place && isSold(place)
     padding:8px; box-shadow:0 10px 44px #11231922,0 1px 5px #0001; transform-origin:bottom right }
   h2 { margin:0 10px 4px; padding:10px 0 15px; font-size:14px; font-weight:550; letter-spacing:-.015em; color:#555; border-bottom:1px solid #dedede }
   a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:0 11px; font-size:17px; font-weight:550; letter-spacing:-.035em; border-radius:9px; transition:background .2s,color .2s }
-  a svg { color:#087948 }
+  a svg { color:var(--whatsapp-green) }
   @media(hover:hover) {
     summary:hover { transform:translateY(-2px) }
     a:hover { background:#edf6ef; color:#075c37 }
