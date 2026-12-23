@@ -24,6 +24,15 @@ white=np.array([1.,1.,1.])
 norm=lambda x:x/np.maximum(1e-9,np.linalg.norm(x,axis=-1,keepdims=True))
 batches=[]
 geo=[]
+room_geo=[]
+leaf_coords={}
+partitions=('Doors','Window','Walls','Section line','Curtains','Stairwell')
+def room_points(points,name):
+ # Match the raised partitions used in the walkthrough vertex shader.
+ if name.split(' / ')[0] not in partitions:return points
+ p=points.copy()
+ p[...,2]+=1.49*np.clip((p[...,2]-.11)/1.1,0,1)
+ return p
 for name,mat,v,f in objects:
  if not f:continue
  tris=np.array(v)[np.asarray(f)]
@@ -32,9 +41,16 @@ for name,mat,v,f in objects:
  tris=tris[nz]
  N=norm(N[nz])
  if not len(tris):continue
- geo.append(tris)
+ if inside and mat not in ('glass','light'):
+  room_geo.append(room_points(tris,name))
+ if name.split(' / ')[0] in ('Upholstery','Throw'):
+  batches.append((name.split(' / ')[0],mat,tris,None))
+  geo.append(tris)
+  continue
+ if name.split(' / ')[0]!='Loft':geo.append(tris)
  # Project coplanar surfaces per object onto their own small rectangular charts.
- if name.startswith('Garden '):
+ if inside and name=='Garden leaves':leaf_coords[tuple(tris[0,0])]=v
+ if name.startswith('Garden ') or name=='Tableware':
   batches.append((name,mat,tris,None))
   continue
  planes={}
@@ -46,8 +62,37 @@ for name,mat,v,f in objects:
   batches.append((name,mat,tris[indices],np.array(k[:3])))
 s=rtcore_scene.EmbreeScene()
 mesh=TriangleMesh(s,np.concatenate(geo).astype('f'))
-def cast(points,d):
- return s.run(np.ascontiguousarray(points,dtype='f'),np.ascontiguousarray(np.broadcast_to(d,points.shape),dtype='f'),query='DISTANCE')
+if inside:
+ # Trace only direct sunlight in the full room. The open plan still needs
+ # diffuse sky visibility, and glass must transmit rather than block the sun.
+ # Stop at the facade. A ceiling continuing past the glazing would
+ # also shadow rays that have already left the building.
+ ceiling=np.array([[0,0,2.72],[12,0,2.72],[12,12,2.72],[0,12,2.72]])
+ room_geo.append(ceiling[[[0,1,2],[2,3,0]]])
+ room_scene=rtcore_scene.EmbreeScene()
+ room_triangles=np.concatenate(room_geo).astype('f')
+ room_mesh=TriangleMesh(room_scene,room_triangles)
+ room_n=norm(np.cross(room_triangles[:,1]-room_triangles[:,0],room_triangles[:,2]-room_triangles[:,0]))
+ # A single indirect diffuse bounce from the sunlit floor or opposite wall.
+ # Embree runs at export time. No screen-space pass or frame history needed.
+ def indirect(o,n,count):
+  total=np.zeros(len(o))
+  for k in range(count):
+   rays=norm(n+norm(rng.normal(size=o.shape)))
+   ids=room_scene.run(np.ascontiguousarray(o,dtype='f'),np.ascontiguousarray(rays,dtype='f'),query='INTERSECT')
+   total+=(ids<0)*.78
+   mask=ids>=0
+   rid=ids[mask];nn=room_n[rid]
+   p=o[mask];v=rays[mask]
+   denom=(nn*v).sum(axis=1)
+   distance=((room_triangles[rid,0]-p)*nn).sum(axis=1)/np.where(abs(denom)<1.e-7,1.e-7,denom)
+   normal=nn*np.where(denom[:,None]<0,1.,-1.)
+   hit=p+v*distance[:,None]+normal*.008
+   incidence=np.maximum(0,normal@sun)
+   total[mask]+=(cast(hit,sun,room_scene)>20)*incidence
+  return np.sqrt(total/count)
+def cast(points,d,scene=s):
+ return scene.run(np.ascontiguousarray(points,dtype='f'),np.ascontiguousarray(np.broadcast_to(d,points.shape),dtype='f'),query='DISTANCE')
 # Decide which way each wall faces by sampling both sides, including mirrored SketchUp faces.
 G=[i for i,b in enumerate(batches) if b[3] is not None]
 P=np.array([batches[i][2][0].mean(axis=0) for i in G])
@@ -56,7 +101,15 @@ def visibility(n):
  d=[norm(n+rng.normal(size=n.shape)*.41) for j in range(10)]
  return sum(np.minimum(10,cast(P+.003*n,v)) for v in d)
 N[(visibility(N)<visibility(-N))]*=-1
-if inside:N[np.abs(N[:,2])>.995,2]=1.
+if inside:
+ # The generators wind walls and cabinetry outwards. Visibility alone tends
+ # to flip normals on the wall behind a wardrobe or behind the sofa.
+ for j,i in enumerate(G):
+  name,_,tri,_=batches[i]
+  if name.split(' / ')[0] in ('Walls','Window','Curtains','Loft','Doors','Wardrobe','Kitchen','Cupboard','Counter','Worktop'):
+   a,b,c=tri[0]
+   N[j]=norm(np.cross(b-a,c-a))
+ N[np.abs(N[:,2])>.995,2]=1.
 if other:
  for j,i in enumerate(G):
   if batches[i][1] in ('paving','lawn','roof') and abs(N[j,2])>.4 and N[j,2]<0:N[j]*=-1
@@ -79,7 +132,7 @@ for i,(name,mat,t,_) in enumerate(batches):
  density=30 if np.min(t[:,:,1])<9.7 else 14
  if mat in ('limestone','oak','teak','paving','roof','door','curtain','linen','lawn','trim'):density=58
  if n[2]<-.9 and t[:,:,2].mean()<.6:density=6
- if inside: density=71 if mat in ('tile','bath','rug','oaklight','grass','linenbed','laminate') else 44
+ if inside: density=71 if mat in ('tile','bath','rug','oaklight','grass','linenbed','laminate','walnut') else 44
  if mat=='chalk' and abs(n[0])>.99:density=23
  charts.append((i,basis,uv-low,size,density))
 def place(factor):
@@ -100,21 +153,31 @@ while not (packed:=place(scale)):scale*=.94
 print('mesh,charts,texels,scale',sum(len(g) for g in geo),len(charts),sum(w*h for x,y,w,h,*_ in packed.values()),scale,flush=True)
 T=np.full((atlas,atlas,3),185,dtype=np.uint8)
 lighting=np.zeros_like(T)
-coords=[];ns=[];offsets={}
+coords=[];ns=[];offsets={};daylight=[]
 base=0
 for i,(x,y,w,h,basis,uv,size) in packed.items():
  xyz=batches[i][2][0,0]
  chart_origin=xyz-uv[0,0]@basis
  a,b=np.meshgrid(np.linspace(.001,.999,w)*size[0],np.linspace(.001,.999,h)*size[1])
  p=chart_origin+np.stack([a,b],axis=-1).reshape(-1,2)@basis
+ if inside:daylight.append(room_points(p,batches[i][0]))
  coords.append(p);ns.append(np.broadcast_to(normals[i],p.shape))
  offsets[i]=slice(base,base+len(p));base+=len(p)
 sun=norm(np.array([-.62,-1,.88]))
 west=norm(np.array([1.,-.62,.42]))
-def light(p,n):
+if inside:
+ sun=norm(np.array([.46,-1.,.82]))
+ west=norm(np.array([-.68,-1.,.41]))
+ daylight=np.concatenate(daylight)
+def sun_visibility(o,axis,count,spread):
+ scene=room_scene if inside else s
+ visible=np.zeros(len(o))
+ for k in range(count):
+  visible+=cast(o,axis+rng.normal(0,spread,o.shape),scene)>20
+ return visible/count
+def light(p,n,start):
  o=p+.006*n
  ao=np.zeros(len(p))
- sh=np.zeros(len(p))
  u=norm(np.cross(np.eye(3)[np.argmin(abs(n),axis=1)],n))
  v=np.cross(n,u)
  for k in range(samples):
@@ -122,12 +185,25 @@ def light(p,n):
   r=np.sqrt((k+rng.random((len(p),1)))/samples)
   distance=cast(o,np.sqrt(1-r*r)*n+r*np.cos(a)*u+r*np.sin(a)*v)
   ao+=.7*np.minimum(distance/1.2,1.)+.3*np.minimum(distance/6.,1.)
- for k in range(max(1,samples//3)):
-  sh+=(cast(o,sun+rng.normal(0,.026,p.shape))>20)
- sunset=sum((cast(o,west+rng.normal(0,.034,p.shape))>26).astype(float) for _ in range(4))*.25
- return np.stack([ao/samples,sh/max(1,samples//3),sunset],axis=1)
+ if inside:
+  o=daylight[start:start+len(p)]+.006*n
+  # Sample full-height fittings in place. Expanding the low cutaway's AO
+  # would otherwise project the sofa's shadow halfway up the wall.
+  raised=np.flatnonzero(o[:,2]>p[:,2]+.01)
+  if len(raised):
+   room_ao=np.zeros(len(raised))
+   for k in range(12):
+    rays=norm(n[raised]+norm(rng.normal(size=o[raised].shape)))
+    room_ao+=np.minimum(1.,cast(o[raised],rays,room_scene)/.89)
+   ao[raised]=samples*(.24+.76*room_ao/12)
+ sh=sun_visibility(o,sun,max(1,samples//3),.033 if inside else .026)
+ sunset=sun_visibility(o,west,4,.034)
+ if inside:
+  bounce=indirect(o,n,6)
+  return np.stack([ao/samples,sh,sunset,bounce],axis=1)
+ return np.stack([ao/samples,sh,sunset],axis=1)
 points=np.concatenate(coords);ns=np.concatenate(ns)
-values=np.concatenate([light(points[j:j+65536],ns[j:j+65536]) for j in range(0,len(points),65536)])
+values=np.concatenate([light(points[j:j+65536],ns[j:j+65536],j) for j in range(0,len(points),65536)])
 def rgb(mat):
  return np.array(list(bytes.fromhex(colors[mat])),dtype=float)
 # Local luminaires in each source coordinate system, followed by attenuation radius.
@@ -142,16 +218,25 @@ lights={
 if part in DEPTH:
  lights[part]=[(origin[0],origin[1],1.7,2.04)]
  for name,material,vecs,_ in objects:
+  if name=='Loft':continue
   if material=='light' or name in ('Dining table','Coffee table','Worktop','Vanity','Handrail'):
    x,y,z=np.mean(vecs,axis=0)
    lights[part].append((x,y,1.12,1.67 if material=='light' else 1.52))
+strips=[]
+if inside:
+ for name,mat,v,f in objects:
+  if name=='Loft' and mat=='light' and np.ptp(v,axis=0)[0]>1 and np.mean(v,axis=0)[2]>1.4:
+   strips.append((np.min(v,axis=0)[0],np.max(v,axis=0)[0],np.mean(v,axis=0)[1]))
 def shade(i):
  x,y,w,h,basis,uv,size=packed[i]
  name,mat,_,_=batches[i]
  p=points[offsets[i]]
  X,Y,Z=p.T
  n=normals[i]
- ao,sh,eve=gaussian_filter(values[offsets[i]].reshape(h,w,3),(.9,.9,0)).reshape(-1,3).T
+ samples_chart=values[offsets[i]].reshape(h,w,-1)
+ ao,sh,eve=gaussian_filter(samples_chart[:,:,:3],(.84,.84,0)).reshape(-1,3).T
+ if inside:
+  bounce=gaussian_filter(samples_chart[:,:,3],max(1.8,min(5.,.094*max(w,h)))).ravel()
  warm=np.zeros_like(ao)
  for lx,ly,lz,r in lights[part]:
   dist=((X-lx)**2+(Y-ly)**2+(Z-lz)**2)/(r*r)
@@ -159,7 +244,9 @@ def shade(i):
  warm*=.38+.62*ao
  if mat in ('curtain','linen'):warm[:]=1.
  if mat=='roof':warm*=.05
- channels=np.stack([warm,eve*max(0,n@west),ao],axis=1)
+ # Interior blue stores direct morning light separately so it can fade
+ # completely at dusk. Exterior blue remains ambient visibility.
+ channels=np.stack([warm,eve*max(0,n@west),sh*max(0,n@sun) if inside else ao],axis=1)
  lighting[y-4:y+h+4,x-4:x+w+4]=np.pad((np.clip(channels,0,1)*255).astype('B').reshape(h,w,3),((4,4),(4,4),(0,0)),mode='edge')
  d=max(0,np.dot(n,sun))
  albedo=np.broadcast_to(rgb(mat),p.shape).copy()
@@ -185,12 +272,63 @@ def shade(i):
   if mat in ('tile','bath'):
    albedo-=(14*(lines(X*1.53,.014)|lines(Y*1.53,.014)))[:,None]
   if mat in ('sand','rug','wool','linenbed','olive','cream','sage'):albedo+=noise[:,None]*5
-  if mat in ('laminate','oaklight','walnut'):albedo+=(noise*2+6*np.cos(X*70+2*np.sin(Y*10)+Z))[:,None]
+  if mat=='rug':
+   u=X-X.min();v=Y-Y.min()
+   seam=np.minimum(np.minimum(u,u.max()-u),np.minimum(v,v.max()-v))
+   albedo+=((5*np.cos(36*X+12*abs(np.cos(6*Y))))-31*(abs(seam-.078)<.018)-21*(abs(seam-.14)<.009))[:,None]
+  if mat=='tile':
+   albedo+=((np.sin(X*6+Y+np.cos(Y*5+X)*.65)*2+noise)*.95)[:,None]
+  if mat in ('laminate','oaklight','walnut'):
+   cross=Y if abs(n[0])>.8 else X
+   along=Y if abs(n[2])>.8 else Z
+   wave=cross*53.+np.sin(6*along+cross)*.68+.32*np.cos(16*cross-2*along)
+   albedo+=(noise*2.1+4*np.cos(wave)+3.5*np.sin(wave*2.27)+3*np.sin(cross*20+along))[:,None]
   if mat=='grass':albedo+=noise[:,None]*18
-  c=albedo*((.45+.421*ao)[:,None]*[1.,.99,.99]+(sh*d)[:,None]*[.22,.19,.16])
+  # Diffuse skylight and a warm floor bounce, with stronger contact shadows.
+  sky=(.285+.572*ao+.062*max(0,n[2]))[:,None]*[1.,.986,.972]
+  c=albedo*(sky+bounce[:,None]*[.365,.402,.422])
+  if mat=='plaster':
+   c=albedo*((.29+.414*ao)[:,None]*[1.,.99,.966]+bounce[:,None]*[.354,.37,.406])
+   # The cove is concealed above the wall panels.
+   height=daylight[offsets[i],2]
+   c+=np.exp(-abs(2.61-height)*4.1)[:,None]*[63,43,24]
+  if name=='Loft' and mat=='walnut':
+   c+=np.exp(-abs(1.08-Z)*4.2)[:,None]*[86,56,27]
+  if n[2]>.98 and name in ('Carpet','Floor','Dining table','Coffee table','Table','Worktop','Bed'):
+   # Short, almost vertical rays keep small objects grounded even when
+   # the main lightmap is downsampled for phones.
+   contact=np.zeros(len(p))
+   for a in np.arange(8)*np.pi/4:
+    hit=cast(p+[0,0,.002],np.array([np.cos(a)*.68,np.sin(a)*.68,1.]))
+    contact+=np.exp(-hit/.177)/8
+   c*=(1-.36*gaussian_filter(contact.reshape(h,w),1.24).reshape(-1,1))
+  if name in ('Splashback','Worktop','Walls','Kitchen','Cupboard'):
+   # Warm strip lighting beneath the wall cabinets.
+   px,py,pz=room_points(p,name).T
+   for left,right,back in strips:
+    dist=np.maximum(0,np.maximum(left-px,px-right))
+    pool=np.exp(-12*dist**2-4*(py-back)**2-2.6*(pz-1.48)**2)
+    c+=pool[:,None]*[37,27,16]
  elif other:
   if mat=='chalk':c*=.98
-  if mat=='curtain':c+=14
+  if part=='elara':
+   # Darker honed carport paving and reflected warmth in the two covered entries.
+   if mat=='paving':
+    c*=np.array([.717,.748,.796])
+    c+=(noise*4)[:,None]
+   if mat=='door':
+    c=albedo*(.53+.462*ao)[:,None]
+    c-=(lines((Z+.04)*2.5,.017)*15)[:,None]
+   if mat in ('chalk','door','iron','paving'):
+    c*=((.72+.28*ao)+.037*sh*d)[:,None]
+    for lx,ly in [(-1.71,-.34),(.78,-2.09)]:
+     dz=Z+.05
+     pool=((X-lx)**2+(Y-ly)**2)/(.185+.122*dz*dz)
+     c+=(np.exp(-pool-1.33*dz**2)*.67+np.exp(-pool*3.5-4*dz**2)*.54)[:,None]*[110,80,41]
+  if mat=='curtain':
+   if part=='elara':
+    c*=.845+.055*np.sin(19*X)[:,None]
+   else:c+=14
  elif min(Y)<9.8 and min(Z)<8.6:
   for lx,ly,lz in [(2.72,7.74,7.37),(5.47,7.76,7.53),(1.91,8.02,3.97),(5.26,8.02,3.97),(2.93,9.08,3.97),(4.27,8.89,3.02)]:
    dy=(Y-ly)**2
@@ -216,20 +354,92 @@ for i,(name,mat,tris,_) in enumerate(batches):
   tex=np.zeros((*tris.shape[:2],2))
   kind=2 if mat=='glass' else 1
   if mat=='light':tint=[255,244,195];kind=4
+  if inside and mat=='metal' and name in ('Loft','Fridge','Refrigerator','Faucet','Sink'):
+   # Reserve the unused UV pair for a brushed-metal finish on small fittings.
+   tex[:]=65535
  if mat.startswith('leaf'):
   tint=rgb(mat)*(.62 if tris[:,:,2].mean()<1.2 else 1)
- if inside and name.split(' / ')[0] in ('Doors','Window','Walls','Section line','Curtains','Stairwell'):
+  if part=='elara':tint=rgb(mat)*[.81,.86,.87]
+ if name.split(' / ')[0]=='Loft':
+  kind={0:11,1:12,4:13}[kind]
+  if mat in ('clay','olive','cream'):kind=12;tint=rgb(mat)*.88
+ # Textured faces have spare RGB bytes. Record the surface and projection
+ # axis for the detail sampler, preserving the 14-byte vertex layout.
+ if inside and kind in (0,9,11):
+  finish={'oaklight':1,'laminate':1,'walnut':1,'tile':2,'bath':2,'rug':3,'grass':4,'plaster':5}.get(mat,0)
+  tint=[finish,int(np.argmax(abs(normals[i]))),0]
+ if name in ('Loft','Reading light') and mat=='linenfold' and kind in (1,12):
+  tint=np.clip(rgb(mat)*(.795+.17*abs(normals[i][1])),0,255)
+  tex[:]=[65535,0]
+ if inside and (name.startswith('Garden ') or name=='Tableware'):
+  pts,keys=np.unique(tris.reshape(-1,3),axis=0,return_inverse=True)
+  center=pts.mean(axis=0)
+  height=(pts[:,2]-pts[:,2].min())/max(np.ptp(pts[:,2]),1.e-4)
+  if name=='Tableware':
+   intensity=.61+.34*height
+   palette=rgb(mat)
+  elif name=='Garden leaves':
+   # A little transmission through the tips and darker folds at the midrib.
+   blade=norm(pts[:,:2]-center[:2])
+   intensity=.39+.57*height+.23*blade[:,0]-.088*blade[:,1]
+   palette=rgb(mat)*[.87,.936,1.22]
+   # Each section contains left edge / midrib / right edge.
+   blade_pts=leaf_coords[tuple(tris[0,0])]
+   leaf_uv={tuple(pt):[j%3*.5,(j//3)/(len(blade_pts)//3-1)] for j,pt in enumerate(blade_pts)}
+   tex=np.array([[leaf_uv[tuple(v)] for v in tri] for tri in tris])
+   tex=np.rint(np.clip(tex,0,1)*[60000,53000]+[0,6000])
+  else:
+   intensity=.73+.13*height+.16*(norm(pts[:,:2]-center[:2])@np.array([.34,-.94]))
+   palette=rgb(mat)
+  garden_tint={tuple(pt):c for pt,c in zip(pts,np.clip(palette*intensity[:,None],0,255))}
+ if name in ('Upholstery','Throw'):
+  # Accumulate corner normals once, offline, to avoid faceting the fabric on mobile.
+  faces=norm(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0]))
+  pts,keys=np.unique(tris.reshape(-1,3),axis=0,return_inverse=True)
+  smooth=np.zeros_like(pts)
+  np.add.at(smooth,keys.flatten(),faces.repeat(3,axis=0))
+  shade_dir=norm(np.array([.55,-.41,.93]))
+  # Trace the fabric contact shadows in advance; no texture or lighting pass in WebGL.
+  smooth=norm(smooth)
+  origin_pts=pts+smooth*.004
+  occlusion=np.zeros(len(pts))
+  for k in range(32):
+   rays=norm(smooth+norm(rng.normal(size=pts.shape)))
+   occlusion+=np.minimum(1.,cast(origin_pts,rays)/.42)
+  incoming=indirect(origin_pts,smooth,14)
+  intensity=(.79+.166*(smooth@shade_dir)+.25*incoming)*(.39+.61*occlusion/32)
+  if name=='Throw':intensity*=.88
+  fabric=np.clip(rgb(mat)*intensity[:,None],0,255)
+  fabric={tuple(pt):c for pt,c in zip(pts,fabric)}
+  # Reuse the two unused UVs for the light reaching each cushion. No
+  # runtime shadow map and no draw per piece of furniture.
+  signals=[sun_visibility(origin_pts,axis,12,.05)*np.clip(smooth@axis,0,1) for axis in (sun,west)]
+  tex=np.rint(np.stack(signals,axis=1)[keys.flatten()]*65535).reshape(-1,3,2)
+  kind=15 if name=='Throw' else 14
+ if inside and name.split(' / ')[0] in partitions:
   if kind==0:kind=9
   elif kind==1:kind=10
  for t,coord in zip(tris,tex):
   if not inside:origin=[0,0,0] if other else [3.577,9.33,4.72]
   pc=np.rint((t-origin)*1000)
-  for v,st in zip(pc,coord):
+  for v,st,pt in zip(pc,coord,t):
+   if part=='elara' and name=='/326x13/3' and mat=='chalk':
+    # The source planter has overlapping rim faces. Radial normals keep the
+    # curved kerb smooth across its narrow facets on both mirrored lots.
+    outward=norm(pt[:2]-np.array([3.,-6.25]))
+    value=(.857+outward@np.array([-.04,-.081]))*np.clip(1.+.81*(pt[2]+3.19),.54,1.)
+    tint=rgb(mat)*value;kind=1
+   if name=='Garden strip':
+    tint=np.clip(rgb(mat)*(.42+1.24*(pt[2]+3.326)),0,255)
+   if kind in (14,15):tint=fabric[tuple(pt)]
+   if inside and (name.startswith('Garden ') or name=='Tableware'):tint=garden_tint[tuple(pt)]
    key=struct.pack('<hhhHHBBBB',*map(int,(*v,*st,*tint,kind)))
    (glass if kind==2 else opaque).append(verts.setdefault(key,len(verts)))
 assert len(verts)<65536
 # The viewer projects just these extreme vertices to fit every angle without clipping.
-positions=np.frombuffer(b''.join(verts),dtype='<i2').reshape(-1,7)[:,:3]
+packed_vertices=np.frombuffer(b''.join(verts),dtype='<i2').reshape(-1,7)
+kinds=packed_vertices.view('uint8')[:,13]
+positions=packed_vertices[(kinds<11)|(kinds>13),:3]
 hull=positions[ConvexHull(positions).vertices]
 with open(target/(part+'.bin' if part!='model' else 'flora.bin'),'wb') as f:
  f.write(struct.pack('<III',len(verts),len(opaque),len(glass)))

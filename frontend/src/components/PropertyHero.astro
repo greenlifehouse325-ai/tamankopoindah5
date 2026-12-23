@@ -14,8 +14,8 @@ const places=[...homes,...shops];
     <h1 id="hero-title">Taman Kopo Indah V</h1>
     <p>Semakin lengkap, semakin indah.</p>
     <div class="hero-actions">
-      <a href="/hunian/#daftar-unit">Model Rumah</a>
-      <a class="contact" href="/kontak/">Hubungi</a>
+      <a href="/hunian/#peta-kawasan">Model Rumah</a>
+      <a class="contact" href="/kontak/">Hubungi Kami</a>
     </div>
   </div>
   <div class="search-panel">
@@ -103,7 +103,7 @@ const places=[...homes,...shops];
     letter-spacing:-.035em; margin-top:clamp(12px,1.2vw,22px); text-wrap:balance;
   }
   .hero-actions {
-    display:flex; justify-content:center; gap:clamp(10px,1vw,16px); margin-top:clamp(18px,2.6svh,32px);
+    display:flex; justify-content:center; gap:clamp(10px,1vw,16px); margin-top:clamp(46px,8svh,96px);
   }
   .hero-actions a {
     display:inline-flex; align-items:center; justify-content:center; min-height:clamp(44px,3.55vw,58px);
@@ -113,7 +113,7 @@ const places=[...homes,...shops];
   }
   .hero-actions a:hover { background:#eaf5ef }
   .hero-actions .contact { background:var(--accent); color:white }
-  .hero-actions .contact:hover { background:#125237 }
+  .hero-actions .contact:hover { background:#105437 }
   .hero-actions a:focus-visible { outline:2px solid white; outline-offset:4px }
   @media(hover:hover) and (prefers-reduced-motion:no-preference) {
     .hero-actions a:hover { transform:translateY(-2px) }
@@ -154,7 +154,7 @@ const places=[...homes,...shops];
     .field :global(.pick:not([hidden])),select { padding-inline:11px }
   }
   @media(max-width:740px) {
-    .property-hero { --curve:26px; min-height:470px }
+    .property-hero { --curve:26px; min-height:510px }
     .headline { top:max(93px,16%); font-size:clamp(29px,8.6vw,56px); line-height:1.1; letter-spacing:-.05em }
     .headline p { font-size:clamp(16px,4.5vw,20px) }
     .search-panel { --border:9px; --curve:20px; width:calc(100% - 44px); padding-bottom:5px }
@@ -169,17 +169,21 @@ const places=[...homes,...shops];
     .submit span { display:inline; font-weight:650; font-size:14px }
     .submit svg { width:20px; height:20px }
   }
+  @media(max-width:360px) {
+    .hero-actions a { padding-inline:14px }
+  }
   @media(max-width:740px) and (max-height:670px) {
     form { padding:12px; gap:8px }
     .search-panel { width:calc(100% - 32px); --border:7px }
     .field :global(.pick:not([hidden])) { font-size:12px; padding-inline:8px }
     .headline { top:82px }
+    .hero-actions { margin-top:36px }
   }
   @media(orientation:landscape) and (max-height:470px) {
     .property-hero { min-height:320px }
     .property-hero .headline { top:78px; font-size:clamp(26px,8.8svh,38px) }
     .headline p { font-size:15px; margin-top:6px }
-    .hero-actions { margin-top:9px }
+    .hero-actions { margin-top:21px }
     .hero-actions a { min-height:38px }
     .property-hero .search-panel { --border:8px; width:92% }
     .property-hero form { grid-template-columns:repeat(3,minmax(0,1fr)) auto; padding:12px; gap:9px }

@@ -17,7 +17,8 @@ const actions = [
 ];
 ---
 <dialog id="flora-tour" aria-labelledby="flora-title" data-lenis-prevent
-  data-time="pagi" data-street="/media/flora/jalan.bin" data-ground="/media/flora/jalan.webp" data-small="/media/flora/jalan-mobile.webp" data-leaves="/media/flora/daun.webp" data-cloud="/media/flora/cloud.webp">
+  data-time="pagi" data-surroundings="/images/elara.480.webp" data-relief="/media/flora/relief.webp" data-street="/media/flora/jalan.bin" data-ground="/media/flora/jalan.webp" data-small="/media/flora/jalan-mobile.webp" data-leaves="/media/flora/daun.webp"
+  data-sky="/media/flora/langit.webp" data-sky-small="/media/flora/langit-mobile.webp" data-cloud="/media/flora/cloud.webp">
   <div class="sky" aria-hidden="true"></div>
   <div class="framing" aria-hidden="true"></div>
   <div class="stage"></div>
@@ -86,7 +87,10 @@ const actions = [
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>
         </button>)}
     </div>
-    <button type="button" class="enter">Lihat tipe rumah <span aria-hidden="true">→</span></button>
+    <div class="street-actions">
+      <button type="button" class="stroll">Dari jalan</button>
+      <button type="button" class="enter">Lihat tipe rumah <span aria-hidden="true">→</span></button>
+    </div>
     <button type="button" class="retry" hidden>Coba lagi</button>
   </div>
   <a class="details" href="/cluster/gardenville/#tipe-flora">Detail Flora <span aria-hidden="true">↗</span></a>
@@ -147,6 +151,7 @@ const actions = [
       wide.title=document.fullscreenElement?'Keluar dari layar penuh':'Layar penuh';
       wide.setAttribute('aria-label',wide.title);
     });
+    const stroll=dialog.querySelector<HTMLButtonElement>('.stroll')!;
     const visit=dialog.querySelector<HTMLButtonElement>('.visit')!;
     const walkNav=dialog.querySelector<HTMLElement>('.walk-nav')!;
     const leave=dialog.querySelector<HTMLButtonElement>('.exit-room')!;
@@ -162,11 +167,12 @@ const actions = [
       spots.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
       if(!motion.matches && stage.animate) stage.animate([{opacity:.42,transform:'scale(1.035)'},{opacity:1,transform:'scale(1)'}],{duration:430,easing:'ease-out'});
       look?.(points[index]?.pose);
-      status.textContent=on?'Ilustrasi interior · Geser untuk melihat sekeliling':'Ilustrasi interior · Geser untuk memutar';
-      if(!on) visit.focus({preventScroll:true});
+      status.textContent=selected===-1?'Geser untuk melihat sekeliling':on?'Ilustrasi interior · Geser untuk melihat sekeliling':'Ilustrasi interior · Geser untuk memutar';
+      if(!on) (selected===-1?stroll:visit).focus({preventScroll:true});
       else if(!spots.contains(document.activeElement)) leave.focus({preventScroll:true});
     }
     leave.onclick=()=>walk(-1);
+    stroll.onclick=()=>walk(0);
     visit.onclick=()=>{
       if(floor===0 || floor===3) void start(undefined,1,selected,false,true);
       else walk(0);
@@ -255,7 +261,15 @@ const actions = [
       const plan=plans.find(p=>p.level===level);
       const assets=plan ?? unit;
       views[2].hidden=views[3].hidden=plans.length===1;
-      points=plan?.rooms??[];
+      // Camera stations on the road, in the same metre coordinates as jalan.bin.
+      points=street ? [
+        {label:'Sisi kiri',pose:[-17,-13.6,-7,-6,-.11]},
+        {label:'Depan rumah',pose:[-3,-13.9,-3,-4,-.12]},
+        {label:'Sisi kanan',pose:[17,-13.6,7,-6,-.11]},
+      ] : plan?.rooms??[];
+      leave.textContent=street?'← Kawasan':'← Denah';
+      walkNav.setAttribute('aria-label',street?'Jelajahi jalan Gardenville':'Jelajahi interior');
+      stroll.disabled=true;
       visit.disabled=true;
       spots.replaceChildren(...points.map(({label},i)=>{
         const b=document.createElement('button');
@@ -351,12 +365,14 @@ const actions = [
         if(signal.aborted || active!==session) return;
         const camera=await loadFlora(canvas,{
           mesh:assets.mesh!,light:assets.light!,mobile:assets.mobile!,mood:assets.mood!,
-          street:street?{mesh:dialog.dataset.street!,map:dialog.dataset.ground!,small:dialog.dataset.small!,leaves:dialog.dataset.leaves!}:undefined
+          relief:dialog.dataset.relief!,
+          surroundings:level===1 || level===2 ? dialog.dataset.surroundings : undefined,
+          street:street?{mesh:dialog.dataset.street!,map:dialog.dataset.ground!,small:dialog.dataset.small!,leaves:dialog.dataset.leaves!,sky:dialog.dataset.sky!,skySmall:dialog.dataset.skySmall!}:undefined
         },signal,framing,level,()=>time);
         await entry;
         if(!camera || signal.aborted || active!==session || !dialog.open) return;
         look=camera.look;
-        visit.disabled=false;
+        visit.disabled=stroll.disabled=false;
         illumination=camera.setTime;
         illumination(time);
         controls.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{
@@ -571,6 +587,12 @@ const actions = [
   .change svg { width:58px; height:58px; padding:17px; background:#fff; color:var(--forest); border-radius:50%; box-shadow:0 3px 15px #2338240d; transition:color .25s,background .25s }
   .change[data-step="-1"] svg { transform:rotate(180deg) }
   .change:hover svg { background:var(--forest); color:white }
+  .street-actions { display:none }
+  .street.ready:not(.walking):not(.fallback) .street-actions { display:flex; gap:10px }
+  .stroll { background:white; color:var(--forest); border-radius:40px; padding-inline:22px; font-weight:620; transition:background-color .25s }
+  .stroll:hover { background:#e3f5de }
+  [data-time=malam] .stroll { background:#193d32; color:white }
+  [data-time=malam] .stroll:hover { background:#285744 }
   .enter { padding:17px 24px; border-radius:40px; font-weight:640; background:var(--forest); color:#fff; display:flex; gap:30px; align-items:center; transition:background .25s }
   .enter span { color:#c3fa94; font-size:23px; line-height:1 }
   .enter:hover { background:#305745 }
@@ -580,11 +602,15 @@ const actions = [
   .street .panel { gap:10px }
   .street .status { display:none }
   .street:not(.ready) .status,.street.fallback .status { display:block }
+  .walking.street .controls { background:var(--forest); color:white; padding:4px }
+  .walking.street .controls button:hover { background:#ffffff24 }
+  .walking.street .controls button::before { background:#ffffff54 }
   .street .controls { background:transparent; color:var(--forest); padding:0; box-shadow:none }
   .street .controls button { width:42px; height:42px }
   .street .controls button:hover { background:white }
   .street .controls button::before { background:#1c332b33 }
   .street .identity h2 { font-size:clamp(38px,3.6vw,78px) }
+  @media(min-width:851px) { .street .identity { top:clamp(20px,3.4vh,46px) } }
   .ready.switching .stage { animation:slide-in .68s cubic-bezier(.2,.76,.22,1) }
   .backwards { --direction:-1 }
   @keyframes slide-in { from { opacity:0; transform:translateX(calc(var(--direction,1) * 14%)) scale(.97) } to { opacity:1; transform:none } }
@@ -609,6 +635,10 @@ const actions = [
     .identity h2,.street .identity h2 { font-size:clamp(26px,7.5vw,40px) }
     .status { font-size:12px }
   }
+  @media(max-width:600px) {
+    .street-actions { gap:6px }
+    .street .stroll,.street .enter { padding:14px; font-size:14px; gap:10px; white-space:nowrap }
+  }
   @media(max-width:390px) { .change { bottom:108px } }
   @media(max-width:340px) { .types button { padding-inline:6px } }
   @media(max-height:550px) and (orientation:landscape) {
@@ -617,7 +647,8 @@ const actions = [
     .types button { font-size:12px; padding:8px 5px }
     #flora-tour:not(.street) .framing { inset:81px 14% 0 }
     .street .framing { inset:42px 13% 38px }
-    .street .enter { padding:10px; font-size:12px; gap:7px; position:fixed; bottom:0; right:70px; white-space:nowrap }
+    .street .street-actions { position:fixed; bottom:10px; right:74px; gap:6px }
+    .street .enter,.street .stroll { padding:10px; font-size:12px; gap:6px; white-space:nowrap }
     .return { top:auto; bottom:11px; right:auto; left:15px }
     .details { top:auto; bottom:45px; right:auto; left:15px }
     .change { bottom:36%; left:14px }
@@ -675,6 +706,7 @@ const actions = [
   }
   @media(max-width:360px) {
     .time button { width:32px; height:34px }
+    .walk-nav .exit-room { padding-inline:9px; font-size:12px }
     .time svg { width:15px }
     .identity .estate-meta { font-size:9px }
   }
@@ -691,8 +723,8 @@ const actions = [
   .views .visit:hover { background:#b7eb75 }
   .visit:disabled { opacity:.65 }
   .sectioned .change,.sectioned .stage:has(:global(.zoomed)) ~ .change { display:none }
-  .walk-nav { position:absolute; top:24px; left:var(--edge); z-index:4; display:flex; gap:15px; align-items:center; color:#182e25 }
-  .walk-nav :global(button) { font-size:14px; font-weight:550; border-radius:45px; height:40px; padding:0 18px; white-space:nowrap }
+  .walk-nav { pointer-events:none; position:absolute; top:24px; left:var(--edge); z-index:4; display:flex; gap:15px; align-items:center; color:#182e25 }
+  .walk-nav :global(button) { pointer-events:auto; font-size:14px; font-weight:550; border-radius:45px; height:40px; padding:0 18px; white-space:nowrap }
   .destinations,.exit-room { display:flex; align-items:center; border-radius:45px; padding:4px; background:#fffffff2 }
   .walk-nav .exit-room { height:48px }
   .walk-nav :global(button:hover) { background:#dbeace }
@@ -721,6 +753,7 @@ const actions = [
   }
   @media(max-height:550px) and (orientation:landscape) {
     .walk-nav { display:flex; top:9px; gap:8px }
+    .walk-nav .exit-room { padding-inline:11px }
     .destinations { margin:0 }
     .walk-nav .exit-room { height:40px }
     .walk-nav :global(button) { height:32px; font-size:11px; padding-inline:8px }

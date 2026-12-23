@@ -4,7 +4,7 @@ const {currentPath} = Astro.props as { currentPath:string };
 const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.startsWith(href)) ? 'page' : undefined;
 ---
 <header class="home-nav" data-scenic={navigation.some(link=>link.href===Astro.url.pathname.replace(/\/?$/, '/')) ? 'true' : undefined}>
-  <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
+  <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">Taman Kopo<br/>Indah V</span></a>
   <nav class="home-nav-links" aria-label="Navigasi utama">
     {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}</a>)}
   </nav>
@@ -14,20 +14,17 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   </div>
 </header>
 <dialog id="mobile-menu" class="home-drawer" data-lenis-prevent aria-label="Menu navigasi" aria-modal="true" closedby="closerequest" inert>
-  <div class="drawer-surface" aria-hidden="true"></div>
   <div class="drawer-body">
     <nav class="drawer-links" aria-label="Navigasi ponsel">
-      {navigation.map(({title,href},i)=><a href={href} aria-current={active(href)}><small>0{i+1}</small>{title}<svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>)}
+      {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}<svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>)}
     </nav>
     <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <svg class="nav-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-    <p class="drawer-note">Taman Kopo Indah V<br/>Bandung Selatan</p>
   </div>
 </dialog>
 <div class="drawer-shade" aria-hidden="true"></div>
 <script>
   const header=document.querySelector<HTMLElement>('.home-nav')!;
   const menu=document.querySelector<HTMLDialogElement>('.home-drawer')!;
-  const surface=menu.querySelector<HTMLElement>('.drawer-surface')!;
   const body=menu.querySelector<HTMLElement>('.drawer-body')!;
   const trigger=header.querySelector('button')!;
   const first=menu.querySelector('a')!;
@@ -36,6 +33,12 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   // Watch a narrow band at the text baseline without reading layout on each scroll.
   const darkSections=document.querySelectorAll<HTMLElement>('.page-hero,.estate-dark,[data-panels]');
+  const footer=document.querySelector('.tki-footer');
+  // On tall screens a compact footer never reaches the header's baseline.
+  // Fade the fixed controls when the footer links come into view instead.
+  if(footer) new IntersectionObserver(([entry])=>{
+    header.toggleAttribute('data-footer',entry.isIntersecting);
+  },{rootMargin:'0px 0px -88px'}).observe(footer);
   let toneObserver:IntersectionObserver | undefined;
   function observeTone() {
     toneObserver?.disconnect();
@@ -72,7 +75,7 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
     header.classList.remove('is-menu-open');
     trigger.setAttribute('aria-expanded','false');
     trigger.setAttribute('aria-label','Buka menu');
-    const morph=surface.getAnimations().find(a=>'transitionProperty' in a && a.transitionProperty==='transform');
+    const morph=menu.getAnimations().find(a=>'transitionProperty' in a && a.transitionProperty==='transform');
     if (reduced.matches || !morph) menu.close();
     else {
       const finish=()=>{ if(menu.open && menu.classList.contains('is-closing')) menu.close(); };

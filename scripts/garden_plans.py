@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 DEPTH={'elara-1':9.,'calista-1':6.,'calista-2':7.,'edelweiss-1':7.,'edelweiss-2':8.,'peony-1':7.,'peony-2':7.5}
 WIDTH={'elara':6,'calista':6,'edelweiss':5,'peony':7}
-def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,media,bath,stairs):
+def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,media,bath,stairs,pendant,panels,prints,cabinets,faucet,burner,basin):
  d=DEPTH[f'{home}-{level}']
  def slab(x,y,X,Y):
   box('Slab','grout',x,y,-.23,X,Y,-.014)
@@ -11,16 +11,23 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
  def across(x,X,y):wall(x,y,X,y+.113)
  def along(x,y,Y):wall(x,y,x+.113,Y)
  def sofa(x,y,side=1):
+  if home!='edelweiss':
+   if home in ('calista','elara'):
+    box('Loft','oaklight',x,y,0,x+.056,y+1.858,2.7)
+   panels(x,y,side);panels(x,y+1.431,side)
+   prints(x,y+.93,side)
   def pad(mat,a,b,z,A,B,Z):
    x1,x2=sorted([x+side*a,x+side*A])
-   soft('Sofa',mat,x1,y+b,z,x2,y+B,Z,.066)
-  pad('walnut',0,0,.088,.822,1.86,.317)
+   soft('Pillow' if mat in ('olive','clay') else 'Sofa',mat,x1,y+b,z,x2,y+B,Z,.066)
+  pad('walnut',.054,.083,.003,.765,1.777,.175)
+  pad('wool',0,0,.1,.822,1.86,.312)
   pad('sand',0,0,.24,.236,1.86,.813)
   for a in (0,1.712):pad('wool',0,a,.25,.817,a+.145,.617)
   for a in (.16,.93):
    pad('cream',.17,a,.301,.819,a+.75,.484)
    pad('cream',.14,a,.468,.342,a+.76,.86)
-   pad('olive',.31,a+.044,.471,.502,a+.452,.786)
+  pad('olive',.32,.213,.462,.539,.613,.854)
+  pad('clay',.32,1.247,.462,.53,1.645,.825)
   u=x+side*1.49
   box('Carpet','rug',u-.687,y+.069,.001,u+.651,y+1.8,.019)
   disk('Coffee table','leather',u,y+.94,.025,.312,.176)
@@ -28,6 +35,7 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
   plant(u,y+.964,.388,.51)
   box('Books','clay',u-.123,y+.675,.391,u+.106,y+.828,.416)
  def dining(x,y,small=False,flip=False):
+  pendant(x,y)
   def point(a,b):return (x+b,y+a) if flip else (x+a,y+b)
   a,b=point(.71,.359)
   if small:disk('Dining table','oaklight',x,y,.732,.067,.521)
@@ -47,21 +55,18 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
     disk('Bowls','cream',u,v,.827,.032,.063)
   plant(x,y,.798,.48)
  def kitchen(x,y,length):
-  box('Counter','walnut',x,y,.032,x+length,y+.561,.825)
-  box('Worktop','slate',x,y-.017,.825,x+length,y+.575,.91)
+  if home not in ('peony','elara'):cabinets(x,y+.23,length)
+  basin(x,y-.017,x+length,y+.575,'slate','walnut',.825,.91,x+.055,y+.05,x+.564,y+.422)
   for i in range(4):
    a=x+length*i/4.
    box('Kitchen','oaklight',a+.014,y-.022,.119,a+length/4.-.008,y,.785)
    box('Kitchen','iron',a+.057,y-.054,.717,a+.23,y-.019,.737)
-  soft('Sink','metal',x+.055,y+.05,.911,x+.564,y+.486,.943)
-  soft('Sink','water',x+.091,y+.075,.943,x+.531,y+.42,.953)
-  box('Faucet','metal',x+.243,y+.44,.94,x+.276,y+.48,1.136)
-  box('Spout','metal',x+.243,y+.248,1.12,x+.276,y+.47,1.154)
+  faucet(x+.29,y+.466,.91)
   box('Hob','screen',x+length-.826,y+.03,.91,x+length-.034,y+.521,.943)
-  for a in [.643,.222]:disk('Hob','metal',x+length-a,y+.243,.943,.007,.137)
+  for a in [.643,.222]:burner(x+length-a,y+.243,.943,.137)
  def garden(x,y,X,Y):
   box('Courtyard','grass',x,y,.008,X,Y,.031)
-  for i in range(8):plant(x+.212+(X-x-.42)*i/7,Y-.31,.031,1.2 if i%3==0 else .524)
+  for i in range(8):plant(x+.212+(X-x-.42)*i/7,Y-.31,.031,1.2 if i%3==0 else .524,.286)
   for i in range(4):disk('Stone','porch',x+.26+i*(X-x-.52)/3,y+.36,.033,.028,.152,.125)
  def wc(x,y,X,Y):
   box('Floor tile','bath',x,y,.009,X,Y,.049)
@@ -94,7 +99,13 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
   across(4,5.9,3.91);across(4,5.9,5.92);along(4,4,5.15)
   wc(4.12,4.04,5.86,5.91);door(4.06,5.83,-.54,.649)
   media(.326,2.66);sofa(2.836,1.844,-1);dining(1.62,4.673)
-  kitchen(.141,7.08,1.78);box('Counter','walnut',.138,6.052,.04,.699,7.09,.89)
+  kitchen(.141,7.08,1.78)
+  box('Counter','walnut',.138,6.052,.04,.699,7.06,.825)
+  box('Worktop','slate',.138,6.052,.825,.718,7.062,.91)
+  for j in range(2):
+   a=6.07+j*.486
+   box('Kitchen','oaklight',.699,a,.119,.716,a+.47,.785)
+   box('Kitchen','iron',.715,a+.127,.717,.741,a+.338,.737)
   garden(.131,7.82,2.898,8.87);pane(.14,7.68,1.85)
   plant(.363,5.541,0,.756)
   return
@@ -171,7 +182,7 @@ if __name__=='__main__':
  from flora_interiors import furnish
  tmp=Path('.astro/site-tests/flora')
  palette=json.loads((tmp/'model.json').read_text())[0]
- for key in DEPTH:
+ for key in [*DEPTH,'flora-1','flora-2']:
   home,level=key.split('-')
   objects=[]
   def shape(name,material,v,polygons):
@@ -181,5 +192,6 @@ if __name__=='__main__':
    shape(name,mat,[(a,b,c) for c in(z,Z) for b in(y,Y) for a in(x,X)],
       [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(1,3,7,5),(0,4,6,2)])
   furnish(int(level),box,shape,home)
+  if home=='flora': key='floor'+level
   (tmp/(key+'.json')).write_text(json.dumps([palette,objects]))
 

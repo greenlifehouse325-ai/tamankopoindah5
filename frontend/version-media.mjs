@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,11 @@ export function versionMedia(dir) {
     const versioned = html.replace(localMedia, path => {
       if (!versions.has(path)) {
         const bytes = readFileSync(join(root, path));
+        // Vercel can serve octet streams without HTTP compression. Keep the
+        // original as a fallback and build just one lossless copy per mesh.
+        if(path.startsWith('/media/flora/') && path.endsWith('.bin')){
+          writeFileSync(join(root, path.slice(0,-4)+'.packed.bin'),gzipSync(bytes,{level:9}));
+        }
         versions.set(path, createHash('sha256').update(bytes).digest('hex').slice(0,16));
       }
       return path + '?v=' + versions.get(path);

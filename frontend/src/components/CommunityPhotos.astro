@@ -3,16 +3,16 @@ import RailControls from './RailControls.astro';
 import { photo } from '../data/estate';
 const items = [
   {title:'Pemeriksaan unit', start:0, file:''},
-  {title:'Penandatanganan', start:9, file:'pengunjung-mengisi-formulir'},
+  {title:'Penandatanganan dokumen', start:9, file:'pengunjung-mengisi-formulir'},
   {title:'Penyerahan kunci', start:13, file:'konsultasi-pengunjung'},
   {title:'Kunjungan rumah contoh', file:'acara-pengunjung-02'},
-  {title:'Konsultasi dengan tim TKI', file:'konsultasi-marketing'},
+  {title:'Konsultasi dengan tim pemasaran', file:'konsultasi-marketing'},
   {title:'Pertemuan dengan pengunjung', file:'acara-pengunjung-01'},
 ];
 ---
-<section id="pertemuan" aria-labelledby="community-heading">
+<section class="estate-dark" id="pertemuan" aria-labelledby="community-heading">
   <div class="estate-head" data-scroll-reveal>
-    <h2 class="estate-title" id="community-heading">Bertemu di <strong>Taman Kopo Indah</strong></h2>
+    <h2 class="estate-title" id="community-heading">Kunjungan dan <strong>serah terima unit</strong></h2>
     <RailControls target="serah-terima" label="Dokumentasi"/>
   </div>
   <div id="serah-terima" class="chapters" data-lenis-prevent-horizontal data-scroll-reveal>
@@ -65,9 +65,9 @@ const items = [
 </script>
 <style>
   section {
-    --green:#00e839;
+    --green:#113e31;
     margin:clamp(32px,4vw,74px) var(--side) 0; padding:clamp(28px,3.2vw,66px);
-    background:var(--green); color:#08160e; border-radius:clamp(24px,2.5vw,42px);
+    background:var(--green); color:white; border-radius:clamp(24px,2.5vw,42px);
   }
   .estate-head { align-items:center }
   h2 { font-weight:400 }
@@ -80,7 +80,7 @@ const items = [
   figure {
     --pad:clamp(18px,2vw,38px);
     position:relative; flex:0 0 32%; margin:0; background:#14221f; color:white;
-    scroll-snap-align:start; aspect-ratio:.87; overflow:hidden; border-radius:14px;
+    scroll-snap-align:start; aspect-ratio:.87; overflow:hidden; border-radius:var(--photo-radius);
   }
   a:focus-visible,button:focus-visible { outline:3px solid white; outline-offset:-5px }
   img,video,a { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
@@ -96,7 +96,7 @@ const items = [
     background:linear-gradient(#041210a6,transparent 36%);
   }
   button { position:absolute; top:8px; right:8px; width:40px; height:40px; background:#0009; border-radius:50% }
-  svg { padding:12px; width:44px; height:44px; background:var(--green); color:#06130b; border-radius:50% }
+  svg { padding:12px; width:44px; height:44px; background:#e9f7ec; color:var(--green); border-radius:50% }
   @media(hover:hover) and (prefers-reduced-motion:no-preference) {
     img { transition:transform .85s var(--ease) }
     figure:hover img { transform:scale(1.04) }

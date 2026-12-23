@@ -94,7 +94,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
   .list { border-bottom:1px solid var(--rule) }
   summary { display:grid; grid-template-columns:min(9vw,150px) 1fr 19% 16% 35px; align-items:center; gap:2.8%; padding:18px 0; list-style:none; cursor:pointer; font-size:clamp(15px,1.25vw,21px) }
   summary::-webkit-details-marker { display:none }
-  .thumb { aspect-ratio:1.5; overflow:hidden }
+  .thumb { border-radius:10px; aspect-ratio:1.5; overflow:hidden }
   .thumb :global(img) { width:100%; height:100%; object-fit:cover; transition:scale .55s var(--ease) }
   summary:hover .thumb :global(img) { scale:1.1 }
   summary span,.name>div { display:block; font-size:clamp(12px,.97vw,16px); color:var(--quiet); margin-top:5px }

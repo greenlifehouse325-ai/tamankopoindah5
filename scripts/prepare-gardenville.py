@@ -42,6 +42,7 @@ def build(key):
   elif 'kusen' in low or max(rgba[:3])<77:color='iron'
   elif max(rgba[:3])<180:color='smoke'
   elif mat=='Stacy_Shirt':color='stucco'
+  if tree=='/326x13/6/0':color='door'
   if n>650 and size.max()<=1.4:continue
   append(tree,color,t)
   if color=='glass' and size[0]>.45 and size[1]<.25 and size[2]>1.1 and l[1]<center[1]+1:
@@ -51,7 +52,28 @@ def build(key):
  top={'elara':-.51,'calista':-.006,'peony':-.045,'edelweiss':.78}[key]
  box('plinth',x-width/2+.005,y-depth/2,bottom-.04,x+width/2-.005,y+depth/2,top)
  if key=='elara':
-  box('lawn',4.33,2.025,-.47,5.311,6.96,-.345)
+  box('lawn',4.57,2.76,-.446,5.255,6.96,-.318)
+  # Keep the footprint of the source lock, without the high-poly mechanism.
+  box('iron',.941,9.075,.938,.994,9.122,1.246)
+  box('brass',.84,9.047,1.046,.98,9.076,1.07)
+  # A repeated tuft uses only two triangles per blade. The source planter
+  # is narrower at the kerb, with the tree offset towards the front.
+  rng=np.random.default_rng(141)
+  blades=[[] for _ in range(4)]
+  for i in range(64):
+   y0=2.83+3.99*i/64
+   x0=4.91+rng.uniform(-1,1)*(.165 if y0<3.52 else .265)
+   height=rng.uniform(.21,.394)
+   for j in range(6):
+    a=j*2.4+i
+    base=np.array([x0,y0,-.342])
+    side=np.array([np.sin(a),-np.cos(a),0])*rng.uniform(.018,.045)
+    up=np.array([0,0,height*rng.uniform(.62,1.22)])
+    lean=np.array([np.cos(a),np.sin(a),0])*rng.uniform(.063,.182)
+    mid=base+up*.65+lean*.31
+    blades[(i+j)%4].extend([[base,mid+side,mid-side],[mid-side,mid+side,base+up+lean]])
+  for group,mat in zip(blades,['leaf1','leaf2','leaf3','leaf4']):
+   append('Garden strip',mat,np.asarray(group))
  if key=='calista':box('paving',2.82,116.65,.001,8.782,117.72,.01)
  for name,mat,v,f in flora:
   if not name.startswith('Garden /'):continue

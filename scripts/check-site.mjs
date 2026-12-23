@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -31,9 +32,10 @@ let links = 0;
 for (const [path, html] of pages) {
   if(path!=='/404.html'){
     assert(!html.includes('id="panduan"'),path+' masih memuat bagian tambahan');
-    const footer=html.slice(html.indexOf('<footer class="tki-footer"'));
-    assert(footer.includes('id="tim"'),path + ' tanpa kontak langsung');
-    for (const {phone} of catalog.site.marketing) assert(footer.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
+    const footer=html.indexOf('<footer class="tki-footer"');
+    const team=html.slice(0,footer).match(/<section\b[^>]* id="tim"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert(footer>0 && team && !html.includes('tki-footer-invite'),path+' perlu kontak terpisah sebelum footer');
+    for (const {phone} of catalog.site.marketing) assert(team.includes('https://wa.me/'+phone+'?'),path+' tanpa WhatsApp '+phone);
   }
   const contacts = html.match(/<details class="quick-chat"[\s\S]*?<\/details>/)?.[0];
   assert(contacts?.includes('<summary'),path+' tanpa pilihan WhatsApp');
@@ -83,9 +85,15 @@ const options = buttons.map(match=>Number(match[1]));
 assert.equal(new Set(options).size,10,'Jumlah lokasi pada peta kawasan');
 assert.deepEqual(options.slice(1,10),options.slice(10),'Nama dan tombol lokasi pada peta harus berpasangan');
 assert.match(garden, /class="enter"[^>]*>Lihat tipe rumah/);
+assert.match(pages.get('/'), /href="\/hunian\/#peta-kawasan"[^>]*>Model Rumah</);
+assert.match(garden, /class="stroll"[^>]*>Dari jalan</);
 const tour = garden.split('id="flora-tour"')[1].split('</dialog>')[0];
 assert.deepEqual([...tour.matchAll(/data-step="(-?1)"/g)].map(m=>m[1]),['-1','1']);
 for (const time of ['pagi','sore','malam']) assert(tour.includes('data-time="'+time+'"'));
+for(const texture of ['relief','langit','langit-mobile']){
+  const file='/media/flora/'+texture+'.webp';
+  assert(tour.includes(file+'?v=') && existsSync(join(root,file)),file+' belum tersedia');
+}
 const houses=['flora','elara','calista','edelweiss','peony'];
 const floors=['floor1','floor2','elara-1',...houses.slice(2).flatMap(key=>[key+'-1',key+'-2'])];
 const sections=houses.filter(key=>key!=='elara').map(key=>key+'-open');
@@ -98,6 +106,8 @@ for(const model of [...houses,...floors,...sections,'jalan']){
     assert(garden.includes(light+'?v=') && existsSync(join(root,light)),light+' belum tersedia');
   }
   const mesh = readFileSync(join(root,'media/flora/'+model+'.bin'));
+  const packedMesh=readFileSync(join(root,'media/flora/'+model+'.packed.bin'));
+  assert(packedMesh.length<mesh.length && gunzipSync(packedMesh).equals(mesh),model+' hasil kompresi tidak sesuai');
   const vertices = mesh.readUInt32LE(0);
   const indices = mesh.readUInt32LE(4)+mesh.readUInt32LE(8);
   const start = 12+vertices*14;
@@ -105,6 +115,20 @@ for(const model of [...houses,...floors,...sections,'jalan']){
   const validHull = model==='jalan' ? hull===0 : hull>0 && hull%6===0;
   assert(vertices>0 && vertices<65536 && indices>0 && indices%3===0 && validHull,'Format model salah untuk '+model);
   for(let i=0;i<indices;i++) assert(mesh.readUInt16LE(start+2*i)<vertices,'Indeks segitiga di luar batas untuk '+model);
+  if(floors.includes(model) || sections.includes(model)){
+    const kinds=new Set(Array.from({length:vertices},(_,i)=>mesh[12+i*14+13]));
+    assert(kinds.has(14),model+' tanpa perabot berlapis kain');
+    // UVs on upholstery must retain both daylight factors after packing the two floors.
+    const sun = [false,false];
+    for(let i=0;i<vertices;i++){
+      const offset=12+i*14;
+      if(mesh[offset+13]!==14)continue;
+      if(mesh.readUInt16LE(offset+6)>0)sun[0]=true;
+      if(mesh.readUInt16LE(offset+8)>0)sun[1]=true;
+    }
+    assert(sun.every(Boolean),model+' tidak memiliki pencahayaan pagi atau sore pada kain');
+    assert.equal([11,12,13].some(kind=>kinds.has(kind)),floors.includes(model),model+' salah potongan interior');
+  }
   if(floors.includes(model)){
     // Room camera positions use the floor plan centre as the local origin.
     for(const axis of [0,2]){
@@ -194,7 +218,7 @@ for(const place of catalog.clusters) {
   assert(!place.soldUnits?.length && place.availability!=='Sudah terjual');
   assert(home.includes('/cluster/'+place.slug+'/'));
 }
-assert(home.includes('Bertemu di') && home.includes('Semakin lengkap, semakin indah.'));
+assert(home.includes('Kunjungan dan') && home.includes('serah terima unit') && home.includes('Semakin lengkap, semakin indah.'));
 assert(!home.includes('<dialog id="film-room"'));
 assert.equal((home.match(/href="\/media\/tradepoint\.mp4\?v=[\da-f]{16}#t=\d+"/g) ?? []).length, 3);
 assert.equal((home.match(/<video\b[^>]*\bplaysinline\b/g) ?? []).length, 4);

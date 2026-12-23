@@ -47,7 +47,7 @@ import { films } from '../data/films';
   room.querySelector<HTMLButtonElement>('.close')!.onclick=toggle;
 </script>
 <style>
-  .cinema { position:relative; color:white; background:#0c110e }
+  .cinema { border-radius:var(--photo-radius); overflow:hidden; position:relative; color:white; background:#0c110e }
   video { display:block; width:100%; aspect-ratio:1.52; object-fit:cover }
   video:fullscreen { width:100%; height:100%; object-fit:cover; max-height:none }
   .close { position:absolute; top:10px; right:10px; background:#0009; width:42px; height:42px; border-radius:50% }

@@ -46,6 +46,14 @@ const locations=[
             style={'left:'+x/9.6+'%;top:'+y/6.78+'%'}>{name}</button>)}
         </div>
       </div>
+      <div class="return-slot">
+        <button type="button" class="map-return" hidden>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7"/>
+          </svg>
+          Kembali
+        </button>
+      </div>
       <div class="zoom" role="group" aria-label="Ukuran peta">
           <button type="button" aria-label="Perbesar peta" title="Perbesar peta">+</button>
           <button type="button" aria-label="Perkecil peta" title="Perkecil peta">−</button>
@@ -74,21 +82,24 @@ const locations=[
   const controls=[...document.querySelectorAll<HTMLButtonElement>('.explorer [data-index]')];
   const panels=[...document.querySelectorAll<HTMLElement>('.selection .legend')];
   const [plus,minus,reset]=document.querySelectorAll<HTMLButtonElement>('.explorer .zoom button');
+  const back=document.querySelector<HTMLButtonElement>('.explorer .map-return')!;
   let scale=1,cx=.5,cy=.5;
   let drag:{id:number,x:number,y:number}|undefined;
   function render() {
     cx=Math.max(.5/scale,Math.min(1-.5/scale,cx));
     cy=Math.max(.5/scale,Math.min(1-.5/scale,cy));
     atlas.style.transform='translate('+((.5-cx*scale)*100)+'%,'+((.5-cy*scale)*100)+'%) scale('+scale+')';
+    if(!drag) atlas.style.setProperty('--pin-scale',String(1/scale));
     frame.classList.toggle('closer',scale>1);
     plus.disabled=scale===3;
     minus.disabled=scale===1;
+    back.hidden=scale===1;
   }
   function select(i:number) {
+    if(i===0) i=-1; // Gardenville opens the tour, without retaining a previous zoom.
     controls.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.index)===i)));
     panels.forEach((panel,n)=>panel.hidden=n!==i+1);
-    if(i===0) return; // The Gardenville trigger starts the cloud transition.
-    if(i<0) scale=1;
+    if(i<0) { scale=1; cx=cy=.5 }
     else {
       const marker=atlas.querySelector<HTMLElement>('[data-index="'+i+'"]')!;
       cx=parseFloat(marker.style.left)/100;
@@ -98,7 +109,8 @@ const locations=[
     render();
   }
   function zoom(change:number) {
-    scale=Math.min(3,Math.max(1,scale+change));
+    if(scale+change<=1.0001) return select(-1);
+    scale=Math.min(3,scale+change);
     render();
   }
   controls.forEach(item=>item.onclick=()=>{
@@ -112,6 +124,13 @@ const locations=[
   plus.onclick=()=>zoom(.45);
   minus.onclick=()=>zoom(-.45);
   reset.onclick=()=>select(-1);
+  back.onclick=()=>{
+    select(-1);
+    frame.focus({preventScroll:true});
+  };
+  document.getElementById('peta-kawasan')!.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !back.hidden) back.click();
+  });
   frame.addEventListener('pointerdown',e=>{
     if(scale<=1 || e.button!==0 || (e.target as Element).closest('button')) return;
     frame.setPointerCapture(e.pointerId);
@@ -161,6 +180,13 @@ const locations=[
   .atlas,.atlas img { position:absolute; inset:0; width:100%; height:100%; transform-origin:0 0 }
   .atlas img { pointer-events:none }
   .dragging { cursor:grabbing }
+  .return-slot { position:absolute; z-index:1; top:0; left:0; height:70.647cqw; padding:14px; pointer-events:none }
+  .map-return:not([hidden]) {
+    position:sticky; top:calc(var(--sticky-nav-offset) + 12px); display:flex; align-items:center; gap:8px;
+    background:var(--forest); color:white; border-radius:44px; padding:0 17px; min-height:44px; font-size:15px;
+    font-weight:600; box-shadow:0 3px 14px #142c2140; pointer-events:auto; transition:background-color .2s;
+  }
+  .map-return:hover { background:#105437 }
   .zoom { display:flex; z-index:1; align-items:center; position:absolute; top:calc(70.647cqw - 65px); right:16px; padding:3px; background:#fff; color:var(--forest); border-radius:45px; box-shadow:0 4px 20px #0b181a4d }
   .zoom button { display:grid; place-items:center; width:43px; height:43px; border-radius:50%; line-height:1; font-size:24px }
   .zoom button:hover { background:#e4eedf }
@@ -170,7 +196,7 @@ const locations=[
   .marker[data-index="7"] { width:14.2% }
   .marker:hover,.marker[aria-pressed=true] { background:#d0faa9; color:#0b2416 }
   .marker:focus-visible { outline-color:white; outline-offset:2px }
-  .atlas :global(.pin) { background:#c3fa94; color:#132b21; font-weight:680; font-size:clamp(12px,1.54cqw,22px); border-color:white; height:max(35px,5.8%); min-width:18%; padding:0 1.8cqw }
+  .atlas :global(.pin) { transform:translate(-50%,-50%) scale(var(--pin-scale,1)); background:#c3fa94; color:#132b21; font-weight:680; font-size:clamp(12px,1.54cqw,22px); border-color:white; height:max(35px,5.8%); min-width:18%; padding:0 1.8cqw }
   .atlas :global(.pin svg) { color:currentColor }
   .atlas :global(.pin:hover) { background:white; color:var(--forest) }
   .legend { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding-top:19px; color:#495849; font-size:clamp(14px,1vw,19px); line-height:1.55 }
@@ -178,6 +204,7 @@ const locations=[
   strong,.legend a { color:var(--forest); font-weight:620 }
   .legend a { flex:none; margin-right:22px; border-bottom:1px solid var(--rule) }
   @media(prefers-reduced-motion:no-preference) {
+    .atlas :global(.pin) { transition:transform .72s cubic-bezier(.25,.75,.16,1),background .25s,color .25s }
     .window:not(.dragging) .atlas { transition:transform .72s cubic-bezier(.25,.75,.16,1) }
   }
   @media(min-width:951px) and (max-width:1200px) {
@@ -200,16 +227,19 @@ const locations=[
     .marker[data-index="8"] { padding:0 .5cqw; font-size:1.59cqw }
     .zoom button { width:33px; height:33px; font-size:20px }
     .window { border-radius:14px }
-    .atlas :global(.pin) { height:8%; font-size:clamp(9px,2cqw,13px); gap:3px; padding:0 6px }
+    .atlas :global(.pin) { height:max(30px,8%); font-size:clamp(11px,2cqw,13px); gap:3px; padding:0 6px }
+    .atlas :global(.pin)::after { content:""; position:absolute; inset:-7px 0 }
     .atlas :global(.pin svg) { width:14px }
   }
   @media(max-width:600px) {
     .selection { padding:55px 0 0 }
+    .return-slot { height:auto; top:calc(70.647cqw + 9px); left:auto; right:0; padding:0 }
+    .map-return:not([hidden]) { position:static; font-size:14px; gap:6px; padding:0 13px; box-shadow:none }
 
     .zoom { right:auto; left:0; top:calc(70.647cqw + 9px); background:#f1f5ef; box-shadow:none }
     .zoom button { width:38px; height:38px }
   }
-  .embedded { padding-top:var(--space); background:white }
+  .embedded { scroll-margin-top:calc(-1 * var(--sticky-nav-offset) - 12px); padding-top:max(var(--space),calc(var(--nav-height) + 16px)); background:white }
   .embedded .map-title { margin-top:14px }
   @media(min-width:951px) {
     .embedded { grid-template-columns:1fr; gap:22px }

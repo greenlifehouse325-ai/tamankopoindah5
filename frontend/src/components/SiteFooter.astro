@@ -10,22 +10,54 @@ const subject = place?.name ?? ({
   komersial:'ruang usaha', hunian:'pilihan rumah', pengelolaan:'fasilitas kawasan',
 } as Record<string,string>)[page] ?? 'Taman Kopo Indah V';
 ---
-<footer class="tki-footer">
-  <section class="tki-footer-invite" id="tim" aria-labelledby="team-title">
-    <h2 id="team-title">Hubungi tim<br />pemasaran</h2>
-    <div>
-      {site.marketing.map(person => (
-        <a class="tki-footer-cta" href={whatsapp('saya ingin bertanya tentang '+subject+'.',person)} target="_blank" rel="noopener">
-          <strong>{person.name}</strong> WhatsApp <span aria-hidden="true">↗</span>
-        </a>
-      ))}
-    </div>
-  </section>
-  <div class="tki-footer-grid">
-    <a class="tki-footer-brand" href="/" title="Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="45" height="55" alt="" loading="lazy" /><span>taman kopo<br />indah <sup>V</sup><small>Bandung Selatan</small></span></a>
-    <nav aria-label="Jelajahi website"><h3>Jelajahi</h3>{navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}<a href="/brosur/">Brosur dan peta</a></nav>
-    <div class="tki-footer-office"><h3>Kantor pemasaran</h3><p>{site.address}</p><a href={site.maps} target="_blank" rel="noopener">Lihat peta <span aria-hidden="true">↗</span></a><p class="tki-footer-hours">{site.hours[0]}<br />{site.hours[1]}</p></div>
-    <div class="tki-footer-contact"><h3>Hubungi kami</h3><a href={`tel:${site.phoneHref}`}>{site.phone}</a><a class="tki-footer-email" href={`mailto:${site.email}`}>{site.email}</a></div>
+<section class="tki-team" id="tim" aria-labelledby="team-title">
+  <div class="tki-team-row">
+    <h2 id="team-title">Tim pemasaran</h2>
+    {site.marketing.map(person => (
+      <a href={whatsapp('saya ingin bertanya tentang '+subject+'.',person)} target="_blank" rel="noopener">
+        {person.name}
+        <span>WhatsApp <span aria-hidden="true">&#8599;</span></span>
+      </a>
+    ))}
   </div>
-  <div class="tki-footer-bottom"><span>© {year} Taman Kopo Indah V</span><div><a href={site.instagram} target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a><a href="#home">Kembali ke atas <span aria-hidden="true">↑</span></a></div></div>
+</section>
+<footer class="tki-footer">
+  <div class="tki-footer-card">
+    <div class="tki-footer-grid">
+      <nav aria-label="Jelajahi website">
+        <h2>Jelajahi</h2>
+        {navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}
+        <a href="/brosur/">Brosur dan peta</a>
+      </nav>
+      <section class="tki-footer-office">
+        <h2>Kantor pemasaran</h2>
+        <p>{site.address}</p>
+        <a href={site.maps} target="_blank" rel="noopener">Lihat peta <span aria-hidden="true">↗</span></a>
+        <p class="tki-footer-hours">{site.hours[0]}<br />{site.hours[1]}</p>
+      </section>
+      <section class="tki-footer-contact">
+        <h2>Hubungi kami</h2>
+        <a href={`tel:${site.phoneHref}`}>
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 3 2 5-2 2a13 13 0 0 0 5.8 5.8l2-2 5 2V19a2 2 0 0 1-2.2 2A18 18 0 0 1 3 5.2 2 2 0 0 1 5 3Z"/></svg>
+          {site.phone}
+        </a>
+        <a href={`mailto:${site.email}`}>
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>
+          {site.email}
+        </a>
+        <a href={site.instagram} target="_blank" rel="noopener">
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".6"/></svg>
+          Instagram
+        </a>
+      </section>
+    </div>
+    <div class="tki-footer-bottom">
+      <a class="tki-footer-brand" href="/" aria-label="Taman Kopo Indah V, Beranda">
+        <img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt="" loading="lazy" />
+        <span>Taman Kopo<br />Indah V</span>
+      </a>
+      <span>© {year} Taman Kopo Indah V</span>
+      <a href="#home">Kembali ke atas <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
 </footer>

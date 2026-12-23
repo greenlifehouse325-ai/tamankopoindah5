@@ -102,6 +102,20 @@ for i in range(222):
  else:x,y=-25.58+(i-164)*.885,9.36
  w=rnd(.34,.64)
  mass(x,y,-3.26,(w,.52,rnd(.32,.72)),[(108,131,50),(73,107,51),(116,132,53),(82,111,58)][int(i/11)%4],5)
+# Mix sparse and dense crowns around the existing Elara tree trunks.
+# The planting beds follow each mirrored lot, leaving the driveway clear.
+for k in range(8):
+ x=(k-3.5)*6+(2.42 if k%2 else -2.42)
+ green=np.array(rand.choice([(91,124,56),(94,130,60),(105,138,53),(72,113,49)]))
+ height=rnd(-1.04,-.78)
+ for i in range(7):
+  t=i*2.4+k
+  spread=.46*(1-i*.12)
+  r=rnd(.42,.56)
+  mass(x+spread*cos(t),-5.9+spread*sin(t),height+.086*i,(r,r*.94,r*.89),green*rnd(.82,1.15))
+ for j in range(6):
+  mass(x+rnd(-.09,.09),-5.2+.52*j,-3.05,(.29,.39,rnd(.26,.43)),
+       np.array([(74,100,34),(113,133,50),(121,139,45)][j//2])*rnd(.84,1.1))
 for x in [-23.7,-14,-8.6,0,11,17,24.74]:
  box(x-.074,-16.95,-3.52,x+.074,-16.8,-2.81,metal)
  box(x-.078,-16.96,-2.86,x+.078,-16.79,-2.74,(255,241,188),4)
@@ -121,7 +135,24 @@ count,solid,_=struct.unpack_from('<III',buf)
 points=np.frombuffer(buf,'<i2',count*7,12).reshape(-1,7)[:,:3]*.001
 idx=np.frombuffer(buf,'<u2',solid,12+count*14).reshape(-1,3)
 scene=rtcore_scene.EmbreeScene()
-triangles=[data[np.asarray(faces),:3]]
+# The leaf geometry uses transparent cards. Blocking sunlight with the whole
+# rectangle bakes solid black patches into the road. Trace small leaf clusters
+# inside each card instead, without adding geometry to the browser mesh.
+quads=np.asarray(faces).reshape(-1,2,3)
+is_leaf=data[quads[:,0,0],-1]==8
+triangles=[data[quads[~is_leaf].reshape(-1,3),:3]]
+corners=data[quads[is_leaf,0],:3]
+axis=(corners[:,1]-corners[:,0])*.5
+rise=(corners[:,2]-corners[:,1])*.5
+centers=(corners[:,2]+corners[:,0])*.5
+clusters=np.random.default_rng(884)
+for j in range(16):
+ angle=clusters.uniform(0,pi*2,(len(centers),1))
+ spread=clusters.uniform(.02,.69,(len(centers),1))
+ mid=centers+(axis*np.cos(angle)+rise*np.sin(angle))*spread
+ a=axis*clusters.uniform(.06,.17,(len(mid),1))
+ b=rise*clusters.uniform(.065,.18,(len(mid),1))
+ triangles.append(np.stack([mid-a-b,mid+a-b,mid+b],axis=1))
 for k in range(8):
  triangles.append(points[idx]*[1 if k%2 else -1,1,1]+[(k-3.5)*6,0,0])
 mesh=TriangleMesh(scene,np.concatenate(triangles).astype('f'))
@@ -133,7 +164,11 @@ def tile(X,Y):
  dots=(np.abs(X*2.5-np.round(X*2.5))<.031)|(np.abs(Y*2.5-np.round(Y*2.5))<.036)
  color[:]=[186,180,165]
  color+=(np.sin(4.49*paver)*8-dots*23)[:,:,None]
- color[road]=[92,94,95]
+ color[road]=[104,105,105]
+ # Slightly uneven aggregate, plus muted wear in the wheel tracks.
+ ripple=np.sin(X*1.32+np.sin(Y*1.12))*1.8+np.sin(X*.36-Y*3.)*1.4
+ wear=np.exp(-((abs(Y+11.9)-1.21)**2)*3.1)
+ color[road]+=(ripple[road]+wear[road]*5)[:,None]
  color[lawn]=[99,127,52]
  gutter=np.minimum(abs(Y+8.86),abs(Y+14.94))
  color[gutter<.18]=[197,193,178]
@@ -150,8 +185,8 @@ def tile(X,Y):
   ray=rng.normal(size=v.shape)
   ray[:,2]=abs(ray[:,2])+.04
   ao+=np.minimum(1,rays(ray)/1.3)/6
- sun=sum((rays(rng.normal(0,.061,v.shape)+[-.62,-1,.88])>20)*.125 for _ in range(8))
- return np.clip(color*(.32+.29*ao+.39*sun)[:,:,None],0,255).astype('B')
+ sun=sum((rays(rng.normal(0,.023,v.shape)+[-.62,-1,.88])>20)*.125 for _ in range(8))
+ return np.clip(color*(.33+.34*ao+.33*sun)[:,:,None],0,255).astype('B')
 with (tmp/'jalan.rgb').open('wb') as f:
  for block in np.array_split(np.linspace(-18.9,10.2,1024),32):
   f.write(tile(*np.meshgrid(np.linspace(-26.4,26.4,2048),block)).tobytes())

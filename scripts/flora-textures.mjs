@@ -25,7 +25,7 @@ for (const home of ['elara','edelweiss','calista','peony','flora']){
     await atlas('mood').resize(width/2).webp({quality:90,smartSubsample:true}).toFile(out+'/'+file+'-mood.webp');
   }
 }
-// RGB stores the warm-light mask, afternoon sun visibility, and ambient occlusion.
+// RGB stores the warm-light mask, afternoon sun, and morning sun (indoors) or ambient visibility (outside).
 for(const scene of ['flora','floor1','floor2','elara','calista','edelweiss','peony']){
   await sharp(readFileSync('.astro/site-tests/flora/'+scene+'.mood'),{raw:{width:2048,height:2048,channels:3}})
     .resize(1024).webp({quality:89,smartSubsample:true}).toFile(out+'/'+scene+'-mood.webp');
