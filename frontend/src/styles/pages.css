@@ -1,40 +1,47 @@
-/* Setiap halaman memakai visual TKI sendiri dengan ruang langit untuk teks. */
-.page-hero{height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr);background:#f5f6f1;overflow:hidden;color:#171717}
-.page-hero-copy{display:flex;align-items:flex-start;justify-content:space-between;gap:50px;padding:calc(var(--nav-height) + 36px) var(--side) 28px;background:#f5f6f1}
-.page-hero-heading{width:65%;max-width:950px}
-.page-hero h1{font-size:clamp(46px,5.5vw,82px);font-weight:450;line-height:1.06;letter-spacing:-.055em;text-wrap:balance}
-.page-hero h1>span{display:block}
-.page-eyebrow{font-size:11px;font-weight:550;letter-spacing:.1em;text-transform:uppercase;margin-bottom:17px;color:#60645b}
-.page-hero-description{width:31.7%;max-width:340px;padding-top:12px;font-size:18px;line-height:1.6;letter-spacing:-.025em}
-.page-hero-visual{min-height:0;overflow:hidden}
-.page-hero-visual img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;mask-image:linear-gradient(to bottom,transparent,#000 30px)}
-.page-hero .hero-book{margin-top:25px}
-.page-hero--sky{position:relative;isolation:isolate;display:block;background:linear-gradient(135deg,#b6d7f5,#a4cdf2 65%,#c4e1f7)}
-.page-hero--sky::before{content:'';position:absolute;inset:0;z-index:-2;background-image:var(--hero-image);background-position:50% 0;background-size:cover;mask-image:linear-gradient(#000,transparent 47%);pointer-events:none}
-.page-hero--sky .page-hero-copy{position:relative;z-index:1;background:transparent}
-@media(max-width:960px) and (max-resolution:1dppx) { .page-hero--sky::before{background-image:var(--hero-small)} }
-.page-hero--sky .page-hero-visual{position:absolute;inset:0;z-index:-1}
-.page-hero--sky .page-hero-visual img{position:absolute;bottom:0;left:0;width:100%;height:auto;object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to bottom,transparent,#000 17%)}
-@media(min-width:701px) and (max-height:650px){.page-hero-copy{padding-top:calc(var(--nav-height) + 22px);padding-bottom:22px}.page-hero h1{font-size:clamp(40px,7.8svh,56px)}.page-hero-description{font-size:15px;line-height:1.5}.page-eyebrow{margin-bottom:12px}.page-hero .hero-book{margin-top:20px}}
-@media(max-width:1000px){.page-hero-copy{gap:30px}.page-hero-description{font-size:16px}}
-@media(max-width:700px){.page-hero-copy{display:block;padding:calc(var(--nav-height) + 28px) var(--side) 24px}.page-hero-heading{width:100%}.page-hero h1{font-size:clamp(38px,7.8vw,54px)}.page-hero-description{font-size:16px;line-height:1.6;width:100%;padding-top:0;margin-top:20px;max-width:370px}.page-hero-visual img{object-position:48% 60%}.page-eyebrow{font-size:10px;margin-bottom:14px}.page-hero .hero-book{margin-top:20px;min-height:44px;padding:12px 21px}}
-@media(max-width:479px){.page-hero h1{font-size:40px}.page-hero-description{font-size:15px;max-width:320px}.page-hero .hero-book{font-size:12px}}
-@media(max-width:700px) and (max-height:680px){.page-hero-copy{padding-top:calc(var(--nav-height) + 20px);padding-bottom:20px}.page-hero h1{font-size:34px}.page-hero-description{font-size:14px;line-height:1.5;margin-top:16px}.page-hero .hero-book{min-height:38px;margin-top:16px;padding:10px 18px}.page-eyebrow{margin-bottom:10px}}
-@media(max-width:700px) and (max-height:520px){.page-hero-copy{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;padding:calc(var(--nav-height) + 17px) var(--side) 18px}.page-hero h1{font-size:28px}.page-hero-description{font-size:12px;margin:0}.page-hero .hero-book{font-size:11px;min-height:34px;padding:9px 13px;margin-top:12px}.page-eyebrow{font-size:9px;margin-bottom:8px}}
-
-/* Ponsel menampilkan rumah lebih dekat dan lebih tinggi dalam layar. */
-@media(max-width:700px) and (orientation:portrait){
-  /* Only the top 47% of the sky layer is visible through its gradient. */
-  .page-hero--sky::before{height:47%;background-image:var(--hero-portrait);background-size:auto 100svh;mask-image:linear-gradient(#000,transparent)}
-  .page-hero--sky .page-hero-visual img{left:50%;width:auto;min-width:100%;max-width:none;height:114%;transform:translateX(-50%)}
+@font-face {
+  font-family:TKI Display;
+  src:url('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight:400;
+  font-display:swap;
 }
-@media(max-width:700px) and (orientation:portrait) and (max-height:680px){
-  .page-hero--sky .page-hero-visual img{height:96%}
+.page-hero {
+  position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden;
+  min-height:100vh; min-height:100svh; background:#23382e; color:white;
 }
-/* Sediakan ruang untuk teks dan tombol pada ponsel dengan layar pendek. */
-@media(max-width:700px) and (orientation:portrait) and (min-height:681px) and (max-height:780px){
-  .page-hero--sky:has(.hero-book[href^="#"]) .page-hero-visual img{height:103%}
+.page-hero-visual,.page-hero-visual::after { position:absolute; inset:0 }
+.page-hero-visual { z-index:-1 }
+.page-hero-visual::after {
+  content:''; background:linear-gradient(180deg,rgba(10,23,29,.73),rgba(10,23,29,.09) 23%,transparent 37%,rgba(6,21,15,.46) 58%,rgba(5,19,14,.86));
 }
-@media(max-width:389px) and (min-height:521px){
-  .page-hero--sky:has(.hero-book[href^="#"]) h1{font-size:min(10vw,5.65svh)}
+.page-hero-visual img { width:100%; height:100%; object-fit:cover }
+.page-hero-copy { width:100%; padding:calc(var(--nav-height) + 30px) var(--side) clamp(68px,9vh,130px) }
+.page-hero h1 { font:400 clamp(68px,8.2vw,155px)/1.02 'TKI Display',Georgia,serif; letter-spacing:-.022em; text-wrap:balance }
+.page-hero h1>span { display:block }
+.page-eyebrow { display:flex; align-items:center; gap:15px; margin-bottom:17px; text-shadow:0 1px 5px #071610; font-size:13px; font-weight:650; text-transform:uppercase; letter-spacing:.16em }
+.page-eyebrow::before { content:''; width:43px; height:1px; background:currentColor }
+.page-hero-description { margin-top:20px; font-size:clamp(16px,1.27vw,21px); letter-spacing:-.016em; line-height:1.55; max-width:52ch; text-wrap:pretty }
+.hero-actions { display:flex; align-items:center; gap:clamp(22px,2.3vw,40px); margin-top:32px }
+.page-hero .hero-book { margin:0; gap:24px; color:#19352a; background:white; font-size:14px; font-weight:600; padding:14px 21px }
+.page-hero .hero-book span { font-size:18px; line-height:1 }
+.page-hero .hero-book:hover { background:#e6eedc }
+.hero-actions a:focus-visible { outline-color:white }
+@media(prefers-reduced-motion:no-preference) {
+  .page-hero-visual img { animation:arrive 1.65s cubic-bezier(.2,.7,.2,1) }
+  .page-hero-copy { animation:welcome .85s var(--ease) }
+  @keyframes arrive { from { transform:scale(1.045) } }
+  @keyframes welcome { from { transform:translateY(18px) } }
+}
+@media(max-width:700px) {
+  .page-hero h1 { font-size:clamp(43px,13.2vw,84px); line-height:1.04 }
+  .page-hero-copy { padding-bottom:max(85px,11svh) }
+  .page-hero-description { margin-top:15px; font-size:16px; max-width:35ch }
+  .page-eyebrow { font-size:11px; gap:11px; margin-bottom:13px }
+  .hero-actions { margin-top:24px; gap:18px; flex-wrap:wrap }
+  .page-hero .hero-book { font-size:13px; padding:12px 14px; gap:12px; min-width:0 }
+}
+@media(max-height:540px) {
+  .page-hero-copy { padding-top:var(--nav-height); padding-bottom:28px }
+  .page-hero h1 { font-size:clamp(40px,12vh,66px) }
+  .page-hero-description,.hero-actions { margin-top:12px }
+  .page-eyebrow { display:none }
 }

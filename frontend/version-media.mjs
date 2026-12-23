@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export function versionMedia(dir) {
   const root = fileURLToPath(dir);
   const versions = new Map();
-  const localMedia = /(?<![\w.:/])\/(?:brand|heroes|images|media)\/[\w/-]+(?:\.[\w-]+)*\.(?:webp|mp4|png)\b(?!\?)/g;
+  const localMedia = /(?<![\w.:/])\/(?:brand|heroes|images|media)\/[\w/-]+(?:\.[\w-]+)*\.(?:webp|mp4|png|pdf|bin)\b(?!\?)/g;
   for (const page of readdirSync(root, {recursive:true})) {
     if (!page.endsWith('.html')) continue;
     const file = join(root, page);

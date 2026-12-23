@@ -1,115 +1,78 @@
-type Overview = { intro:string; facilities:string[]; captions:string[] };
-const shared = ['Akses satu gerbang','Keamanan 24 jam','Jalur lari','Area olahraga','Taman tematik','Area bermain anak'];
-const outdoor = ['Area olahraga','Taman bermain','Fasilitas umum'];
+import { photo } from './estate';
 
-export const overview: Record<string,Overview> = {
-  gardenville: {
-    intro:'Aster punya dua kamar di satu lantai. Kalau perlu tiga kamar dan tempat parkir untuk dua mobil, lihat denah Peony C.',
-    facilities:['Taman bermain','Ruang terbuka hijau','Area olahraga','Keamanan dan CCTV 24 jam','Taman'],
-    captions:['Deretan rumah','Ruang makan dan tangga','Ruang tamu','Ruang keluarga','Kamar tidur','Meja kerja','Taman bermain','Gazebo','Gerbang klaster'],
-  },
-  'blossomville-townhouse': {
-    intro:'Dua pilihan Rosella, masing-masing dengan empat kamar tidur dan tempat parkir untuk dua mobil. Perbedaannya ada pada luas tanah dan bangunan.',
-    facilities:['Akses satu gerbang','Keamanan 24 jam','Ruang terbuka hijau','Taman bermain'],
-    captions:['Rosella B','Gerbang Blossomville','Taman bermain','Jalan lingkungan'],
-  },
-  'grand-sommerville': {
-    intro:'Alpine menempatkan ruang makan di sisi halaman. Lihat hubungan antara ruang keluarga, meja makan, dan taman di dalam denah.',
-    facilities:['Desain interior','Ruang yang luas','Minim sekat','Cahaya alami','Sirkulasi udara','Lokasi klaster'],
-    captions:['Tampak depan Alpine','Ruang makan dan halaman','Ruang keluarga','Kamar utama','Sisi lain kamar utama'],
-  },
-  sherwood: {
-    intro:'Rosemary Garden punya tiga kamar tidur dalam dua lantai. Di sekitar rumah ada taman bermain dan alat olahraga luar ruang.',
-    facilities:['Taman bermain','Area olahraga','Ruang terbuka hijau','Akses kawasan'],
-    captions:['Rosemary Garden','Jalan depan rumah','Deretan rumah','Kunci pintu digital','Taman bermain','Area olahraga','Clover'],
-  },
-  'pinewood-soho': {
-    intro:'Satu alamat untuk ruang pamer dan tempat tinggal. Bangunan dua lantai ini punya dua kamar tidur dan satu tempat parkir.',
-    facilities:shared,
-    captions:['Ruang usaha','Tampak sudut','Deretan unit'],
-  },
-  tradepoint: {
-    intro:'Ruko selebar 6 atau 8 meter di lahan sepanjang 25 meter. Lihat denah lantai dasar dan letak kantor di lantai atas.',
-    facilities:shared,
-    captions:['Foto deretan unit','Bagian depan unit','Rancangan fasad','Akses dari jalan'],
-  },
-  'pinewood-redwood': {
-    intro:'Lihat deretan rumah di Pinewood dan Redwood, lalu cocokkan posisi blok dengan peta kawasan. Tipe Magnolia memiliki luas bangunan 131 m².',
-    facilities:outdoor,
-    captions:['Tipe Magnolia','Jalan lingkungan'],
-  },
-  sommerville: {
-    intro:'Orchid adalah rumah satu lantai dengan dua kamar tidur. Luas bangunannya 51 m² di atas lahan 102 m².',
-    facilities:outdoor,
-    captions:['Rancangan Orchid','Foto rumah Orchid'],
-  },
-  springville: {
-    intro:'Ebony dan Acacia sama-sama satu lantai dengan dua kamar tidur. Bandingkan ukuran ruang keluarga dan halaman pada kedua denah.',
-    facilities:outdoor,
-    captions:['Rancangan Acacia','Rancangan Ebony','Foto rumah Ebony','Foto rumah Acacia'],
-  },
+type Destination = {
+  group: string;
+  label: string;
+  address: string;
+  query: string;
+  placeId?: string;
+  image: string;
+  alt: string;
+  position?: string;
+  wide?: boolean;
 };
 
-type Landmark = {intro:string; nearby:[string,string][]; extra:string; caption:string};
-export const landmarks:Record<string,Landmark> = {
-  'akses-tol': {
-    intro:'Gerbang Tol Margaasih Timur menghubungkan Taman Kopo Indah dengan Tol Soroja. Buka peta untuk memilih jalan dari lokasi Anda.',
-    nearby:[['Gerbang Tol Margaasih Timur','Gerbang Tol Margaasih Timur']],
-    extra:'peta/peta-kawasan-taman-kopo-indah-v',caption:'Jalur tol dan posisi klaster TKI V',
+export const destinations: Destination[] = [
+  {
+    group:'akses-tol', label:'Gerbang Tol Margaasih Timur',
+    address:'Jl. Akses Soroja, Margaasih', query:'Gerbang Tol Margaasih Timur',
+    placeId:'ChIJa3WsClfvaC4RQUmgCT5CqsI',
+    image:photo('udara-127'), alt:'Gerbang Tol Margaasih Timur di samping kawasan Taman Kopo Indah',
+    position:'20% 50%',
   },
-  'ruang-hijau': {
-    intro:'Ada area bermain di Gardenville, Blossomville, dan Sherwood. Untuk duduk sejenak, lihat juga gazebo di taman Gardenville.',
-    nearby:[['Gardenville','Gardenville Taman Kopo Indah V'],['Sherwood','Sherwood Taman Kopo Indah V']],
-    extra:'fasilitas/taman-bermain/taman-bermain-foto-horizontal',caption:'Area bermain anak',
+  {
+    group:'kesehatan-pendidikan', label:'RS Maranatha',
+    address:'Dahulu RS Unggul Karsa Medika · Taman Kopo Indah III Blok H-1',
+    query:'RS Maranatha Taman Kopo Indah III', placeId:'ChIJmWUO6R_vaC4REVS7Id74X5Y',
+    image:'/images/fasilitas/rs-maranatha.webp', alt:'Gedung perawatan RS Maranatha',
   },
-  olahraga: {
-    intro:'Selain kolam renang kawasan, ada lapangan di Gardenville dan alat olahraga di Sherwood. Tanyakan jam buka dan akses tamu sebelum datang.',
-    nearby:[['Kolam renang','Kolam renang Taman Kopo Indah'],['Sherwood','Sherwood Taman Kopo Indah V']],
-    extra:'cluster/sherwood/fasilitas/rosemary-taman-olahraga',caption:'Area olahraga di Sherwood',
+  {
+    group:'kesehatan-pendidikan', label:'Talenta School',
+    address:'Taman Kopo Indah III Blok F-1', query:'Talenta School Taman Kopo Indah III',
+    image:'/images/fasilitas/talenta-school.webp', alt:'Gedung dan pintu masuk Talenta School',
+    wide:true, position:'0% 50%',
   },
-  'kesehatan-pendidikan': {
-    intro:'Rumah Sakit Unggul Karsa Medika dan Talenta School berada di sekitar Taman Kopo Indah. Pilih tujuan untuk melihat lokasinya.',
-    nearby:[['RS Unggul Karsa Medika','Rumah Sakit Unggul Karsa Medika'],['Talenta School','Talenta School Taman Kopo Indah']],
-    extra:'peta/peta-kawasan-taman-kopo-indah-v',caption:'Posisi klaster di Taman Kopo Indah V',
+  {
+    group:'kebutuhan-harian', label:'Borma',
+    address:'Jl. Taman Kopo Indah II, Rahayu, Margaasih', query:'Borma Toserba Taman Kopo Indah',
+    placeId:'ChIJsacMS2PvaC4Rr5moi1y1l1A',
+    image:'/images/fasilitas/borma.webp', alt:'Area belanja di Borma Toserba Taman Kopo Indah',
   },
-  kuliner: {
-    intro:'Cari tempat minum kopi, makan siang, atau makan bersama keluarga di sekitar kompleks. Jam buka mengikuti masing-masing tempat.',
-    nearby:[['Cari kafe','Kafe Taman Kopo Indah'],['Cari restoran','Restoran Taman Kopo Indah']],
-    extra:'berita/properti/rumah-dan-area-komersial',caption:'Area komersial di lingkungan TKI',
+  {
+    group:'kebutuhan-harian', label:'Griya',
+    address:'Jl. Taman Kopo Indah II, Rahayu, Margaasih', query:'Toserba Griya Taman Kopo Indah',
+    placeId:'ChIJWQRPajrvaC4Ri4LSM7JGDY8',
+    image:'/images/fasilitas/griya.webp', alt:'Tampak depan Toserba Griya Taman Kopo Indah',
+    position:'50% 17%',
   },
-  'kebutuhan-harian': {
-    intro:'Untuk belanja harian ada Borma dan Griya. Di sekitar kompleks juga ada bank, Samsat Outlet dan kantor pos.',
-    nearby:[['Borma','Borma Taman Kopo Indah'],['Griya','Griya Taman Kopo Indah'],['Samsat Outlet','Samsat Outlet Taman Kopo Indah'],['Kantor pos','Kantor Pos Taman Kopo Indah']],
-    extra:'fasilitas/layanan-publik/samsat-dan-kantor-pos',caption:'Samsat Outlet dan kantor pos',
+  {
+    group:'kebutuhan-harian', label:'Samsat Outlet',
+    address:'Bank BJB KCP Kopo, Taman Kopo Indah II Blok A1', query:'Samsat Outlet Margaasih Taman Kopo Indah',
+    placeId:'ChIJtYK0YTrvaC4RLbo79pAdrMQ',
+    image:'/images/fasilitas/samsat-margaasih.webp', alt:'Pintu masuk Samsat Outlet Margaasih',
   },
-};
-
-// File pasangan memiliki keterangan sendiri agar versi foto dan ilustrasi bisa dibedakan.
-export const gardenAlbum = [
-  ['eksterior/aster-foto-unit-depan','Teras Aster'],
-  ['eksterior/aster-foto-deretan-unit','Deretan Aster'],
-  ['eksterior/aster-render-view-02','Ilustrasi Aster'],
-  ['eksterior/camellia-foto-unit-horizontal','Fasad Camellia'],
-  ['eksterior/peony-foto-unit-horizontal','Tampak depan Peony'],
-  ['eksterior/peony-foto-unit-vertikal','Deretan Peony'],
-  ['eksterior/deretan-unit-vertikal','Rumah dari arah taman'],
-  ['eksterior/kawasan-render','Ilustrasi jalan klaster'],
-  ['interior/ruang-keluarga-versi-cluster','Ruang keluarga'],
-  ['interior/area-makan-dan-dapur','Rak dan meja dapur'],
-  ['interior/kamar-mandi','Sudut ruang makan'],
-  ['interior/area-tangga','Tangga menuju kamar'],
-  ['interior/area-baca','Sudut baca'],
-  ['interior/ruang-keluarga-dengan-penghuni','Suasana kamar'],
-  ['fasilitas/lapangan-olahraga','Lapangan olahraga'],
-  ['fasilitas/kawasan-taman','Jalan di tepi taman'],
+  {
+    group:'kebutuhan-harian', label:'Kantor Pos',
+    address:'Ruko Taman Kopo Indah III Blok E No. 25', query:'Kantor Pos Taman Kopo Indah 3',
+    placeId:'ChIJHx8FviPvaC4Rj2niAl0bix4',
+    image:'/images/fasilitas/kantor-pos.webp', alt:'Papan nama Kantor Pos Taman Kopo Indah III',
+    position:'50% 68%',
+  },
 ];
 
-const grandIcons=['rumah','desain-rumah','tiga-garis','kilau','gelombang','pin-lokasi'];
-const sharedIcons=['one-gate-system','keamanan','jogging-track','olahraga','taman','taman-bermain'];
-export function featureIcon(slug:string,i:number) {
-  if (slug==='grand-sommerville') return 'cluster/grand-sommerville/ikon/'+grandIcons[i];
-  if (slug==='pinewood-soho' || slug==='tradepoint') return 'ui/ikon-fasilitas/'+sharedIcons[i];
-}
-export const specIcons:Record<string,string>={
-  'Kamar tidur':'kamar-tidur','Kamar mandi':'kamar-mandi',Parkir:'carport',Lantai:'lantai',
+// Jenis tempat tanpa satu alamat tetap menggunakan pencarian kawasan.
+type Landmark = {nearby:[string,string][]; extra:string; caption:string};
+export const landmarks:Partial<Record<string,Landmark>> = {
+  'ruang-hijau': {
+    nearby:[['Gardenville','Gardenville Taman Kopo Indah V']],
+    extra:'bermain',caption:'Taman bermain anak',
+  },
+  olahraga: {
+    nearby:[['Kolam renang','Kolam renang Taman Kopo Indah'],['Gardenville','Gardenville Taman Kopo Indah V']],
+    extra:'jalur',caption:'Jogging track di Gardenville',
+  },
+  kuliner: {
+    nearby:[['Cari kafe','Kafe Taman Kopo Indah'],['Cari restoran','Restoran Taman Kopo Indah']],
+    extra:'soho-makan',caption:'Contoh ruang makan S.O.H.O. Pinewood',
+  },
 };

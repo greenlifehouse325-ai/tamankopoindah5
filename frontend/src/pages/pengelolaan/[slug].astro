@@ -3,6 +3,7 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
 import { facilities, facilityUrl, mapsSearch, photo } from '../../data/estate';
+import FacilityDirectory from '../../components/FacilityDirectory.astro';
 import { landmarks } from '../../data/places';
 import '../../styles/estate.css';
 
@@ -14,34 +15,29 @@ interface Props {item:Facility; next:Facility}
 const {item,next}=Astro.props;
 const detail=landmarks[item.slug];
 ---
-<SiteLayout title={item.label} description={detail.intro}>
+<SiteLayout title={item.label} description={item.description}>
   <div class="estate-block intro">
     <a href="/pengelolaan/#fasilitas">← &nbsp; Semua fasilitas</a>
     <div class="estate-head">
       <h1 class="estate-title">{item.label}</h1>
-      <p class="estate-copy">{detail.intro}</p>
+      <p class="estate-copy">{item.description}</p>
     </div>
-    <div class="estate-frame cover"><Photo file={item.image} alt={item.label} sizes="91vw" eager/></div>
+    <div class="estate-frame cover"><Photo file={item.image} alt="" sizes="91vw" eager/></div>
   </div>
-  <section class="estate-block estate-twocol">
+  {detail ? <section class="estate-block estate-twocol">
     <div data-scroll-reveal>
-      <h2 class="estate-title">Lihat di peta.</h2>
+      <h2 class="estate-title">Petunjuk arah</h2>
       <p class="estate-copy">Pilih tujuan untuk melihat lokasi dan petunjuk arah di Google Maps.</p>
       {detail.nearby.map(([label,query])=><a class="route" href={mapsSearch(query)} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>)}
     </div>
     <a href={photo(detail.extra,1600)} data-plan={detail.caption} data-scroll-reveal="gallery">
-      <div class="estate-frame"><Photo file={item.slug==='ruang-hijau'?'fasilitas/taman-bermain/taman-bermain-dari-background':detail.extra} alt={detail.caption}/></div>
+      <div class="estate-frame"><Photo file={detail.extra} alt={detail.caption}/></div>
       <span class="caption">{detail.caption}<span aria-hidden="true">＋</span></span>
     </a>
-  </section>
-  {item.slug==='ruang-hijau' && <div class="parks">
-    {['fasilitas/taman-bermain/taman-bermain','fasilitas/taman/taman-kawasan-dari-background'].map((file,i)=>
-      <a class="estate-frame" href={photo(file,1600)} data-plan={i?'Ilustrasi taman kawasan':'Area bermain'} data-scroll-reveal>
-        <Photo file={file} alt={i?'Ilustrasi taman kawasan':'Area bermain di taman'} />
-      </a>)}
-  </div>}
+  </section> : <FacilityDirectory group={item.slug}/>}
+
   <nav aria-label="Jelajahi kawasan">
-    <a class="estate-link" href="/pengelolaan/#peta">Peta kawasan</a>
+    <a class="estate-link" href="/pengelolaan/#peta">Peta Gardenville</a>
     <a class="estate-link" href={facilityUrl(next)}>{next.label}</a>
   </nav>
   <PlanViewer/>

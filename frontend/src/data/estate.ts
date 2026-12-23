@@ -26,7 +26,7 @@ export const homes = catalog.clusters.filter(item => item.category === 'resident
 export const shops = catalog.clusters.filter(item => item.category === 'commercial');
 export type Cluster = typeof homes[number];
 export const isSold = (place: Cluster, unit?: Cluster['units'][number]) =>
-  place.availability === 'Sudah terjual' || !!(unit && place.soldUnits?.includes(unit.slug));
+  place.availability === 'Sudah terjual' || !!(unit && (place.soldUnits as string[]).includes(unit.slug));
 export const cluster = (slug: string) => {
   const match = catalog.clusters.find(item => item.slug === slug);
   if (!match) throw new Error('Klaster tidak ditemukan ' + slug);

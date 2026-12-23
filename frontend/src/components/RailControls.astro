@@ -11,10 +11,11 @@ const {target,label} = Astro.props;
 <script>
   for (const controls of document.querySelectorAll<HTMLElement>('.rail-controls')) {
     const track=document.getElementById(controls.dataset.track!)!;
-    const [first,second]=track.querySelectorAll<HTMLElement>(':scope > a');
+    const [first,second]=track.querySelectorAll<HTMLElement>(':scope > a, :scope > figure');
     if (!second) continue;
     const update=()=>{controls.hidden=track.scrollWidth<=track.clientWidth+1;};
-    new ResizeObserver(update).observe(track);
+    // Write after layout so showing the controls cannot resize an observed ancestor in this pass.
+    new ResizeObserver(()=>requestAnimationFrame(update)).observe(track);
     controls.querySelectorAll('button').forEach(button=>{
       button.onclick=()=>{
         const step=second.offsetLeft-first.offsetLeft;

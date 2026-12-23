@@ -1,52 +1,118 @@
 ---
-import Photo from './Photo.astro';
-import { site } from '../data/estate';
-const images = [
-  ['acara-pengunjung-02','Pengunjung berbincang dengan tim TKI'],
-  ['konsultasi-pengunjung','Pengunjung di rumah contoh'],
-  ['acara-pengunjung-01','Suasana acara di Taman Kopo Indah'],
-  ['konsultasi-marketing','Konsultasi dengan tim pemasaran'],
-  ['pengunjung-mengisi-formulir','Pengunjung mengisi formulir'],
+import RailControls from './RailControls.astro';
+import { photo } from '../data/estate';
+const items = [
+  {title:'Pemeriksaan unit', start:0, file:''},
+  {title:'Penandatanganan', start:9, file:'pengunjung-mengisi-formulir'},
+  {title:'Penyerahan kunci', start:13, file:'konsultasi-pengunjung'},
+  {title:'Kunjungan rumah contoh', file:'acara-pengunjung-02'},
+  {title:'Konsultasi dengan tim TKI', file:'konsultasi-marketing'},
+  {title:'Pertemuan dengan pengunjung', file:'acara-pengunjung-01'},
 ];
 ---
-<section class="community estate-block estate-dark" aria-labelledby="community-heading">
-  <h2 id="community-heading" class="estate-title" data-scroll-reveal>Bertemu di <em>Taman Kopo Indah.</em></h2>
-  <div class="snapshots" data-scroll-reveal>
-    {images.map(([file,alt],i) => <figure style={{'--n':i-2,'--y':Math.abs(i-2)**2}}>
-      <Photo file={'beranda/galeri-kegiatan/'+file} alt={alt} sizes="(max-width:600px) 32vw, 20vw"/>
-    </figure>)}
+<section id="pertemuan" aria-labelledby="community-heading">
+  <div class="estate-head" data-scroll-reveal>
+    <h2 class="estate-title" id="community-heading">Bertemu di <strong>Taman Kopo Indah</strong></h2>
+    <RailControls target="serah-terima" label="Dokumentasi"/>
   </div>
-  <p class="estate-copy" data-scroll-reveal>Ikuti kegiatan dan jadwal acara berikutnya di Instagram Taman Kopo Indah.</p>
-  <a data-scroll-reveal class="estate-link" href={site.instagram} target="_blank" rel="noopener">@tamankopoindahv</a>
+  <div id="serah-terima" class="chapters" data-lenis-prevent-horizontal data-scroll-reveal>
+    {items.map(({title,start,file})=>{
+      const pic='beranda/galeri-kegiatan/'+file;
+      return <figure>
+        <img src={file?photo(pic,480):'/media/tradepoint-unit.webp'}
+          srcset={file?photo(pic,480)+' 480w, '+photo(pic,960)+' 960w':undefined}
+          sizes={file?'(max-width:760px) 80vw, (max-width:940px) 42vw, 30vw':undefined}
+          alt="" loading="lazy" decoding="async" width="480" height="720" />
+        <figcaption>{title}</figcaption>
+        {start!==undefined && <>
+          <a href={'/media/tradepoint.mp4#t='+start} aria-label={'Putar video serah terima Tradepoint mulai dari '+title.toLowerCase()} data-astro-prefetch="false">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M7 4.5a1 1 0 0 1 1.5-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5A1 1 0 0 1 7 19.5Z"/></svg>
+            <span>00:{String(start).padStart(2,'0')}</span>
+          </a>
+          <video hidden controls playsinline preload="none" aria-label={'Serah terima Tradepoint · '+title}></video>
+          <button hidden type="button" aria-label="Tutup video">✕</button>
+        </>}
+      </figure>;
+    })}
+  </div>
 </section>
-<style>
-  .community { text-align:center; overflow:clip }
-  h2 { font-size:clamp(40px,5.1vw,84px); max-width:17ch; margin:auto }
-  em { color:#d2e1af }
-  .snapshots { display:flex; justify-content:center; margin:4vw auto clamp(55px,6vw,114px) }
-  figure {
-    position:relative; margin:0 -1.2%; flex:0 0 20%; padding:.55%; background:white; aspect-ratio:.76;
-    rotate:calc(var(--n)*5deg); translate:0 calc(var(--y)*3.7%); box-shadow:0 12px 25px #0003;
-  }
-  figure :global(img) { width:100%; height:100%; object-fit:cover }
-  p { margin:auto; text-align:center }
-  a { margin-top:18px }
-  @media(prefers-reduced-motion:no-preference) {
-    @supports(animation-timeline:view()){
-      @keyframes open-fan {
-        from { transform:translateX(calc(var(--n)* -84%)) translateY(18%) rotate(calc(var(--n)* -4deg)) }
-        to { transform:none }
-      }
-      .snapshots { view-timeline-name:--fan }
-      figure { animation:open-fan linear both; animation-timeline:--fan; animation-range:entry 4% cover 49% }
+<script>
+  import { playInline,releaseVideo } from '../scripts/inline-video';
+  let closeCurrent:(()=>void) | undefined;
+  for(const link of document.querySelectorAll<HTMLAnchorElement>('#serah-terima a')) {
+    const frame=link.closest('figure')!;
+    const player=frame.querySelector('video')!;
+    const close=frame.querySelector('button')!;
+    function reset() {
+      releaseVideo(player);
+      link.hidden=false;
+      player.hidden=close.hidden=true;
+      closeCurrent=undefined;
     }
-    @media(hover:hover) { figure { transition:scale .5s var(--ease) } figure:hover { z-index:1; scale:1.08 } }
+    link.onclick=event=>{
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      closeCurrent?.();
+      closeCurrent=reset;
+      link.hidden=true;
+      player.hidden=close.hidden=false;
+      playInline(player,link.href,frame.querySelector('img')!.currentSrc);
+      player.focus({preventScroll:true});
+    };
+    close.onclick=()=>{ reset(); link.focus({preventScroll:true}); };
+    player.onended=()=>{ if(!document.fullscreenElement) reset(); };
   }
-  @media(max-width:640px) {
-    .snapshots { margin:38px auto 55px }
-    figure { flex-basis:31%; margin-inline:-5.4%; padding:1%; aspect-ratio:.65 }
-    figure:first-child,figure:last-child { z-index:0 }
-    figure:nth-child(2),figure:nth-child(4) { z-index:1 }
-    figure:nth-child(3) { z-index:2 }
+</script>
+<style>
+  section {
+    --green:#00e839;
+    margin:clamp(32px,4vw,74px) var(--side) 0; padding:clamp(28px,3.2vw,66px);
+    background:var(--green); color:#08160e; border-radius:clamp(24px,2.5vw,42px);
   }
+  .estate-head { align-items:center }
+  h2 { font-weight:400 }
+  strong { font-weight:720 }
+  .chapters {
+    display:flex; gap:2%; overflow-x:auto; scrollbar-width:none;
+    scroll-snap-type:x mandatory; overscroll-behavior-inline:contain;
+  }
+  .chapters::-webkit-scrollbar { display:none }
+  figure {
+    --pad:clamp(18px,2vw,38px);
+    position:relative; flex:0 0 32%; margin:0; background:#14221f; color:white;
+    scroll-snap-align:start; aspect-ratio:.87; overflow:hidden; border-radius:14px;
+  }
+  a:focus-visible,button:focus-visible { outline:3px solid white; outline-offset:-5px }
+  img,video,a { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+  video:fullscreen { border-radius:0; object-fit:cover }
+  figcaption {
+    position:absolute; inset:auto 0 0; padding:30% var(--pad) var(--pad);
+    background:linear-gradient(transparent,#030c0af0);
+    font-size:clamp(20px,1.85vw,36px); letter-spacing:-.04em; font-weight:550; line-height:1.17;
+  }
+  a:not([hidden]) {
+    display:flex; gap:10px; padding:var(--pad); align-items:flex-start;
+    font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; line-height:44px;
+    background:linear-gradient(#041210a6,transparent 36%);
+  }
+  button { position:absolute; top:8px; right:8px; width:40px; height:40px; background:#0009; border-radius:50% }
+  svg { padding:12px; width:44px; height:44px; background:var(--green); color:#06130b; border-radius:50% }
+  @media(hover:hover) and (prefers-reduced-motion:no-preference) {
+    img { transition:transform .85s var(--ease) }
+    figure:hover img { transform:scale(1.04) }
+    a:hover svg { background:white }
+  }
+  @media(max-width:940px) {
+    section { padding:24px }
+    figure { flex-basis:43% }
+  }
+  @media(max-width:760px) {
+    section { padding:28px 16px 16px; margin-inline:12px }
+    .estate-head { margin:0 4px 22px; align-items:flex-start; flex-direction:row; gap:8px }
+    h2 { font-size:clamp(25px,6.9vw,36px) }
+    strong { display:block }
+    .chapters { gap:10px }
+    figure { flex-basis:85%; aspect-ratio:.78 }
+  }
+  @media(max-width:430px) { .estate-head { flex-direction:column; gap:18px } }
 </style>

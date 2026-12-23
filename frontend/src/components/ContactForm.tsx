@@ -84,7 +84,7 @@ export default function ContactForm({ contact, clusters }: Props) {
   const draft = [
     'Halo, tim Taman Kopo Indah.', '', message.trim(), '',
     ...(selected.length ? [`Keperluan: ${selected.join(', ')}`] : []),
-    ...(clusterName ? [`Cluster: ${clusterName}`] : []),
+    ...(clusterName ? [`Klaster: ${clusterName}`] : []),
     '', `Nama: ${name.trim()}`, `Email: ${email.trim()}`,
   ].join('\n');
   const whatsapp = `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(draft)}`;
@@ -92,7 +92,7 @@ export default function ContactForm({ contact, clusters }: Props) {
 
   return <div className="contact-layout">
     <div className="contact-hello">
-      <h2 id="contact-title" className="contact-greeting">Mari <em>bicara<span>.</span></em>
+      <h2 id="contact-title" className="contact-greeting">Kirim <em>pesan</em>
         <svg className="contact-plane" viewBox="0 0 200 164" fill="none" aria-hidden="true">
           <path className="contact-route" d="M4 151C70 150 110 77 67 79C16 81 84 155 139 64" stroke="currentColor" strokeWidth="1.9" strokeDasharray="5 6" />
           <g className="contact-jet"><path d="M89 31L190 4L152 98L137 58Z" fill="#63874f" /><path d="M137 58L190 4L124 50L119 78Z" fill="#b9d0a4" /><path d="M119 78L137 58L143 72Z" fill="#344e2b" /></g>
@@ -125,7 +125,7 @@ export default function ContactForm({ contact, clusters }: Props) {
         <details>
           <summary>Tambahkan detail <span aria-hidden="true">+</span></summary>
           <fieldset><legend>Saya ingin membahas</legend><div className="contact-filters">{interests.map(item => <button key={item} type="button" aria-pressed={selected.includes(item)} onClick={() => setSelected(current => current.includes(item) ? current.filter(value => value !== item) : [...current, item])}>{item}</button>)}</div></fieldset>
-          <label className="contact-cluster-label" htmlFor="contact-cluster">Cluster <span>(opsional)</span><select id="contact-cluster" name="cluster" value={cluster} onChange={event => setCluster(event.target.value)}><option value="">Belum memilih</option>{clusters.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
+          <label className="contact-cluster-label" htmlFor="contact-cluster">Klaster <span>(opsional)</span><select id="contact-cluster" name="cluster" value={cluster} onChange={event => setCluster(event.target.value)}><option value="">Belum memilih</option>{clusters.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
         </details>
         <div className="contact-form-submit"><button type="submit" className="contact-primary">Lihat pesan <Icon name="right" size={18} /></button></div>
       </form>}

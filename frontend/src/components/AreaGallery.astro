@@ -1,0 +1,89 @@
+---
+import FilmRoom from './FilmRoom.astro';
+import Photo from './Photo.astro';
+import { photo } from '../data/estate';
+import GalleryControls from './GalleryControls.astro';
+const views = [
+  ['Lingkungan hunian', [143,144,142,145,146,147,150,149,148]],
+  ['Jalan utama', [186,185,187,191]],
+  ['Akses kawasan', [125,126,127,128,129]],
+  ['Panorama kawasan', [120,121,122,123,124,130,131,132,133]],
+  ['Perkembangan kawasan', [190,188,189,139,140,141]],
+] as const;
+const album = views.flatMap(([label,numbers])=>numbers.map((id,i)=>({
+  label, index:i, file:'udara-'+id, src:photo('udara-'+id,1600), small:photo('udara-'+id,960)
+}))).sort((a,b)=>a.index-b.index);
+---
+<section class="estate-block area" id="kawasan" aria-labelledby="area-heading">
+  <div data-scroll-reveal>
+    <h2 class="estate-title" id="area-heading">40 hektare di<br/>Bandung Selatan</h2>
+    <p class="estate-copy">Taman Kopo Indah mulai dikembangkan pada 1987. Di Taman Kopo Indah V, jalan utama menghubungkan klaster hunian dengan area usaha dan akses tol.</p>
+    <div class="estate-line">
+      <a href="#klaster" class="estate-link">Pilihan properti</a>
+      <a class="open-film" href="/media/kawasan.mp4" data-astro-prefetch="false" aria-controls="film-room" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5 17 12 10 16.5Z" fill="currentColor"/></svg>
+        <span>Tonton video</span>
+      </a>
+    </div>
+  </div>
+  <figure data-scroll-reveal="gallery" data-album={JSON.stringify(album)}>
+    <div class="view">
+      <Photo file={album[0].file} alt={album[0].label} sizes="(max-width:850px) 92vw, 54vw" />
+    </div>
+    <FilmRoom />
+    <figcaption>
+      <span aria-live="polite"><b>01 / {album.length}</b><span>{album[0].label}</span></span>
+      <GalleryControls count={0}/>
+    </figcaption>
+  </figure>
+</section>
+<script>
+  import { galleryGestures,loop } from '../scripts/gallery-gestures';
+  const gallery=document.querySelector<HTMLElement>('[data-album]')!;
+  const album:{src:string;small:string;label:string}[]=JSON.parse(gallery.dataset.album!);
+  const view=gallery.querySelector<HTMLElement>('.view')!;
+  const caption=gallery.querySelector('figcaption')!;
+  let current=0;
+  galleryGestures(gallery,view,async delta=>{
+    current=loop(current+delta,album.length);
+    const target=current;
+    const entry=album[target];
+    const img=new Image();
+    img.draggable=false;
+    img.alt=entry.label;
+    img.sizes='(max-width:850px) 92vw, 54vw';
+    img.srcset=entry.small+' 960w, '+entry.src+' 1600w';
+    img.src=entry.src;
+    try { await img.decode() } catch { if (!img.naturalWidth) return }
+    if(target!==current) return;
+    const previous=view.querySelectorAll(':scope > picture, :scope > img');
+    view.append(img);
+    caption.querySelector('b')!.textContent=String(target+1).padStart(2,'0')+' / '+album.length;
+    caption.querySelector('span span')!.textContent=entry.label;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      await img.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'}).finished.catch(()=>{});
+    previous.forEach(node=>node.remove());
+  });
+</script>
+<style>
+  .area { display:grid; grid-template-columns:1fr 1.62fr; gap:6%; align-items:center }
+  .open-film { display:inline-flex; align-items:center; gap:9px; font-size:14px; font-weight:550; min-height:44px }
+  .open-film svg { transition:scale .36s var(--ease) }
+  .open-film:hover svg { scale:1.12 }
+  .show-film :is(.view,figcaption) { display:none }
+  .estate-copy { margin:26px 0 }
+  figure { margin:0; min-width:0 }
+  .view { position:relative; aspect-ratio:1.52; background:var(--wash); touch-action:pan-y pinch-zoom; cursor:grab; overflow:hidden }
+  .view :global(img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; user-select:none }
+  figcaption { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:18px; font-size:15px; padding-right:max(0px,calc(70px + max(16px,1.8vw) - var(--side))) }
+  b { font-size:12px; font-weight:500; color:var(--quiet); margin-right:20px; font-variant-numeric:tabular-nums }
+  figure :global(.pager) { gap:6px; flex:none }
+  figure :global(.pager>span) { display:none }
+  @media(max-width:850px) {
+    .area { grid-template-columns:1fr; gap:32px }
+    .estate-copy { margin:16px 0 }
+    b { display:block; margin-bottom:4px }
+    .view { aspect-ratio:1.18 }
+    figcaption { font-size:14px; padding-right:56px }
+  }
+</style>

@@ -12,7 +12,7 @@ import fontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-norma
 
 interface Props { title: string; description: string; footer?: boolean; noindex?:boolean; place?:Cluster }
 const { title, description, footer = true, noindex = false, place } = Astro.props;
-const activePath = place ? (place.category==='commercial'?'/komersial/':'/hunian/') : Astro.url.pathname;
+const activePath = place ? (place.category==='commercial'?'/komersial/':'/hunian/') : Astro.url.pathname.replace(/\/?$/, '/');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -29,10 +29,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Langsung ke konten</a>
     <div class="home-page" id="home">
       <HomeNavigation currentPath={activePath} />
-      <main id="main"><slot /></main>
+      <main id="main" tabindex="-1"><slot /></main>
       {footer && <SiteFooter place={place} />}
       <WhatsApp place={place}/>
     </div>

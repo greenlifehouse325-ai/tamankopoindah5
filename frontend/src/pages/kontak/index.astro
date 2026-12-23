@@ -15,13 +15,13 @@ const clusters = catalog.clusters.map(place => ({
 }));
 ---
 <SiteLayout title="Kontak" description="Hubungi Taman Kopo Indah untuk informasi rumah dan jadwal kunjungan.">
-  <PageHero {...heroAssets.kontak} title={'Ada yang ingin\nditanyakan?'} description="Hubungi tim kami untuk informasi rumah, ruang usaha, atau kunjungan." action="Tulis pesan" href="#tulis-pesan" />
+  <PageHero {...heroAssets.kontak} title="Hubungi kami" description="Tanyakan ketersediaan unit atau jadwalkan kunjungan bersama tim pemasaran." action="Tulis pesan" href="#tulis-pesan" />
   <section class="contact-page" id="tulis-pesan" aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:visible={{rootMargin:"-1px"}} /></section>
   <OfficeMap />
   <section class="estate-block estate-twocol visit" aria-labelledby="visit-heading">
     <div data-scroll-reveal>
-      <h2 id="visit-heading" class="estate-title">Sebelum <em>berkunjung.</em></h2>
-      <p class="estate-copy">Kantor pemasaran ada di Taman Kopo Indah III. Untuk melihat unit di TKI V, sepakati titik temu dengan tim kami.</p>
+      <h2 id="visit-heading" class="estate-title">Sebelum berkunjung</h2>
+      <p class="estate-copy">Kantor pemasaran berada di Taman Kopo Indah III. Untuk melihat unit di TKI V, tentukan titik temu dengan tim kami.</p>
       <a href="#tim" class="estate-link">Atur waktu kunjungan</a>
     </div>
     <div>
@@ -30,12 +30,12 @@ const clusters = catalog.clusters.map(place => ({
         {hours.map(item=><p>{item}</p>)}
       </details>
       <details data-scroll-reveal>
-        <summary>Di mana titik temunya?</summary>
+        <summary>Di mana lokasi kantor?</summary>
         <p>{address}. <a href="#lokasi">Lihat peta kantor</a></p>
       </details>
       <details data-scroll-reveal>
         <summary>Apa yang perlu disiapkan?</summary>
-        <p>Catat nama klaster dan unit yang ingin dilihat. Bandingkan <a href="/hunian/#daftar-unit">tipe rumah</a> atau <a href="/komersial/#daftar-unit">ukuran ruko</a> sebelum datang.</p>
+        <p>Catat nama klaster dan unit yang ingin dilihat. Bandingkan <a href="/hunian/#daftar-unit">tipe rumah</a> atau <a href="/komersial/#daftar-unit">spesifikasi ruang usaha</a> sebelum datang.</p>
       </details>
     </div>
   </section>

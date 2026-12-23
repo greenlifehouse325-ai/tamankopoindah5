@@ -3,46 +3,32 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import ClusterRail from '../../components/ClusterRail.astro';
-import ResidentialContent from '../../components/ResidentialContent.astro';
 import PhotoPanels from '../../components/PhotoPanels.astro';
 import UnitDirectory from '../../components/UnitDirectory.astro';
 import CompareHomes from '../../components/CompareHomes.astro';
-import FieldNotes from '../../components/FieldNotes.astro';
-import FilmFeature from '../../components/FilmFeature.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
 import ReadingList from '../../components/ReadingList.astro';
-import { picks, clusterUrl, cluster } from '../../data/estate';
+import { picks } from '../../data/estate';
 import '../../styles/estate.css';
 
-const garden = cluster('gardenville'), grand = cluster('grand-sommerville');
 const panels = [
-  {file:garden.gallery[1], title:'Ruang makan', text:'Meja makan di samping tangga menghadap langsung ke dapur Gardenville.'},
-  {file:grand.gallery[2], title:'Ruang keluarga', text:'Di Grand Sommerville, sofa dan meja makan berada di satu ruang terbuka.'},
-  {file:garden.gallery[5], title:'Sudut kerja', text:'Sebuah meja di dekat jendela bisa jadi tempat belajar atau bekerja dari rumah.'},
-  {file:grand.gallery[3], title:'Kamar utama', text:'Lihat posisi tempat tidur, lemari, dan bukaan jendela di Grand Sommerville.'},
-];
-const notes = [
-  {file:garden.gallery[7],caption:'Gardenville',title:'Berteduh di gazebo',copy:'Saat melihat rumah contoh, sempatkan berjalan ke taman. Ada gazebo untuk beristirahat dan area bermain untuk anak.',href:clusterUrl(garden),link:'Lihat Gardenville'},
-  {file:cluster('sherwood').gallery[5],caption:'Sherwood',title:'Olahraga di luar rumah',copy:'Di Sherwood, alat olahraga berjajar di tepi jalur pejalan kaki. Area bermain anak juga ada di dalam klaster.',href:clusterUrl(cluster('sherwood')),link:'Lihat Sherwood'},
-  {file:cluster('blossomville-townhouse').gallery[2],caption:'Blossomville Townhouse',title:'Keliling taman',copy:'Dari rumah tipe Rosella, lanjutkan kunjungan ke taman dan lihat jalur di sekitar area bermain.',href:clusterUrl(cluster('blossomville-townhouse')),link:'Lihat Blossomville'},
-  {file:cluster('sommerville').hero,caption:'Sommerville',title:'Di bawah rindang pohon',copy:'Pepohonan menaungi jalan di depan deretan rumah Sommerville. Di sini ada tipe Orchid, rumah satu lantai dengan dua kamar tidur.',href:clusterUrl(cluster('sommerville'),'orchid'),link:'Lihat tipe Orchid'},
+  {file:'elara-dapur',title:'Dapur',text:'Elara, Gardenville'},
+  {file:'calista-keluarga',title:'Ruang keluarga',text:'Calista, Gardenville'},
+  {file:'peony-kerja',title:'Ruang kerja',text:'Peony C, Gardenville'},
+  {file:'grand-utama',title:'Kamar utama',text:'Alpine, Grand Sommerville'},
 ];
 ---
 <SiteLayout title="Hunian" description="Pilihan rumah di kawasan Taman Kopo Indah V, Bandung Selatan.">
   <PageHero
     {...heroAssets.hunian}
-    title={'Pilihan rumah\nuntuk keluarga.'}
-    description="Kenali tipe rumah dan lingkungan yang cocok untuk Anda."
+    title="Hunian" description="Rumah satu dan dua lantai di Gardenville dan Grand Sommerville."
     action="Pilih klaster"
     href="#klaster"
   />
   <ClusterRail />
-  <ResidentialContent />
-  <FieldNotes id="lingkungan" title="Keliling" accent="kompleks." notes={notes} />
-  <PhotoPanels id="interior" title="Dari ruang ke ruang." intro="Pilih foto untuk melihat bagian dalam rumah di Gardenville dan Grand Sommerville." panels={panels} />
   <UnitDirectory />
   <CompareHomes />
-  <FilmFeature film="sommerville" />
-  <PlanViewer />
-  <ReadingList title="Sebelum memilih rumah." items={[picks.survey,picks.interior,picks.choices]} />
+  <PhotoPanels id="interior" title="Interior rumah" intro="Lihat penataan ruang di empat tipe rumah." panels={panels} />
+  <PlanViewer flora />
+  <ReadingList title="Sebelum memilih rumah" items={[picks.survey,picks.interior,picks.choices]} />
 </SiteLayout>

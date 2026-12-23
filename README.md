@@ -1,6 +1,6 @@
 # Taman Kopo Indah V
 
-Astro menghasilkan 34 halaman statis yang terdiri dari enam halaman utama, sembilan klaster, enam kategori fasilitas, 12 artikel, dan halaman 404. Navigasi menggunakan HTML dan JavaScript. React menangani galeri desktop dan formulir Kontak saat dibutuhkan. Data halaman berasal dari `shared/catalog.json`. Frontend statis dapat berjalan sendiri. API NestJS di `backend/` memakai server dan penyimpanan terpisah.
+Astro menghasilkan 28 halaman statis yang terdiri dari enam halaman utama, tiga proyek, enam kategori fasilitas, 12 artikel, dan halaman 404. Navigasi menggunakan HTML dan JavaScript. React menangani formulir Kontak saat dibutuhkan. Data halaman berasal dari `shared/catalog.json`. Frontend statis dapat berjalan sendiri. API NestJS di `backend/` memakai server dan penyimpanan terpisah.
 
 ## Pengembangan
 
@@ -25,7 +25,7 @@ node scripts/check-site.mjs
 node scripts/audit-assets.mjs
 ```
 
-Pemeriksaan hasil build mencakup rute, tautan antarhalaman, anchor, formulir, video, aset, dan 404. Laporan [penggunaan aset](docs/ASET.md) mencatat setiap gambar dan video lokal, halaman pemakai, serta alasan penyimpanan file cadangan. Semua media untuk publikasi tersedia di `frontend/public`. Berkas asli beresolusi tinggi dan desain lama disimpan lokal di luar repositori.
+Pemeriksaan hasil build mencakup rute, tautan antarhalaman, anchor, formulir, video, aset, dan 404. Laporan [penggunaan aset](docs/ASET.md) mencatat sumber gambar dan halaman yang memakainya. Semua media untuk publikasi tersedia di `frontend/public`. Berkas asli beresolusi tinggi dan desain lama disimpan lokal di luar repositori.
 
 ## Vercel
 

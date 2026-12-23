@@ -32,29 +32,53 @@
       "slug": "gardenville",
       "name": "Gardenville",
       "category": "residential",
-      "tagline": "Ruang tumbuh untuk cerita keluarga.",
-      "description": "Cahaya yang masuk dengan leluasa, taman untuk bermain, dan ruang untuk setiap tahap kehidupan. Gardenville menghadirkan pilihan rumah satu dan dua lantai di lingkungan Taman Kopo Indah V.",
-      "hero": "cluster/gardenville/eksterior/camellia-render-view-01-versi-01.jpg",
+      "tagline": "Rumah satu dan dua lantai",
+      "description": "Gardenville menawarkan lima tipe rumah dengan dua atau tiga kamar tidur. Di dalam klaster, keluarga bisa menikmati taman bermain, lapangan basket, dan jogging track.",
+      "hero": "edelweiss",
       "gallery": [
-        "cluster/gardenville/eksterior/deretan-unit-horizontal.jpg",
-        "cluster/gardenville/interior/ruang-keluarga-dan-tangga-versi-web.jpg",
-        "cluster/gardenville/interior/ruang-tamu-vertikal.jpg",
-        "cluster/gardenville/interior/render-ruang-keluarga.jpg",
-        "cluster/gardenville/interior/render-kamar-tidur.jpg",
-        "cluster/gardenville/interior/render-area-kerja.jpg",
-        "cluster/gardenville/fasilitas/taman-bermain.jpg",
-        "cluster/gardenville/fasilitas/gazebo-taman.jpg",
-        "cluster/gardenville/fasilitas/gerbang-gardenville.jpg"
+        "elara-jalan",
+        "elara-sudut",
+        "elara-tamu",
+        "elara-dapur",
+        "elara-kamar",
+        "elara-keluarga",
+        "calista-keluarga",
+        "calista-utama",
+        "calista-kerja",
+        "calista-anak",
+        "calista-kamar",
+        "flora-tamu",
+        "flora-makan",
+        "flora-taman",
+        "flora-utama",
+        "flora-kamar",
+        "peony-tamu",
+        "peony-kamar",
+        "peony-kerja",
+        "edelweiss-sudut",
+        "edelweiss-denah-b"
       ],
-      "siteplan": "cluster/gardenville/siteplan/siteplan-gardenville-oktober-2024.png",
+      "siteplan": "peta-gardenville",
       "features": [
-        "One gate system",
-        "Keamanan 24 jam",
-        "Ruang terbuka hijau",
         "Taman bermain",
-        "Area olahraga"
+        "Lapangan basket",
+        "Jogging track",
+        "Akses satu gerbang",
+        "Keamanan 24 jam"
       ],
       "units": [
+        {
+          "slug": "elara",
+          "name": "Elara",
+          "building": 46,
+          "land": 78,
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "carports": 1,
+          "floors": 1,
+          "image": "elara",
+          "floorplan": "elara-denah"
+        },
         {
           "slug": "edelweiss",
           "name": "Edelweiss",
@@ -64,56 +88,32 @@
           "bathrooms": 2,
           "carports": 1,
           "floors": 2,
-          "image": "cluster/gardenville/eksterior/edelweiss-foto-unit.jpg",
-          "floorplan": "cluster/gardenville/denah/edelweiss-denah-5x12.jpg"
+          "image": "edelweiss",
+          "floorplan": "edelweiss-denah"
         },
         {
-          "slug": "aster",
-          "name": "Aster",
-          "building": 42,
-          "land": 72,
-          "bedrooms": 2,
-          "bathrooms": 1,
-          "carports": 1,
-          "floors": 1,
-          "image": "cluster/gardenville/eksterior/aster-render-view-01.jpg",
-          "floorplan": "cluster/gardenville/denah/aster-denah.jpg"
-        },
-        {
-          "slug": "camellia",
-          "name": "Camellia",
-          "building": 80,
-          "land": 72,
-          "bedrooms": 2,
-          "bathrooms": 2,
-          "carports": 1,
-          "floors": 2,
-          "image": "cluster/gardenville/eksterior/camellia-render-view-02.jpg",
-          "floorplan": "cluster/gardenville/denah/camellia-denah.png"
-        },
-        {
-          "slug": "peony-a",
-          "name": "Peony A",
-          "building": 98,
-          "land": 96,
+          "slug": "calista",
+          "name": "Calista",
+          "building": "72/83",
+          "land": "66/72",
           "bedrooms": 3,
           "bathrooms": 2,
           "carports": 1,
           "floors": 2,
-          "image": "cluster/gardenville/eksterior/peony-a-render.png",
-          "floorplan": "cluster/gardenville/denah/peony-a-denah.png"
+          "image": "calista",
+          "floorplan": "calista-denah"
         },
         {
-          "slug": "peony-b",
-          "name": "Peony B",
-          "building": 110,
-          "land": 112,
-          "bedrooms": 4,
-          "bathrooms": 3,
+          "slug": "flora",
+          "name": "Flora",
+          "building": 98,
+          "land": 84,
+          "bedrooms": 3,
+          "bathrooms": 2,
           "carports": 2,
           "floors": 2,
-          "image": "cluster/gardenville/eksterior/peony-b-render.png",
-          "floorplan": "cluster/gardenville/denah/peony-b-denah.png"
+          "image": "flora",
+          "floorplan": "flora-denah"
         },
         {
           "slug": "peony-c",
@@ -124,90 +124,61 @@
           "bathrooms": 2,
           "carports": 2,
           "floors": 2,
-          "image": "cluster/gardenville/eksterior/peony-c-render.png",
-          "floorplan": "cluster/gardenville/denah/peony-c-denah.png"
+          "image": "peony",
+          "floorplan": "peony-denah"
         }
       ],
       "source": "https://tamankopoindah.co.id/cluster/gardenville/",
       "label": "Hunian",
       "availability": "Konsultasikan ketersediaan",
-      "soldUnits": [
-        "peony-a",
-        "peony-b"
-      ],
-      "video": "HwRmQ0jpsr0"
-    },
-    {
-      "slug": "blossomville-townhouse",
-      "name": "Blossomville Townhouse",
-      "category": "residential",
-      "tagline": "Hidup lapang. Berpikir ke depan.",
-      "description": "Arsitektur townhouse yang hangat dengan ruang keluarga yang lebih lapang. Blossomville mempertemukan kenyamanan sehari-hari dengan lingkungan yang dirancang untuk bertumbuh bersama Anda.",
-      "hero": "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan.jpg",
-      "gallery": [
-        "cluster/blossomville-townhouse/eksterior/rosella-b-render.png",
-        "cluster/blossomville-townhouse/fasilitas/gerbang-blossomville.jpg",
-        "cluster/blossomville-townhouse/fasilitas/taman-dan-area-bermain.jpg",
-        "cluster/blossomville-townhouse/eksterior/kawasan-blossomville.jpg"
-      ],
-      "siteplan": null,
-      "features": [
-        "One gate system",
-        "Keamanan 24 jam",
-        "Ruang terbuka hijau",
-        "Taman bermain"
-      ],
-      "units": [
-        {
-          "slug": "rosella-a",
-          "name": "Rosella A",
-          "building": 133,
-          "land": 112,
-          "bedrooms": 4,
-          "bathrooms": 3,
-          "carports": 2,
-          "floors": 2,
-          "image": "cluster/blossomville-townhouse/eksterior/rosella-tampak-depan.jpg",
-          "floorplan": "cluster/blossomville-townhouse/denah/rosella-a-denah.png"
-        },
-        {
-          "slug": "rosella-b",
-          "name": "Rosella B",
-          "building": 145,
-          "land": 128,
-          "bedrooms": 4,
-          "bathrooms": 3,
-          "carports": 2,
-          "floors": 2,
-          "image": "cluster/blossomville-townhouse/eksterior/rosella-b-render.png",
-          "floorplan": "cluster/blossomville-townhouse/denah/rosella-b-denah.png"
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/blossomville-townhouse/",
-      "label": "Hunian",
-      "availability": "Konsultasikan ketersediaan",
-      "video": "t_GsEZBDCZE"
+      "soldUnits": [],
+      "video": null,
+      "captions": [
+        "Deretan Elara",
+        "Teras Elara",
+        "Ruang tamu Elara",
+        "Dapur Elara",
+        "Kamar Elara",
+        "Ruang keluarga Elara",
+        "Ruang keluarga Calista",
+        "Kamar utama Calista",
+        "Ruang kerja Calista",
+        "Kamar anak Calista",
+        "Kamar Calista",
+        "Ruang tamu Flora",
+        "Ruang makan Flora",
+        "Taman dalam Flora",
+        "Kamar utama Flora",
+        "Kamar Flora",
+        "Ruang tamu Peony C",
+        "Kamar Peony C",
+        "Ruang kerja Peony C",
+        "Alternatif fasad Edelweiss",
+        "Alternatif denah Edelweiss"
+      ]
     },
     {
       "slug": "grand-sommerville",
       "name": "Grand Sommerville",
       "category": "residential",
-      "tagline": "Lebih banyak ruang untuk menikmati hidup.",
-      "description": "Hunian berkarakter dengan interior yang luas, pencahayaan alami, dan sirkulasi udara yang baik. Grand Sommerville dirancang untuk keluarga yang menghargai ruang dan privasi.",
-      "hero": "cluster/grand-sommerville/eksterior/alpine-render-versi-02.png",
+      "tagline": "Hunian dua lantai",
+      "description": "Di rumah tipe Alpine, ruang keluarga dan ruang makan menghadap taman melalui pintu kaca lebar.",
+      "hero": "grand-sudut",
       "gallery": [
-        "cluster/grand-sommerville/eksterior/foto-unit-depan.jpg",
-        "cluster/grand-sommerville/interior/ruang-makan-dan-halaman.png",
-        "cluster/grand-sommerville/interior/ruang-keluarga-dan-ruang-makan.png",
-        "cluster/grand-sommerville/interior/kamar-utama-view-01.png",
-        "cluster/grand-sommerville/interior/kamar-utama-view-02.png"
+        "grand-jalan",
+        "grand-keluarga",
+        "grand-makan",
+        "grand-taman",
+        "grand-utama",
+        "grand-kamar",
+        "grand-anak"
       ],
-      "siteplan": "cluster/grand-sommerville/siteplan/siteplan-grand-sommerville.png",
+      "siteplan": null,
       "features": [
-        "Interior yang luas",
-        "Pencahayaan alami",
-        "Sirkulasi udara",
-        "Lokasi strategis"
+        "Taman samping",
+        "Ruang makan terbuka",
+        "Jendela lebar",
+        "Parkir dua mobil"
       ],
       "units": [
         {
@@ -219,271 +190,73 @@
           "bathrooms": "3+1",
           "carports": 2,
           "floors": 2,
-          "image": "cluster/grand-sommerville/eksterior/alpine-render-versi-02.png",
-          "floorplan": "cluster/grand-sommerville/denah/alpine-a-denah.png"
+          "image": "grand",
+          "floorplan": null
         }
       ],
       "source": "https://tamankopoindah.co.id/cluster/grand-sommerville/",
       "label": "Hunian",
       "availability": "Konsultasikan ketersediaan",
-      "video": null
-    },
-    {
-      "slug": "sherwood",
-      "name": "Sherwood",
-      "category": "residential",
-      "tagline": "Keseharian yang terasa lebih hangat.",
-      "description": "Rumah keluarga dengan fasad modern, taman bermain, dan area olahraga. Di Sherwood, waktu berkualitas dimulai dari lingkungan terdekat rumah Anda.",
-      "hero": "cluster/sherwood/eksterior/rosemary-render-view-02-versi-02.jpg",
-      "gallery": [
-        "cluster/sherwood/eksterior/rosemary-foto-unit-depan.jpg",
-        "cluster/sherwood/eksterior/rosemary-foto-kawasan-horizontal.jpg",
-        "cluster/sherwood/eksterior/rosemary-foto-kawasan-vertikal.jpg",
-        "cluster/sherwood/interior/kunci-pintu-digital.jpg",
-        "cluster/sherwood/fasilitas/rosemary-taman-bermain.jpg",
-        "cluster/sherwood/fasilitas/rosemary-taman-olahraga.jpg",
-        "cluster/sherwood/eksterior/clover-render.jpg"
+      "video": null,
+      "captions": [
+        "Jalan depan rumah",
+        "Ruang keluarga",
+        "Ruang makan",
+        "Taman samping",
+        "Kamar utama",
+        "Area duduk di kamar",
+        "Kamar dengan jendela sudut"
       ],
-      "siteplan": "cluster/sherwood/siteplan/siteplan-sherwood.jpg",
-      "features": [
-        "Taman bermain anak",
-        "Area olahraga",
-        "Lingkungan hijau",
-        "Akses kawasan"
-      ],
-      "units": [
-        {
-          "slug": "rosemary-garden",
-          "name": "Rosemary Garden",
-          "building": 87,
-          "land": 90,
-          "bedrooms": 3,
-          "bathrooms": 2,
-          "carports": 1,
-          "floors": 2,
-          "image": "cluster/sherwood/eksterior/rosemary-render-view-01-versi-web.jpg",
-          "floorplan": "cluster/sherwood/denah/rosemary-garden-denah.jpg"
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/sherwood-2/",
-      "label": "Hunian",
-      "availability": "Konsultasikan ketersediaan",
-      "video": null
+      "soldUnits": []
     },
     {
       "slug": "pinewood-soho",
-      "name": "Pinewood S.O.H.O",
+      "name": "S.O.H.O. Pinewood",
       "category": "commercial",
-      "tagline": "Tempat ide bertemu peluang.",
-      "description": "Office, showroom, dan house dalam satu ruang yang fleksibel. Pinewood S.O.H.O memberi tempat bagi bisnis dan keseharian di kawasan yang telah berkembang.",
-      "hero": "cluster/pinewood-soho/eksterior/soho-render-depan-resolusi-tinggi.png",
+      "tagline": "Tempat usaha dan hunian",
+      "description": "Lantai dasar dapat digunakan untuk toko, kafe, atau kantor. Dua kamar tidur di lantai atas memberi ruang pribadi bagi keluarga.",
+      "hero": "soho-depan",
       "gallery": [
-        "cluster/pinewood-soho/eksterior/soho-render-perspektif-01.png",
-        "cluster/pinewood-soho/eksterior/soho-render-perspektif-02.png",
-        "cluster/pinewood-soho/eksterior/soho-render-depan-versi-web.png"
+        "soho-sudut",
+        "soho-kafe",
+        "soho-bersama",
+        "soho-kantor",
+        "soho-makan",
+        "soho-senja"
       ],
-      "siteplan": "cluster/pinewood-soho/siteplan/siteplan-pinewood-soho.png",
+      "siteplan": null,
       "features": [
-        "One gate system",
+        "Akses langsung ke tol",
         "Keamanan 24 jam",
-        "Ruang terbuka hijau",
-        "Taman bermain",
-        "Jogging track",
-        "Area olahraga"
+        "Area parkir luas"
       ],
       "units": [
         {
           "slug": "office-showroom-house",
-          "name": "Office Showroom House",
+          "name": "Small Office Home Office",
           "building": 142,
           "land": 82.5,
           "bedrooms": 2,
           "bathrooms": 2,
           "carports": 1,
           "floors": 2,
-          "image": "cluster/pinewood-soho/eksterior/soho-render-perspektif-01.png",
-          "floorplan": "cluster/pinewood-soho/denah/unit-lebar-5m-denah.png"
+          "image": "soho-depan",
+          "floorplan": null
         }
       ],
       "source": "https://tamankopoindah.co.id/cluster/pinewood-s-o-h-o/",
       "label": "Komersial",
       "availability": "Konsultasikan ketersediaan",
-      "video": null
-    },
-    {
-      "slug": "tradepoint",
-      "name": "Tradepoint",
-      "category": "commercial",
-      "tagline": "Ruang usaha. Peluang yang lebih luas.",
-      "description": "Ruang komersial untuk toko, kafe, dan layanan profesional di tengah lingkungan hunian yang telah terbentuk. Tradepoint menawarkan pilihan unit dengan lebar 6 dan 8 meter.",
-      "hero": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-01.png",
-      "gallery": [
-        "cluster/tradepoint/eksterior/foto-deretan-unit.jpg",
-        "cluster/tradepoint/eksterior/unit-tradepoint-foto-depan.jpg",
-        "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-01.png",
-        "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-02.png"
+      "video": null,
+      "captions": [
+        "Tampak sudut",
+        "Kafe",
+        "Ruang kerja bersama",
+        "Kantor",
+        "Ruang makan",
+        "Fasad saat senja"
       ],
-      "siteplan": "cluster/tradepoint/siteplan/siteplan-tradepoint-revisi-6.jpg",
-      "features": [
-        "One gate system",
-        "Keamanan 24 jam",
-        "Ruang terbuka hijau",
-        "Taman bermain",
-        "Area komersial",
-        "Akses kawasan"
-      ],
-      "units": [
-        {
-          "slug": "lebar-6-meter",
-          "name": "Lebar 6 meter",
-          "building": "99/149",
-          "land": 150,
-          "bedrooms": null,
-          "bathrooms": null,
-          "carports": null,
-          "floors": null,
-          "image": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-01.png",
-          "floorplan": "cluster/tradepoint/denah/unit-lebar-6m-denah.jpg"
-        },
-        {
-          "slug": "lebar-8-meter",
-          "name": "Lebar 8 meter",
-          "building": "132/199",
-          "land": 200,
-          "bedrooms": null,
-          "bathrooms": null,
-          "carports": null,
-          "floors": null,
-          "image": "cluster/tradepoint/eksterior/tradepoint-render-perspektif-02-versi-02.png",
-          "floorplan": "cluster/tradepoint/denah/unit-lebar-8m-denah.jpg"
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/tradepoint/",
-      "label": "Komersial",
-      "availability": "Sudah terjual",
-      "video": null
-    },
-    {
-      "slug": "pinewood-redwood",
-      "name": "Pinewood / Redwood",
-      "category": "residential",
-      "tagline": "Lingkungan yang tumbuh bersama Anda.",
-      "description": "Kawasan hunian yang telah terbentuk dengan akses ke fasilitas olahraga, taman bermain, dan kebutuhan harian di sekitar Taman Kopo Indah.",
-      "hero": "cluster/pinewood-redwood/eksterior/kawasan-foto-versi-01.jpeg",
-      "gallery": [
-        "cluster/pinewood-redwood/eksterior/unit-render.jpeg",
-        "cluster/pinewood-redwood/eksterior/kawasan-foto-versi-03.png"
-      ],
-      "siteplan": "cluster/pinewood-redwood/siteplan/siteplan-pinewood-redwood.jpg",
-      "features": [
-        "Area olahraga",
-        "Taman bermain",
-        "Fasilitas umum"
-      ],
-      "units": [
-        {
-          "slug": "magnolia",
-          "name": "Magnolia",
-          "building": 131,
-          "land": null,
-          "bedrooms": null,
-          "bathrooms": null,
-          "carports": null,
-          "floors": null,
-          "image": "cluster/pinewood-redwood/eksterior/unit-render.jpeg",
-          "floorplan": null
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/pinewood-redwood-2/",
-      "label": "Hunian",
-      "availability": "Sudah terjual",
-      "video": null
-    },
-    {
-      "slug": "sommerville",
-      "name": "Sommerville",
-      "category": "residential",
-      "tagline": "Rumah yang dekat dengan keseharian.",
-      "description": "Suasana lingkungan yang teduh dan pilihan rumah dengan penataan ruang yang fungsional. Sommerville menghubungkan tempat tinggal Anda dengan fasilitas kawasan.",
-      "hero": "cluster/sommerville/eksterior/kawasan-sommerville.jpg",
-      "gallery": [
-        "cluster/sommerville/eksterior/orchid-render.png",
-        "cluster/sommerville/eksterior/orchid-foto-unit.jpg"
-      ],
-      "siteplan": "cluster/sommerville/siteplan/siteplan-sommerville.jpg",
-      "features": [
-        "Area olahraga",
-        "Taman bermain",
-        "Fasilitas umum"
-      ],
-      "units": [
-        {
-          "slug": "orchid",
-          "name": "Orchid",
-          "building": 51,
-          "land": 102,
-          "bedrooms": 2,
-          "bathrooms": 1,
-          "carports": 1,
-          "floors": 1,
-          "image": "cluster/sommerville/eksterior/orchid-render.png",
-          "floorplan": "cluster/sommerville/denah/orchid-denah.png"
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/sommerville-2/",
-      "label": "Hunian",
-      "availability": "Sudah terjual",
-      "video": null
-    },
-    {
-      "slug": "springville",
-      "name": "Springville",
-      "category": "residential",
-      "tagline": "Awal yang baik untuk cerita baru.",
-      "description": "Pilihan hunian di lingkungan yang asri, dengan ruang terbuka dan fasilitas pendukung keseharian. Temukan karakter rumah Anda di Springville.",
-      "hero": "cluster/springville/eksterior/kawasan-springville.png",
-      "gallery": [
-        "cluster/springville/eksterior/acacia-render.jpeg",
-        "cluster/springville/eksterior/ebony-render.jpeg",
-        "cluster/springville/eksterior/ebony-foto-unit.jpeg",
-        "cluster/springville/eksterior/acacia-foto-unit.jpeg"
-      ],
-      "siteplan": "cluster/springville/siteplan/siteplan-springville.png",
-      "features": [
-        "Area olahraga",
-        "Taman bermain",
-        "Fasilitas umum"
-      ],
-      "units": [
-        {
-          "slug": "ebony",
-          "name": "Ebony",
-          "building": 51,
-          "land": 108,
-          "bedrooms": 2,
-          "bathrooms": 1,
-          "carports": 1,
-          "floors": 1,
-          "image": "cluster/springville/eksterior/ebony-render.jpeg",
-          "floorplan": "cluster/springville/denah/ebony-denah.png"
-        },
-        {
-          "slug": "acacia",
-          "name": "Acacia",
-          "building": 113,
-          "land": 120,
-          "bedrooms": 2,
-          "bathrooms": 1,
-          "carports": 1,
-          "floors": 1,
-          "image": "cluster/springville/eksterior/acacia-render.jpeg",
-          "floorplan": "cluster/springville/denah/acacia-denah.png"
-        }
-      ],
-      "source": "https://tamankopoindah.co.id/cluster/springville-2/",
-      "label": "Hunian",
-      "availability": "Sudah terjual",
-      "video": null
+      "soldUnits": []
     }
   ],
   "articles": [
@@ -492,7 +265,7 @@
       "title": "Kirab Budaya Cap Go Meh di Kabupaten Bandung Disambut Meriah",
       "date": "2025-02-17",
       "category": "Kabar kawasan",
-      "image": "berita/cap-go-meh/kirab-budaya.jpg",
+      "image": "udara-191",
       "excerpt": "Puncak perayaan Cap Go Meh 2025 di Kabupaten Bandung, Jawa Barat, berlangsung meriah. Ribuan warga, baik keturunan Tionghoa maupun masyarakat sekitar, memadati Taman Kopo Indah (TKI), Kecamatan Margaa…",
       "blocks": [
         {
@@ -512,7 +285,7 @@
       "title": "Sampurasun wargi Margaasih!",
       "date": "2024-10-29",
       "category": "Kabar kawasan",
-      "image": "berita/pengelolaan-sampah/kegiatan-warga-03.png",
+      "image": "udara-146",
       "excerpt": "Jumat(11/10/2024), Sehubungan dengan adanya program dari @dlhbandungkab tentang Pengelolaan Sampah secara Mandiri, Pengelola Perumahan Taman Kopo Indah V membuat Tempat Pengelolaan Sampah Reuse, Reduc…",
       "blocks": [
         {
@@ -544,7 +317,7 @@
       "title": "Alasan Pentingnya Sertifikat Hak Milik",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "image": "calista",
       "excerpt": "Investasi di sektor properti sering kali dianggap sebagai salah satu cara paling efektif untuk melindungi masa depan finansial. Namun, agar investasi Anda benar-benar aman dan memberikan keuntungan, p…",
       "blocks": [
         {
@@ -652,7 +425,7 @@
       "title": "Ciptakan Rumah Impian dalam Gaya Hidup Modern",
       "date": "2024-10-23",
       "category": "Inspirasi",
-      "image": "cluster/gardenville/interior/ruang-keluarga-versi-artikel.jpg",
+      "image": "flora-tamu",
       "excerpt": "Konsep rumah dengan desain yang fleksibel semakin diminati oleh banyak orang, terutama bagi mereka yang ingin hunian yang bisa disesuaikan dengan kebutuhan dan preferensi pribadi.",
       "blocks": [
         {
@@ -720,7 +493,7 @@
       "title": "Desain Interior Perumahan Taman Kopo Indah",
       "date": "2024-10-23",
       "category": "Inspirasi",
-      "image": "cluster/gardenville/interior/ruang-keluarga-dan-tangga-resolusi-tinggi.jpg",
+      "image": "elara-keluarga",
       "excerpt": "Desain interior berfokus pada pengaturan dan estetika ruang. Ini mencakup pemilihan furnitur, pencahayaan, dan dekorasi yang dirancang untuk menciptakan kenyamanan dan fungsionalitas sesuai dengan gay…",
       "blocks": [
         {
@@ -812,7 +585,7 @@
       "title": "Kriteria Perumahan Ideal",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "cluster/sommerville/eksterior/kawasan-sommerville.jpg",
+      "image": "elara-sudut",
       "excerpt": "Perumahan yang ideal adalah investasi penting bagi setiap keluarga. Populasi yang terus berkembang dan urbanisasi yang meningkat, kebutuhan akan hunian yang nyaman dan berkualitas semakin mendesak.",
       "blocks": [
         {
@@ -912,7 +685,7 @@
       "title": "Merawat Rumah sebagai Investasi Jangka Panjang",
       "date": "2024-10-23",
       "category": "Inspirasi",
-      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "image": "peony-tamu",
       "excerpt": "Salah satu keputusan terbaik untuk menjaga nilai dan kenyamanan tempat tinggal Anda ialah dengan merawat rumah. Merawat rumah bukan hanya sekadar memperbaiki kerusakan yang terlihat, tetapi mencakup b…",
       "blocks": [
         {
@@ -988,7 +761,7 @@
       "title": "Miliki Hunian yang Tepat: Panduan Memilih Rumah Impian",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "cluster/springville/eksterior/acacia-foto-unit.jpeg",
+      "image": "grand-jalan",
       "excerpt": "Memiliki rumah sendiri adalah impian banyak orang. Rumah bukan hanya tempat tinggal, tetapi juga bentuk investasi jangka panjang yang bisa membawa stabilitas finansial dan emosional.",
       "blocks": [
         {
@@ -1208,7 +981,7 @@
       "title": "Pilih Mana, Sewa vs Beli Rumah?",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "image": "flora",
       "excerpt": "Investasi properti merupakan salah satu langkah cerdas untuk memaksimalkan kekayaan dalam jangka panjang. Namun, sebelum memutuskan, pertanyaan penting yang sering muncul adalah: Lebih baik menyewa at…",
       "blocks": [
         {
@@ -1288,7 +1061,7 @@
       "title": "Tips Renovasi Rumah untuk Hemat Anggaran",
       "date": "2024-10-23",
       "category": "Inspirasi",
-      "image": "cluster/sommerville/eksterior/orchid-foto-unit.jpg",
+      "image": "grand-makan",
       "excerpt": "Merenovasi rumah dengan hemat tidak hanya mencari bahan bangunan murah, tetapi juga tentang bagaimana memaksimalkan setiap langkah untuk meminimalkan biaya yang tidak diperlukan.",
       "blocks": [
         {
@@ -1396,7 +1169,7 @@
       "title": "Tren Perumahan Saluran Kabel Bawah Tanah",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "cluster/springville/eksterior/ebony-foto-unit.jpeg",
+      "image": "udara-143",
       "excerpt": "Perumahan cluster semakin diminati di Indonesia, khususnya di daerah perkotaan besar. Gaya hidup modern mendorong tingginya permintaan untuk hunian dengan konsep ini, yang menawarkan kesan eksklusif d…",
       "blocks": [
         {
@@ -1456,7 +1229,7 @@
       "title": "Waktunya Beralih ke Hunian Terbaik di Taman Kopo Indah",
       "date": "2024-10-23",
       "category": "Panduan hunian",
-      "image": "berita/properti/kawasan-hunian-tki.jpg",
+      "image": "udara-145",
       "excerpt": "Beralih ke hunian yang lebih baik, penting dalam untuk meningkatkan kualitas hidup Anda dan keluarga. Taman Kopo Indah, sebagai kawasan perumahan yang menawarkan beragam keunggulan.",
       "blocks": [
         {
@@ -1503,73 +1276,70 @@
   "facilities": [
     {
       "slug": "akses-tol",
-      "name": "Selangkah lebih dekat.",
-      "label": "Akses langsung tol",
-      "description": "Akses Gerbang Tol Margaasih Timur di kawasan Taman Kopo Indah memudahkan perjalanan Anda ke berbagai tujuan.",
-      "image": "fasilitas/akses-tol/gerbang-tol-margaasih-timur.png",
+      "name": "Akses tol",
+      "label": "Akses tol",
+      "description": "Gerbang Tol Margaasih Timur menghubungkan Taman Kopo Indah dengan ruas Tol Soreang–Pasirkoja (Soroja).",
+      "image": "udara-126",
       "items": [
         "Gerbang Tol Margaasih Timur",
-        "Terhubung jaringan Tol Soroja"
+        "Tol Soroja"
       ]
     },
     {
       "slug": "ruang-hijau",
-      "name": "Ada ruang untuk bernapas.",
+      "name": "Taman & ruang terbuka",
       "label": "Taman & ruang terbuka",
-      "description": "Sore yang lebih santai, langkah kecil di taman, dan ruang bagi anak-anak untuk bereksplorasi. Hijau menjadi bagian dari keseharian.",
-      "image": "fasilitas/taman/taman-kawasan.jpg",
+      "description": "Di dekat pintu masuk Gardenville, ada taman untuk berjalan santai dan area bermain anak.",
+      "image": "taman",
       "items": [
-        "Taman tematik",
-        "Area bermain anak",
-        "Ruang terbuka hijau"
+        "Taman Gardenville",
+        "Area bermain anak"
       ]
     },
     {
       "slug": "olahraga",
-      "name": "Bergerak, lalu merasa lebih baik.",
+      "name": "Olahraga & rekreasi",
       "label": "Olahraga & rekreasi",
-      "description": "Fasilitas olahraga dan area bermain melengkapi aktivitas di lingkungan kawasan. Pilihan untuk tetap aktif, dekat dari rumah.",
-      "image": "fasilitas/olahraga/kolam-renang.jpg",
+      "description": "Warga Gardenville bisa berolahraga di lapangan basket dan jogging track dalam klaster. Kolam renang juga tersedia di kawasan Taman Kopo Indah.",
+      "image": "lapangan",
       "items": [
-        "Kolam renang kawasan",
-        "Area olahraga",
+        "Kolam renang",
+        "Lapangan basket",
         "Jogging track"
       ]
     },
     {
       "slug": "kesehatan-pendidikan",
-      "name": "Kebutuhan penting, dekat.",
+      "name": "Kesehatan & pendidikan",
       "label": "Kesehatan & pendidikan",
-      "description": "Rumah Sakit Unggul Karsa Medika dan fasilitas pendidikan seperti Talenta School hadir di lingkungan Taman Kopo Indah.",
-      "image": "fasilitas/kesehatan-pendidikan/rumah-sakit-dan-sekolah.png",
+      "description": "Talenta School dan RS Maranatha, yang sebelumnya bernama RS Unggul Karsa Medika, berada di Taman Kopo Indah III.",
+      "image": "udara-125",
       "items": [
-        "RS Unggul Karsa Medika",
-        "Talenta School",
-        "Fasilitas pendidikan kawasan"
+        "RS Maranatha",
+        "Talenta School"
       ]
     },
     {
       "slug": "kuliner",
-      "name": "Selalu ada tempat untuk bertemu.",
+      "name": "Kuliner & gaya hidup",
       "label": "Kuliner & gaya hidup",
-      "description": "Dari kopi pagi hingga makan malam bersama keluarga. Jelajahi beragam tempat kuliner dan kafe di sekitar Taman Kopo Indah.",
-      "image": "fasilitas/kuliner/kuliner-dan-cafe.png",
+      "description": "Di sepanjang jalan utama Taman Kopo Indah, Anda bisa memilih kedai kopi, tempat makan siang, atau restoran untuk makan bersama keluarga.",
+      "image": "soho-kafe",
       "items": [
-        "Kafe dan restoran",
-        "Area kuliner",
-        "Ruang berkumpul"
+        "Kedai kopi",
+        "Restoran keluarga"
       ]
     },
     {
       "slug": "kebutuhan-harian",
-      "name": "Hari yang lebih praktis.",
+      "name": "Belanja & layanan publik",
       "label": "Belanja & layanan publik",
-      "description": "Pusat belanja, perbankan, SAMSAT Outlet, dan kantor pos melengkapi kebutuhan sehari-hari dalam satu lingkungan yang berkembang.",
-      "image": "fasilitas/pusat-perbelanjaan/supermarket.jpg",
+      "description": "Borma, Griya, dan Samsat Outlet berada di Taman Kopo Indah II. Untuk mengirim paket, Anda bisa mampir ke kantor pos di Taman Kopo Indah III.",
+      "image": "boulevard",
       "items": [
         "Borma dan Griya",
-        "Perbankan",
-        "SAMSAT Outlet dan kantor pos"
+        "Samsat Outlet",
+        "Kantor pos"
       ]
     }
   ]

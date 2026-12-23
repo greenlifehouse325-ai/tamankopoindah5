@@ -1,0 +1,108 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PlanViewer from '../components/PlanViewer.astro';
+import FloraButton from '../components/FloraButton.astro';
+import BrochureActions from '../components/BrochureActions.astro';
+import { publications, printEditions, map } from '../data/brochures';
+import '../styles/estate.css';
+const mapImage = '/images/brosur/peta-kawasan-besar.webp';
+---
+<SiteLayout title="Brosur dan peta kawasan" description="Lihat dan unduh brosur Gardenville, Verona di Grand Sommerville, S.O.H.O. Pinewood, serta peta kawasan Taman Kopo Indah V.">
+  <div class="estate-block library">
+    <div class="estate-head">
+      <h1 class="estate-title">Brosur</h1>
+      <a class="map-link" href="#peta-kawasan">Peta kawasan <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="collection">
+      {publications.map(({ id, brochure, subtitle },i) =>
+        <article id={id} aria-labelledby={id+'-title'}>
+          <a class="cover" href={brochure.file} aria-label={'Buka PDF '+brochure.title+' di tab baru'}
+            target="_blank" rel="noopener" data-astro-prefetch="false">
+            <img src={'/images/brosur/'+id+'.webp'} alt="" width={id==='gardenville'?510:720}
+              height={id==='gardenville'?721:id==='verona'?509:511} decoding="async" loading={i===0?'eager':'lazy'}/>
+          </a>
+          <div class="title">
+            <h2 id={id+'-title'}>{brochure.title}</h2>
+            <span>{brochure.pages} halaman</span>
+          </div>
+          <p class="estate-copy">{subtitle}</p>
+          <BrochureActions item={brochure}/>
+          {id==='gardenville' && <details>
+            <summary>Versi cetak <span aria-hidden="true">+</span></summary>
+            {printEditions.map(item=><div class="edition">
+              <h3>{item.title}</h3>
+              <BrochureActions item={item}/>
+            </div>)}
+          </details>}
+        </article>
+      )}
+    </div>
+  </div>
+  <section class="estate-block estate-twocol map" id="peta-kawasan" aria-labelledby="map-title">
+    <div data-scroll-reveal>
+      <h2 class="estate-title" id="map-title">Peta kawasan</h2>
+      <p class="estate-copy">Lihat posisi klaster, kantor pemasaran, dan akses Tol Soroja di Taman Kopo Indah V.</p>
+      <BrochureActions item={map}/>
+      <a class="estate-link" href="/peta/">Buka peta interaktif</a>
+    </div>
+    <div data-scroll-reveal="gallery">
+      <div class="area-map">
+        <a data-plan="Peta kawasan Taman Kopo Indah V" href={mapImage}>
+          <img src="/images/brosur/peta-kawasan.webp" width="960" height="678" alt="Peta kawasan Taman Kopo Indah V" loading="lazy" decoding="async"/>
+        </a>
+        <FloraButton map="area" />
+      </div>
+      <a class="map-link" data-plan="Peta kawasan Taman Kopo Indah V" href={mapImage}>Perbesar peta <span aria-hidden="true">＋</span></a>
+    </div>
+  </section>
+  <PlanViewer flora />
+</SiteLayout>
+<style>
+  .library { padding-top:calc(var(--nav-height) + clamp(28px,4vw,70px)); background:linear-gradient(165deg,#e3f0fa,white 43%) }
+  h1 { font-size:clamp(55px,7vw,130px); line-height:1; letter-spacing:-.07em }
+  .map-link,summary,.title { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .map-link,summary { font-size:15px; font-weight:540; min-height:46px }
+  .map-link { border-bottom:1px solid var(--rule) }
+  .map-link span,summary span { font-size:21px; font-weight:420 }
+  .collection { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:48px clamp(20px,2.3vw,48px) }
+  .cover { aspect-ratio:1.18; background:#eef1ec; display:grid; place-items:center; overflow:hidden; position:relative }
+  .cover img { position:absolute; width:auto; height:auto; max-height:81%; max-width:81%; box-shadow:0 12px 20px -7px #0c201d40,0 2px 5px #0c201d1c }
+  #verona .cover { background:#f2efeb }
+  #pinewood .cover { background:#f4f1e8 }
+  .title { margin:24px 0 10px; flex-wrap:wrap; gap:6px 14px }
+  .title h2 { font-size:clamp(24px,2.05vw,40px); line-height:1.15; font-weight:510; letter-spacing:-.045em }
+  .title span { font-size:13px; color:var(--quiet) }
+  article p { font-size:clamp(15px,1.08vw,18px); margin-bottom:14px; line-height:1.55 }
+  details { margin-top:18px; border-top:1px solid var(--rule) }
+  summary { cursor:pointer; list-style:none; min-height:54px }
+  summary::-webkit-details-marker { display:none }
+  summary:focus-visible { outline:2px solid var(--forest); outline-offset:4px }
+  details[open] summary span { transform:rotate(45deg) }
+  .edition { padding:16px 0; border-top:1px solid var(--rule) }
+  h3 { font-size:15px; margin:0 0 6px; font-weight:600 }
+  .map { background:var(--wash) }
+  .area-map { position:relative; cursor:zoom-in }
+  .area-map a { cursor:zoom-in }
+  .map img { width:100%; height:auto }
+  summary:hover,.map-link:hover { color:var(--fern) }
+  @media(min-width:661px) {
+    article p { min-height:3.1em }
+  }
+  @media(min-width:961px) and (max-width:1090px) {
+    .title { flex-direction:column; align-items:start }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .cover img,summary span { transition:transform .55s var(--ease) }
+    .cover:is(:hover,:focus-visible) img { transform:translateY(-3px) scale(1.035) }
+  }
+  @media(max-width:960px) {
+    .collection { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  }
+  @media(max-width:660px) {
+    .collection { grid-template-columns:minmax(0,1fr); gap:40px }
+    .estate-head { flex-direction:row; align-items:end; flex-wrap:wrap; gap:10px }
+    .map-link { font-size:13px; gap:8px }
+    .title { margin-top:20px }
+    .cover { aspect-ratio:1.36 }
+  }
+</style>

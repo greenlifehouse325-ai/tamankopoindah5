@@ -18,7 +18,7 @@
   display:flex; align-items:flex-end; justify-content:space-between;
   margin-bottom:clamp(28px,3.5vw,56px); gap:35px;
 }
-.estate-title { font-size:clamp(40px,4.35vw,80px); font-weight:455; letter-spacing:-.059em; line-height:1.055; text-wrap:balance }
+.estate-title { font-size:clamp(40px,4.35vw,80px); font-weight:455; letter-spacing:-.045em; line-height:1.055; text-wrap:balance }
 .estate-title em { font:italic 400 1.14em/1 TkiSerif,Georgia,serif; letter-spacing:-.037em }
 .estate-copy { font-size:clamp(15px,1.17vw,19px); font-weight:450; letter-spacing:-.015em; line-height:1.7; max-width:41ch; color:var(--quiet); text-wrap:pretty }
 .estate-meta { font-size:clamp(11px,.88vw,14px); font-weight:600; text-transform:uppercase; letter-spacing:.085em; line-height:1.55 }

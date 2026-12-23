@@ -4,7 +4,7 @@ export function galleryGestures(root: HTMLElement, surface: HTMLElement, step: (
   prev.onclick = () => step(-1);
   next.onclick = () => step(1);
   root.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('video')) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       step(e.key === 'ArrowRight' ? 1 : -1);

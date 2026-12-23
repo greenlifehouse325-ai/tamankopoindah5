@@ -6,14 +6,14 @@ const choices = homes.flatMap(place => place.units.map(unit => ({
   image:photo(unit.image,480),
   specs:[area(unit.building),unit.land ? area(unit.land) : '—',unit.bedrooms ?? '—',unit.bathrooms ?? '—',unit.floors ?? '—',unit.carports ?? '—'],
 })));
-const labels = ['Bangunan','Tanah','Kamar tidur','Kamar mandi','Lantai','Mobil'];
-const initial = ['Aster','Edelweiss'].map(name=>choices.find(item=>item.name===name)!);
+const labels = ['Bangunan','Tanah','Kamar tidur','Kamar mandi','Lantai','Carport'];
+const initial = ['Elara','Edelweiss'].map(name=>choices.find(item=>item.name===name)!);
 ---
 <section class="estate-block compare" id="bandingkan" aria-labelledby="compare-title" data-choices={JSON.stringify(choices)}>
   <div data-scroll-reveal>
-    <h2 class="estate-title" id="compare-title">Bandingkan tipe rumah.</h2>
-    <p class="estate-copy">Pilih dua tipe untuk membandingkan ukuran dan jumlah kamar.</p>
-    <a class="estate-link" href="#daftar-unit">Kembali ke semua tipe</a>
+    <h2 class="estate-title" id="compare-title">Perbandingan rumah</h2>
+    <p class="estate-copy">Pilih dua tipe rumah.</p>
+    <a class="estate-link" href="#daftar-unit">Lihat semua tipe</a>
   </div>
   <div class="pair" data-scroll-reveal>
     {initial.map((item,i)=><div class="option">

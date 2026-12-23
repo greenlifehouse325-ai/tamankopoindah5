@@ -4,38 +4,36 @@ import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import { picks, dateText, articleUrl } from '../../data/estate';
 import NewsArchive from '../../components/NewsArchive.astro';
-import CommunityPhotos from '../../components/CommunityPhotos.astro';
-import FilmFeature from '../../components/FilmFeature.astro';
 import Photo from '../../components/Photo.astro';
 import ReadingList from '../../components/ReadingList.astro';
 import '../../styles/estate.css';
 const {festival,waste} = picks;
 const guides = [
-  {question:'Sewa atau beli rumah?', article:picks.rent, file:'cluster/gardenville/eksterior/camellia-foto-unit-horizontal'},
-  {question:'Apa yang perlu dicek saat survei?', article:picks.survey, file:'cluster/sommerville/eksterior/kawasan-sommerville'},
-  {question:'Kenapa sertifikat rumah penting?', article:picks.ownership, file:'cluster/sherwood/interior/kunci-pintu-digital'},
-  {question:'Bagaimana merawat rumah?', article:picks.upkeep, file:'cluster/grand-sommerville/interior/kamar-utama-view-02'},
+  {question:'Sewa atau beli rumah?', article:picks.rent, file:'elara'},
+  {question:'Apa yang perlu diperiksa saat survei?', article:picks.survey, file:'udara-150'},
+  {question:'Mengapa sertifikat rumah penting?', article:picks.ownership, file:'edelweiss'},
+  {question:'Bagaimana merawat rumah?', article:picks.upkeep, file:'grand-utama'},
 ];
 ---
 <SiteLayout title="Berita" description="Kegiatan warga dan kabar dari Taman Kopo Indah.">
   <PageHero
     {...heroAssets.berita}
-    title={'Cerita dan kabar\ndari sekitar.'}
-    description="Ikuti kegiatan warga dan berita dari Taman Kopo Indah."
+    title="Berita kawasan"
+    description="Kegiatan warga, kabar Taman Kopo Indah, dan panduan memilih rumah."
     action="Baca kabar warga" href="#sorotan"
   />
   <section id="sorotan" class="estate-block lead" aria-labelledby="lead-title">
     <div class="estate-head" data-scroll-reveal>
-      <h2 class="estate-title" id="lead-title">Kabar dari <em>Margaasih.</em></h2>
+      <h2 class="estate-title" id="lead-title">Kegiatan warga</h2>
       <a class="estate-link" href="#arsip">Cari artikel</a>
     </div>
     <article>
       <a href={articleUrl(festival)} aria-label={festival.title} class="estate-frame estate-pan" data-scroll-reveal="gallery">
-        <Photo file={festival.image} alt="Barongsai di tengah kerumunan saat kirab Cap Go Meh" sizes="(max-width:760px) 95vw, 57vw" />
+        <Photo file={festival.image} alt="Jalan utama Taman Kopo Indah" sizes="(max-width:760px) 95vw, 57vw" />
       </a>
       <div data-scroll-reveal>
         <time datetime={festival.date} class="estate-meta">{dateText(festival.date)}</time>
-        <h3><a href={articleUrl(festival)}>Cap Go Meh di jalanan Taman Kopo Indah.</a></h3>
+        <h3><a href={articleUrl(festival)}>Kirab Cap Go Meh di Taman Kopo Indah</a></h3>
         <p class="estate-copy">Warga memadati rute kirab sepanjang lima kilometer untuk menyaksikan barongsai dan liang liong.</p>
         <a class="estate-link" href={articleUrl(festival)}>Baca liputan</a>
       </div>
@@ -44,20 +42,19 @@ const guides = [
   <section class="estate-block estate-twocol local" aria-labelledby="local-title">
     <div data-scroll-reveal>
       <time class="estate-meta" datetime={waste.date}>{dateText(waste.date)}</time>
-      <h2 id="local-title" class="estate-title">Belajar memilah sampah dari rumah.</h2>
+      <h2 id="local-title" class="estate-title">Memilah sampah dari rumah</h2>
       <p class="estate-copy">Warga TKI V bertemu Dinas Lingkungan Hidup Kabupaten Bandung untuk membahas cara mengolah sampah organik.</p>
-      <a class="estate-link" href={articleUrl(waste)}>Baca kegiatan warga</a>
+      <a class="estate-link" href={articleUrl(waste)}>Baca liputan</a>
     </div>
     <a class="estate-frame" data-scroll-reveal="gallery" href={articleUrl(waste)} aria-label={waste.title}>
-      <Photo file={waste.image} alt="Kunjungan ke lokasi pengelolaan sampah di TKI V" />
+      <Photo file={waste.image} alt="Lingkungan hunian di Taman Kopo Indah" />
     </a>
   </section>
-  <ReadingList items={[picks.interior,picks.flexible,picks.renovation]} title="Ide untuk rumah Anda." link={false}/>
-  <CommunityPhotos />
+  <ReadingList items={[picks.interior,picks.flexible,picks.renovation]} title="Ide untuk rumah Anda" link={false}/>
   <section class="estate-block" aria-labelledby="guide-heading">
     <div class="estate-head" data-scroll-reveal>
-      <h2 id="guide-heading" class="estate-title">Panduan rumah pertama.</h2>
-      <p class="estate-copy">Pilih pertanyaan yang sedang Anda pikirkan.</p>
+      <h2 id="guide-heading" class="estate-title">Panduan rumah pertama</h2>
+      <p class="estate-copy">Panduan untuk menyiapkan kunjungan dan memeriksa dokumen rumah.</p>
     </div>
     <div class="guides" data-scroll-reveal>
       {guides.map(({question,article,file},i) => <a href={articleUrl(article)}>
@@ -68,8 +65,7 @@ const guides = [
       </a>)}
     </div>
   </section>
-  <FilmFeature film="rumah-contoh" />
-  <ReadingList id="kawasan" title="Mengenal lingkungan rumah." items={[picks.cables,picks.choices,picks.neighborhood]} link={false} />
+  <ReadingList id="kawasan" title="Mengenal lingkungan rumah" items={[picks.cables,picks.choices,picks.neighborhood]} link={false} />
   <NewsArchive />
 </SiteLayout>
 <style>

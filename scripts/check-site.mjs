@@ -7,6 +7,7 @@ import { join } from 'node:path';
 const root = fileURLToPath(new URL('../frontend/dist/', import.meta.url));
 const catalog = JSON.parse(readFileSync(new URL('../shared/catalog.json', import.meta.url), 'utf8'));
 const paths = ['/', '/hunian/', '/komersial/', '/pengelolaan/', '/berita/', '/kontak/',
+  '/brosur/', '/peta/',
   ...catalog.clusters.map(c => '/cluster/' + c.slug + '/'),
   ...catalog.facilities.map(f => '/pengelolaan/' + f.slug + '/'),
   ...catalog.articles.map(a => '/berita/' + a.slug + '/'), '/404.html'];
@@ -14,9 +15,10 @@ const pages = new Map(paths.map(path => {
   const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
   const html = readFileSync(file, 'utf8');
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path + ' perlu satu judul utama');
+  assert(!html.includes('class="skip-link"'), path + ' masih memuat tombol lewati navigasi');
   const head = html.slice(0, html.indexOf('</head>'));
   const css = Array.from(head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), m => m[1]).join('\n');
-  assert(css.includes('.home-nav') && css.includes('.skip-link'), path + ' tanpa CSS utama di HTML');
+  assert(css.includes('.home-nav') && css.includes('.home-nav-links'), path + ' tanpa CSS utama di HTML');
   assert(!/<link\b[^>]*rel=["']stylesheet["']/i.test(html), path + ' masih bergantung pada CSS eksternal');
   assert(!/@import\s*(?:url\(|["'])/i.test(css), path + ' masih memuat CSS melalui @import');
   for (const [, url] of css.matchAll(/url\(["']?(\/_astro\/[^"')]+)["']?\)/g)) {
@@ -38,7 +40,7 @@ for (const [path, html] of pages) {
   for(const {phone} of catalog.site.marketing) assert(contacts.includes('https://wa.me/'+phone+'?'),path+' tanpa kontak '+phone);
   const base = new URL(path, 'https://tki.test');
   // Long-lived browser caching is safe only when the URL changes with the file.
-  for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png)(?:\?v=[\da-f]+)?/g)) {
+  for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png|pdf|bin)(?:\?v=[\da-f]+)?/g)) {
     files.add(asset.split('?')[0]);
     assert.match(asset, /\?v=[\da-f]{16}$/, path+' tanpa versi media '+asset);
   }
@@ -66,6 +68,30 @@ for (const file of files) {
   assert(existsSync(target) && statSync(target).isFile(), 'Aset tidak ditemukan ' + file);
 }
 assert.match(pages.get('/404.html'), /name="robots" content="noindex"/);
+const floraPages = ['/cluster/gardenville/','/hunian/','/pengelolaan/','/brosur/','/peta/'];
+for (const [path,html] of pages) {
+  assert.equal(html.includes('id="flora-tour"'),floraPages.includes(path),path+' pemutar Flora tidak sesuai');
+  assert(!/<(?:link|img|script)[^>]*\s(?:src|href)="\/media\/flora\//.test(html), path+' memuat model sebelum diminta');
+}
+const garden = pages.get('/cluster/gardenville/');
+assert.match(garden, /id="tipe-flora"(?:(?!<\/article>)[\s\S])*data-flora="detail"/);
+assert.match(pages.get('/brosur/'), /class="area-map"[^]*?data-flora="area"/);
+assert.match(garden, /class="block-map"[^]*?data-flora="block"/);
+assert.match(pages.get('/hunian/'), /href="\/peta\/"/);
+const buttons = [...pages.get('/peta/').matchAll(/<button\b[^>]* data-index="(\d+)"/g)];
+const options = buttons.map(match=>Number(match[1]));
+assert.equal(new Set(options).size,10,'Jumlah lokasi pada peta kawasan');
+assert.deepEqual(options.slice(1,10),options.slice(10),'Nama dan tombol lokasi pada peta harus berpasangan');
+for(const model of ['flora','floor1','floor2']){
+  assert(garden.includes('/media/flora/'+model+'.bin?v='));
+  const mesh = readFileSync(join(root,'media/flora/'+model+'.bin'));
+  const vertices = mesh.readUInt32LE(0);
+  const indices = mesh.readUInt32LE(4)+mesh.readUInt32LE(8);
+  const start = 12+vertices*14;
+  const hull = mesh.length-start-2*indices;
+  assert(vertices>0 && vertices<65536 && indices>0 && indices%3===0 && hull>0 && hull%6===0,'Format model Flora salah');
+  for(let i=0;i<indices;i++) assert(mesh.readUInt16LE(start+2*i)<vertices,'Indeks segitiga Flora di luar batas');
+}
 const visits = [...pages.get('/').matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>Atur kunjungan/g)];
 assert.equal(new Set(visits.map(link => link[1])).size, 1, 'Tautan Atur kunjungan di beranda harus menuju pesan yang sama');
 const residential = pages.get('/hunian/').split('</main>')[0];
@@ -81,13 +107,42 @@ for (const path of ['/hunian/', '/komersial/']) {
 assert(residential.includes('id="bandingkan"') && residential.lastIndexOf('<section ')===residential.lastIndexOf('<section class="estate-block" id="bacaan"'), 'Urutan blog Hunian salah');
 assert.match(pages.get('/kontak/'), /data-map-src=/);
 assert.match(pages.get('/kontak/'), /id="tulis-pesan"/);
+const library = pages.get('/brosur/');
+for (const name of ['gardenville','gardenville-ringkas','gardenville-lipat','verona','pinewood','peta-kawasan']) {
+  const pdf = '/media/brosur/'+name+'.pdf';
+  const actions = [...library.matchAll(/<a\b[^>]*>/g)].map(m=>m[0]).filter(tag=>tag.includes('href="'+pdf+'?v='));
+  assert(actions.some(tag=>tag.includes('target="_blank"') && tag.includes('rel="noopener"')), 'Tanpa pratinjau '+pdf);
+  assert(actions.some(tag=>tag.includes(' download')), 'Tanpa unduhan '+pdf);
+  assert(readFileSync(join(root,pdf)).subarray(0,5).equals(Buffer.from('%PDF-')), 'PDF tidak valid '+pdf);
+}
+for (const [slug,id] of [['gardenville','gardenville'],['grand-sommerville','verona'],['pinewood-soho','pinewood']]) {
+  assert(pages.get('/cluster/'+slug+'/').includes('href="/brosur/#'+id+'"'), 'Tautan brosur hilang '+slug);
+}
+for (const [route, count] of [
+  ['/pengelolaan/', 7], ['/pengelolaan/akses-tol/', 1],
+  ['/pengelolaan/kesehatan-pendidikan/', 2], ['/pengelolaan/kebutuhan-harian/', 4],
+]) {
+  const directory = pages.get(route).split('id="tujuan"')[1]?.split('</section>')[0] ?? '';
+  const rows = Array.from(directory.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g), match => match[1]);
+  assert.equal(rows.length, count, route+' jumlah lokasi tidak sesuai');
+  for (const row of rows) {
+    assert.match(row, /<summary\b[^>]*>[^<]+/, route+' nama fasilitas tidak tersedia');
+    assert.match(row, /<img\b[^>]*loading="lazy"[^>]*>[\s\S]*href="https:\/\/www\.google\.com\/maps\/search\//,
+      route+' perlu foto sebelum tautan Google Maps');
+  }
+}
 for (const path of paths.slice(0,6)) {
   const html = pages.get(path);
-  assert(html.includes('page-hero--sky'));
+  assert.match(html, /<section class="page-hero(?: |")/);
   assert(!html.includes('hero-photo-note'), path+' masih memuat keterangan hero lama');
   assert(html.includes('.portrait.webp'),path+' tanpa hero ponsel');
   const main = html.split('<main')[1].split('</main>')[0];
-  assert((main.match(/<section\b/g) ?? []).length >= (path==='/kontak/' ? 4 : 9), 'Bagian halaman hilang ' + path);
+  const required = {
+    '/':['kawasan','klaster','pertemuan','bacaan'], '/hunian/':['klaster','daftar-unit','bandingkan','interior','bacaan'],
+    '/komersial/':['lokasi-usaha','daftar-unit','interior'], '/pengelolaan/':['layanan','fasilitas','peta','tujuan'],
+    '/berita/':['sorotan','arsip'], '/kontak/':['tulis-pesan','lokasi'],
+  };
+  for (const section of required[path]) assert(main.includes('id="'+section+'"'), 'Bagian hilang '+path+'#'+section);
 }
 for (const place of catalog.clusters) {
   const page = pages.get(place.category === 'commercial' ? '/komersial/' : '/hunian/');
@@ -111,10 +166,18 @@ for (const place of catalog.clusters) {
 for (const item of catalog.facilities) {
   assert(pages.get('/pengelolaan/').includes('/pengelolaan/'+item.slug+'/'), 'Tautan fasilitas hilang '+item.slug);
 }
-for (const id of ['8beakP0fJW8','K50ZyDiiFu4','M3x8fFb-EUg','h1dPFaAEzYg','5fAedBPFfLM','HwRmQ0jpsr0','t_GsEZBDCZE']) {
-  assert([...pages.values()].some(html=>html.includes('youtube.com/watch?v='+id)), 'Video YouTube hilang '+id);
+const home=pages.get('/');
+assert(home.includes('id="property-kind"') && home.includes('id="property-cluster"') && home.includes('id="property-unit"'));
+assert(home.includes('1987') && home.includes('40 hektare') && !home.includes('tki-tide'));
+for(const place of catalog.clusters) {
+  assert(!place.soldUnits?.length && place.availability!=='Sudah terjual');
+  assert(home.includes('/cluster/'+place.slug+'/'));
 }
-for (const name of ['sommerville','tradepoint','rumah-contoh','gardenville','gardenville-2024','edelweiss']) {
+assert(home.includes('Bertemu di') && home.includes('Semakin lengkap, semakin indah.'));
+assert(!home.includes('<dialog id="film-room"'));
+assert.equal((home.match(/href="\/media\/tradepoint\.mp4\?v=[\da-f]{16}#t=\d+"/g) ?? []).length, 3);
+assert.equal((home.match(/<video\b[^>]*\bplaysinline\b/g) ?? []).length, 4);
+for (const name of ['akses','taman','lingkungan','hunian','kawasan','tradepoint']) {
   const file = '/media/' + name + '.mp4';
   assert(files.has(file) && statSync(join(root,file)).size>1024, 'Video tidak ditemukan ' + file);
 }

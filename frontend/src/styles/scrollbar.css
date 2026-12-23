@@ -34,7 +34,7 @@
     .home-drawer::-webkit-scrollbar-thumb {
       min-height: 44px;
       border: 2px solid transparent;
-      border-radius: 999px;
+      border-radius: 0;
       background-color: var(--scrollbar-thumb);
       background-clip: padding-box;
     }

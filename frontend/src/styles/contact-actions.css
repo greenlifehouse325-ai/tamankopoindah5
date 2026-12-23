@@ -1,7 +1,7 @@
 /* Keep link geometry fixed as the colour rises behind the label. */
-.home-page :is(a[href="/kontak/"], .home-contact-section a, .tki-footer-cta, .tki-footer-contact a,
+.home-page :is(a[href="/kontak/"]:not(.home-nav-links a), .home-contact-section a, .tki-footer-cta, .tki-footer-contact a,
   .contact-socials a, .contact-email-line > a, .contact-office-phone, .contact-primary,
-  .hero-book[href="#tulis-pesan"], .home-nav-cta, .drawer-cta) {
+  .hero-book[href="#tulis-pesan"], .drawer-cta) {
   position: relative;
   isolation: isolate;
   transition: color .16s ease, border-color .25s ease;
@@ -34,15 +34,13 @@
   }
 }
 
-.home-nav-links a[href="/kontak/"] { --fill-inset: 7px -10px }
-.home-nav-links a[href="/kontak/"]:is(:hover, :focus-visible, :active)::after { transform: scaleX(0) }
 .drawer-links a[href="/kontak/"] { --fill-inset: 1px -10px }
 .drawer-links a[href="/kontak/"] small { color: var(--contact-text, #8b8b8b) }
 .tki-footer-cta { --fill-inset: 0 -12px }
 .home-contact-section .home-info-link { --fill-inset: 0 -10px -1px }
 .contact-socials a { --fill-inset: 3px -10px }
 .contact-email-line > a { --fill-inset: -5px -6px }
-.home-page :is(.home-nav-cta, .drawer-cta, .contact-primary, .hero-book[href="#tulis-pesan"]) {
+.home-page :is(.drawer-cta, .contact-primary, .hero-book[href="#tulis-pesan"]) {
   --fill-inset: -1px;
   &::before { border-radius: inherit }
 }

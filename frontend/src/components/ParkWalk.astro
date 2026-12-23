@@ -1,11 +1,9 @@
 ---
 import Photo from './Photo.astro';
-import { cluster } from '../data/estate';
-const park = cluster('gardenville');
 const stops = [
-  {title:'Tempat bermain.',file:park.gallery[6],label:'Taman bermain',text:'Di Gardenville ada ayunan dan perosotan untuk anak-anak.'},
-  {title:'Waktu bergerak.',file:'cluster/gardenville/fasilitas/lapangan-olahraga',label:'Lapangan olahraga',text:'Lapangan berpagar berada di tepi area hijau Gardenville.'},
-  {title:'Istirahat sebentar.',file:park.gallery[7],label:'Gazebo taman',text:'Di tepi jalan setapak, ada gazebo untuk duduk setelah berkeliling.'},
+  {title:'Taman bermain anak',file:'bermain',label:'Taman bermain',text:'Anak-anak bisa bermain bersama teman sebaya tanpa harus keluar dari Gardenville.'},
+  {title:'Lapangan basket',file:'lapangan',label:'Lapangan dan taman',text:'Ajak keluarga atau tetangga bermain basket di lapangan dekat taman.'},
+  {title:'Jogging track',file:'taman',label:'Jalan di tepi taman',text:'Nikmati udara pagi sambil berolahraga di sepanjang taman Gardenville.'},
 ];
 ---
 <section id="ruang-bersama" class="walk estate-dark" aria-label="Ruang bersama di Gardenville">

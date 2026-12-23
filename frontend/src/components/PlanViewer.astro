@@ -1,5 +1,8 @@
 ---
-/** Adaptasi pratinjau dan zoom Recognition di Portofolio. Tautan tetap bekerja tanpa JS. */
+import FloraButton from './FloraButton.astro';
+import FloraTour from './FloraTour.astro';
+interface Props { flora?:boolean }
+const { flora } = Astro.props;
 ---
 <dialog class="plan-dialog" aria-labelledby="plan-title" data-lenis-prevent>
   <div class="plan-bar">
@@ -8,20 +11,39 @@
     <button type="button" aria-label="Tutup pratinjau" autofocus>✕</button>
   </div>
   <div class="plan-viewport" tabindex="0" role="region" aria-label="Gambar denah">
-    <img alt="" />
+    <div class="plan-sheet">
+      <img alt="" />
+      {flora && <><FloraButton map="area"/><FloraButton map="block"/></>}
+    </div>
   </div>
 </dialog>
+{flora && <FloraTour />}
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('.plan-dialog')!;
   const [zoom, close] = dialog.querySelectorAll('button');
   const pane = dialog.querySelector<HTMLElement>('.plan-viewport')!;
   const img = dialog.querySelector('img')!;
+  const sheet = dialog.querySelector<HTMLElement>('.plan-sheet')!;
+  // Keep the map markers relative to the image, including when it is letterboxed.
+  function fit() {
+    if (!dialog.open || !img.naturalWidth) return;
+    const ratio = img.naturalWidth/img.naturalHeight;
+    const large = dialog.classList.contains('enlarged');
+    const width = large ? Math.max(1280,pane.clientWidth*1.55) : Math.min(pane.clientWidth,pane.clientHeight*ratio);
+    sheet.style.width = width+'px';
+    sheet.style.height = width/ratio+'px';
+    sheet.style.marginTop = Math.max(0,(pane.clientHeight-width/ratio)/2)+'px';
+  }
+  new ResizeObserver(fit).observe(pane);
+  img.onload = fit;
   function magnify(on: boolean) {
     dialog.classList.toggle('enlarged', on);
     zoom.setAttribute('aria-pressed', String(on));
     zoom.textContent = on ? 'Perkecil' : 'Perbesar';
-    pane.scrollLeft = (pane.scrollWidth - pane.clientWidth) / 2;
-    pane.scrollTop = (pane.scrollHeight - pane.clientHeight) / 2;
+    fit();
+    const pin = sheet.querySelector<HTMLElement>('[data-flora]:not([hidden])');
+    pane.scrollLeft = (pin?.offsetLeft ?? pane.scrollWidth/2) - pane.clientWidth/2;
+    pane.scrollTop = (pin?.offsetTop ?? pane.scrollHeight/2) - pane.clientHeight/2;
     if (on) pane.focus({preventScroll:true});
   }
   document.querySelectorAll<HTMLAnchorElement>('a[data-plan]').forEach(link => {
@@ -30,6 +52,9 @@
       e.preventDefault();
       dialog.querySelector('h2')!.textContent = img.alt = link.dataset.plan!;
       img.src = link.href;
+      const map = link.pathname.includes('/peta-kawasan-') ? 'area'
+        : link.pathname.includes('/peta-gardenville.') ? 'block' : '';
+      sheet.querySelectorAll<HTMLElement>('[data-flora]').forEach(pin => pin.hidden=pin.dataset.flora!==map);
       dialog.showModal();
       magnify(false);
       window.dispatchEvent(new CustomEvent('tki:menu', {detail:true}));
@@ -49,8 +74,10 @@
   .plan-bar button { height:42px; padding:0 15px; border:1px solid var(--rule); font-size:14px; border-radius:30px }
   .plan-bar button:hover,button[aria-pressed=true] { background:var(--forest); color:white }
   .plan-viewport { overflow:auto; height:min(72dvh,870px); overscroll-behavior:contain }
+  .plan-dialog:not(.enlarged) .plan-viewport:has([data-flora]:not([hidden])) { height:min(67vw,72dvh,870px) }
+  .plan-sheet { position:relative; margin-inline:auto; width:100%; height:100% }
   .plan-viewport img { width:100%; height:100%; object-fit:contain; cursor:zoom-in }
-  .enlarged img { width:max(1280px,155%); height:auto; max-width:none; cursor:zoom-out }
+  .enlarged img { cursor:zoom-out }
   @media(max-width:640px) {
     .plan-bar { padding:10px; gap:7px }
     .plan-bar button { padding:0 11px; font-size:13px }

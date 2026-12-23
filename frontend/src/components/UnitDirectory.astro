@@ -3,15 +3,16 @@ import ChoicePicker from './ChoicePicker.astro';
 import { homes, shops, clusterUrl, area, photo, isSold } from '../data/estate';
 import SoldBadge from './SoldBadge.astro';
 import Photo from './Photo.astro';
+import FloraButton from './FloraButton.astro';
 const { commercial=false } = Astro.props as {commercial?:boolean};
 const places = commercial ? shops : homes;
 const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
 ---
 <section class="estate-block directory" id="daftar-unit" aria-labelledby="unit-title">
   <div class="estate-head" data-scroll-reveal>
-    <h2 id="unit-title" class="estate-title">{commercial ? 'Bandingkan ukuran unit.' : 'Cari rumah per klaster.'}</h2>
+    <h2 id="unit-title" class="estate-title">{commercial ? 'Spesifikasi unit' : 'Tipe rumah'}</h2>
     <div>
-      <p class="estate-copy">{commercial ? 'Pilih unit untuk melihat denah standar dan pilihan lantai tambahan di Tradepoint.' : 'Buka tiap tipe untuk melihat ukuran, denah, dan posisi klaster.'}</p>
+      <p class="estate-copy">{commercial ? 'Harga mulai Rp2,4 miliar. Silakan konfirmasi harga dan ketersediaan terbaru kepada tim pemasaran.' : 'Pilih tipe untuk melihat rincian rumah.'}</p>
       {!commercial && <a class="estate-link" href="#bandingkan">Bandingkan dua rumah</a>}
     </div>
   </div>
@@ -30,7 +31,7 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
   <div class="list">
     {units.map(({unit,place}) => <details data-slug={place.slug} data-floors={unit.floors} data-scroll-reveal>
       <summary>
-        <div class="thumb"><Photo file={place.slug==='sherwood'?'cluster/sherwood/eksterior/rosemary-render-view-01-versi-background':unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
+        <div class="thumb"><Photo file={unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
         <div class="name"><h3>{unit.name}</h3><div>{place.name}<SoldBadge place={place} unit={unit}/></div></div>
         <div class="size"><span>Bangunan</span>{area(unit.building)}</div>
         <div class="size"><span>Tanah</span>{unit.land ? area(unit.land) : '—'}</div>
@@ -45,13 +46,11 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
             {unit.bedrooms && <li>{unit.bedrooms} kamar tidur</li>}
             {unit.bathrooms && <li>{unit.bathrooms} kamar mandi</li>}
             {unit.carports && <li>Parkir {unit.carports} mobil</li>}
-            {place.slug==='tradepoint' && <><li>Lahan {unit.land===150?'6':'8'} × 25 m</li><li>Lantai tambahan opsional</li></>}
-            {!unit.floorplan && <li>Denah belum tersedia.</li>}
           </ul>
           <div class="estate-line">
+            {place.slug==='gardenville' && unit.slug==='flora' && <FloraButton />}
             {unit.floorplan && <a href={photo(unit.floorplan,1600)} data-plan={'Denah '+unit.name} class="estate-link" aria-label={'Lihat denah '+unit.name+' di '+place.name}>Lihat denah</a>}
             {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link" aria-label={'Peta blok '+place.name}>Peta blok</a>}
-            {place.video && <a class="estate-link" href={'https://www.youtube.com/watch?v='+place.video} target="_blank" rel="noopener" aria-label={'Video klaster '+place.name}>Video klaster</a>}
           </div>
           <a class="ask" href={clusterUrl(place,unit.slug)} aria-label={'Lihat rincian '+unit.name+' di '+place.name}>Lihat rincian <span aria-hidden="true">↗</span></a>
         </div>

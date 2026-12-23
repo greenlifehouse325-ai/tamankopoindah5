@@ -24,12 +24,9 @@ const waste = article.slug==='sampurasun-wargi-margaasih';
       <h1>{article.title}</h1>
       <time datetime={article.date}>{dateText(article.date)}</time>
     </header>
-    <div class:list={['estate-frame','cover',{waste}]}><Photo file={article.image} alt={article.title} eager sizes="(max-width:1320px) 92vw, 1200px"/></div>
+    <div class:list={['estate-frame','cover',{waste}]}><Photo file={article.image} alt="" eager sizes="(max-width:1320px) 92vw, 1200px"/></div>
     <div class="body">
       {body.map(block => block.type==='heading' ? <h2>{block.text}</h2> : <p>{block.text}</p>)}
-      {waste && <div class="photos">
-        {['01','02'].map(n => <Photo file={'berita/pengelolaan-sampah/kegiatan-warga-'+n} alt="Dokumentasi kegiatan warga pada 11 Oktober 2024" sizes="(max-width:760px) 44vw, 360px" />)}
-      </div>}
       <div class="sources estate-line">
         <a class="estate-link" href={article.source} target="_blank" rel="noopener">Sumber Taman Kopo Indah</a>
         {source && <a class="estate-link" href={source} target="_blank" rel="noopener">Liputan lengkap di Kompas.com</a>}

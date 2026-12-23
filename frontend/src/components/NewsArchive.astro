@@ -3,16 +3,15 @@ import Photo from './Photo.astro';
 import { articles, articleUrl, dateText } from '../data/estate';
 const entries = [
   ...articles.map(item=>({...item,href:articleUrl(item)})),
-  {title:'Wawancara KPR dengan BCA',category:'Video',date:'',image:'berita/kerjasama-bank/wawancara-bca',href:'https://www.instagram.com/reel/DJS4ELLs8cx/'},
 ];
 const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
 ---
 <section class="estate-block archive" id="arsip" aria-labelledby="archive-title">
   <div class="estate-head" data-scroll-reveal>
-    <h2 class="estate-title" id="archive-title">Arsip berita.</h2>
+    <h2 class="estate-title" id="archive-title">Arsip berita</h2>
     <label hidden>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-      <input type="search" placeholder="Cari judul" aria-label="Cari judul artikel atau video" />
+      <input type="search" placeholder="Cari judul" aria-label="Cari judul artikel" />
     </label>
   </div>
   <div class="tools" hidden>

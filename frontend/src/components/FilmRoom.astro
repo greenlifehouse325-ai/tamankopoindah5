@@ -1,90 +1,64 @@
 ---
 import { films } from '../data/films';
-const playlist = ['rumah-contoh','sommerville','tradepoint','gardenville','edelweiss'] as const;
 ---
-<a class="open-film" href="/berita/#video-rumah-contoh" aria-haspopup="dialog">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5 17 12 10 16.5Z" fill="currentColor"/></svg>Tonton video
-</a>
-<dialog aria-label="Video Taman Kopo Indah" data-lenis-prevent>
-  <div class="cinema">
-    <div class="bar">
-      <span>Taman Kopo Indah V</span>
-      <button class="close" type="button" aria-label="Tutup video" autofocus>✕</button>
-    </div>
-    <video controls playsinline preload="none" aria-label="Video Taman Kopo Indah"></video>
-    <div class="playlist">
-      {playlist.map(id=><button type="button" data-file={'/media/'+id+'.mp4'} data-image={films[id].poster}>
-        <span>{films[id].title} {films[id].accent}</span><small>{films[id].duration}</small>
-      </button>)}
-    </div>
-    <div class="more">
-      <a href="https://www.youtube.com/watch?v=8beakP0fJW8" target="_blank" rel="noopener">Testimoni ↗</a>
-      <a href="https://www.youtube.com/watch?v=h1dPFaAEzYg" target="_blank" rel="noopener">Dari udara ↗</a>
-      <a href="https://www.youtube.com/watch?v=M3x8fFb-EUg" target="_blank" rel="noopener">Tradepoint ↗</a>
-    </div>
+<div class="cinema" id="film-room" hidden>
+  <video controls playsinline preload="none" aria-label="Video Taman Kopo Indah"></video>
+  <button class="close" type="button" aria-label="Kembali ke foto">✕</button>
+  <div class="playlist" aria-label="Pilihan video" role="group">
+    {Object.entries(films).map(([id,film])=><button type="button" data-file={'/media/'+id+'.mp4'} data-image={film.poster}>
+      <span>{film.title}</span><small>{film.duration}</small>
+    </button>)}
   </div>
-</dialog>
+</div>
 <script>
-  const trigger = document.querySelector<HTMLAnchorElement>('.open-film')!;
-  const room = trigger.nextElementSibling as HTMLDialogElement;
-  const player = room.querySelector('video')!;
-  const choices = room.querySelectorAll<HTMLButtonElement>('[data-file]');
+  import { playInline,releaseVideo } from '../scripts/inline-video';
+  const room=document.querySelector<HTMLElement>('#film-room')!;
+  const gallery=room.closest('figure')!;
+  const player=room.querySelector('video')!;
+  const choices=room.querySelectorAll<HTMLButtonElement>('[data-file]');
+  const trigger=document.querySelector<HTMLAnchorElement>('.open-film')!;
   function play(item:HTMLButtonElement) {
     choices.forEach(button=>button.setAttribute('aria-pressed',String(item===button)));
     player.setAttribute('aria-label',item.querySelector('span')!.textContent!);
-    player.poster = item.dataset.image!;
-    player.src = item.dataset.file!;
-    player.play().catch(()=>{ /* Kontrol bawaan tetap tersedia jika putar otomatis diblokir. */ });
+    playInline(player,item.dataset.file!,item.dataset.image!);
+  }
+  function toggle() {
+    const open=room.hasAttribute('hidden');
+    room.hidden=!open;
+    gallery.classList.toggle('show-film',open);
+    trigger.setAttribute('aria-expanded',String(open));
+    trigger.querySelector('span')!.textContent=open?'Lihat foto':'Tonton video';
+    if(open) {
+      play(choices[0]);
+      player.focus({preventScroll:true});
+      if (matchMedia('(max-width:850px)').matches)
+        room.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+    } else {
+      releaseVideo(player);
+      trigger.focus({preventScroll:true});
+    }
   }
   trigger.onclick=e=>{
-    if(e.metaKey || e.ctrlKey || e.shiftKey || !room.showModal) return;
+    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    room.showModal();
-    window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
-    play(choices[0]);
+    toggle();
   };
   choices.forEach(button=>button.onclick=()=>play(button));
-  room.querySelector<HTMLButtonElement>('.close')!.onclick=()=>room.close();
-  room.onclick=e=>{ if(e.target===room) room.close(); };
-  room.onclose=()=>{
-    player.pause();
-    player.removeAttribute('src');
-    player.removeAttribute('poster');
-    player.load();
-    window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
-  };
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && room.open && document.pictureInPictureElement!==player) player.pause();
-  });
+  room.querySelector<HTMLButtonElement>('.close')!.onclick=toggle;
 </script>
 <style>
-  .open-film { display:inline-flex; align-items:center; gap:8px }
-  .open-film svg { color:#426743; transition:scale .36s var(--ease) }
-  .open-film:hover svg { scale:1.12 }
-  dialog { width:min(94vw,1150px); max-width:none; max-height:93dvh; padding:0; border:0; border-radius:15px; color:#fff; background:#10221c; overscroll-behavior:contain }
-  dialog::backdrop { background:#07130fd9 }
-  .bar,.playlist button { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 22px; font-size:14px; font-weight:550 }
-  .close { height:38px; width:38px; border:1px solid #ffffff59; border-radius:50% }
-  video { display:block; background:#07100d; width:100%; height:min(64dvh,53vw,640px); object-fit:contain }
-  .more { display:flex; gap:0 18px; flex-wrap:wrap; font-size:13px; padding:0 16px; border-top:1px solid #ffffff30 }
-  .cinema .more a { padding:14px 0; font-size:13px; border:0 }
-  .more a:hover { text-decoration:underline }
+  .cinema { position:relative; color:white; background:#0c110e }
+  video { display:block; width:100%; aspect-ratio:1.52; object-fit:cover }
+  video:fullscreen { width:100%; height:100%; object-fit:cover; max-height:none }
+  .close { position:absolute; top:10px; right:10px; background:#0009; width:42px; height:42px; border-radius:50% }
   .playlist { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) }
-  .playlist button { color:#d6dfd8; text-align:left; padding-block:22px; border-top:2px solid transparent }
+  .playlist button { color:#d6dfd8; display:flex; align-items:center; font-size:13px; padding:14px 4px; flex-direction:column; gap:4px; border-top:2px solid transparent }
   .playlist button[aria-pressed=true] { background:#ffffff0c; color:#e0f2c9; border-color:currentColor }
-  small { opacity:.82; font-size:12px }
-  dialog button:focus-visible { outline-color:white; outline-offset:-3px }
-  @media(max-width:1050px) {
-    .bar { padding:8px 16px }
-    .playlist { grid-template-columns:1fr }
-    .playlist button { min-height:44px; padding:10px 16px; border:0; border-left:3px solid transparent }
-    .playlist button[aria-pressed=true] { border-left-color:currentColor }
-    video { height:min(49dvh,110vw,calc(93dvh - 335px)); min-height:160px }
-    .more { gap:0 8px; padding:0 12px; justify-content:space-between }
-    .cinema .more a { font-size:clamp(12px,3.4vw,14px) }
-  }
-  @media(prefers-reduced-motion:no-preference){
-    dialog[open] { animation:screen-in .52s var(--ease) }
-    @keyframes screen-in { from { opacity:0; transform:translateY(16px) scale(.98) } }
+  .cinema :focus-visible { outline-color:white; outline-offset:-4px }
+  @media(max-width:850px) { video { aspect-ratio:1.18 } }
+  @media(max-width:600px) {
+    video { aspect-ratio:4/5; max-height:58svh }
+    .playlist { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .playlist button { font-size:12px; padding:10px 4px }
   }
 </style>

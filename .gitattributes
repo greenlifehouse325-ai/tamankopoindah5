@@ -2,3 +2,5 @@
 *.webp binary
 *.png binary
 *.mp4 binary
+*.pdf binary
+*.bin binary

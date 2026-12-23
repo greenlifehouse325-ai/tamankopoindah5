@@ -10,24 +10,26 @@ interface Props {
   label?: string;
   action?: string;
   href?: string;
-  overlay?: boolean;
 }
-const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href, overlay = false } = Astro.props;
+const { title, description, image, imageSet, sizes = '100vw', alt, label, action, href } = Astro.props;
 const portrait = image.replace('.1920.webp','.portrait.webp');
 const external = href?.startsWith('https://');
 ---
-<section class:list={['page-hero', { 'page-hero--sky': overlay }]} style={`--hero-image:url('${image}');--hero-small:url('${image.replace('.1920.webp','.960.webp')}');--hero-portrait:url('${portrait}');`} aria-labelledby="hero-title">
+<section class="page-hero" aria-labelledby="hero-title">
   <div class="page-hero-copy">
     <div class="page-hero-heading">
       {label && <p class="page-eyebrow">{label}</p>}
       <h1 id="hero-title">{title.split('\n').map(line => <span>{line}</span>)}</h1>
-      {action && href && <a class="hero-book" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>{action}</a>}
     </div>
     <p class="page-hero-description">{description}</p>
+    <div class="hero-actions">
+      {action && href && <a class="hero-book" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>{action}<span aria-hidden="true">↓</span></a>}
+      <slot />
+    </div>
   </div>
   <div class="page-hero-visual">
     <picture>
-      <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait} width="1024" height="960"/>
+      <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait} width="800" height="1280"/>
       <img src={image} srcset={imageSet} sizes={sizes} width="1920" height="960" alt={alt} fetchpriority="high" decoding="async" />
     </picture>
   </div>

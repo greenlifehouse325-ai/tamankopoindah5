@@ -45,10 +45,10 @@ describe('AppController (e2e)', () => {
 
   it('filters commercial clusters and exposes valid unit details', async () => {
     const response = await request(app.getHttpServer()).get('/api/clusters?category=commercial').expect(200);
-    expect(response.body).toHaveLength(2);
+    expect(response.body).toHaveLength(1);
     expect(response.body.every((item: {category:string}) => item.category === 'commercial')).toBe(true);
-    const unit = await request(app.getHttpServer()).get('/api/clusters/gardenville/units/aster').expect(200);
-    expect(unit.body.unit.name).toBe('Aster');
+    const unit = await request(app.getHttpServer()).get('/api/clusters/gardenville/units/elara').expect(200);
+    expect(unit.body.unit.name).toBe('Elara');
   });
 
   it('returns 404 for unknown content', async () => {

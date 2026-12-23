@@ -1,0 +1,175 @@
+---
+import ChoicePicker from './ChoicePicker.astro';
+import { homes,shops,clusterUrl } from '../data/estate';
+import { heroAssets } from '../data/heroes';
+const { image,imageSet,alt } = heroAssets.beranda;
+const places=[...homes,...shops];
+---
+<section class="page-hero property-hero" aria-labelledby="hero-title">
+  <picture>
+    <source media="(max-width:700px) and (orientation:portrait)" srcset={image.replace('.1920.webp','.portrait.webp')}/>
+    <img src={image} srcset={imageSet} sizes="100vw" width="1280" height="640" alt={alt} fetchpriority="high"/>
+  </picture>
+  <div class="headline">
+    <h1 id="hero-title">Taman Kopo Indah V</h1>
+    <p>Semakin lengkap, semakin indah.</p>
+  </div>
+  <div class="search-panel">
+    <form action="/#klaster" role="search" aria-label="Cari properti">
+      <div class="field">
+        <label for="property-kind">Jenis properti</label>
+        <ChoicePicker id="pick-kind" label="Jenis properti">
+          <select id="property-kind" name="jenis">
+            <option value="">Semua properti</option>
+            <option value="residential">Hunian</option>
+            <option value="commercial">Komersial</option>
+          </select>
+        </ChoicePicker>
+      </div>
+      <div class="field">
+        <label for="property-cluster">Klaster</label>
+        <ChoicePicker id="pick-cluster" label="Klaster">
+          <select id="property-cluster" name="klaster">
+            <option value="">Semua klaster</option>
+            {places.map(place=><option data-kind={place.category} value={clusterUrl(place)}>{place.name}</option>)}
+          </select>
+        </ChoicePicker>
+      </div>
+      <div class="field">
+        <label for="property-unit">Tipe unit</label>
+        <ChoicePicker id="pick-unit" label="Tipe unit">
+          <select id="property-unit" name="tipe">
+            <option value="">Semua tipe</option>
+            {places.flatMap(place=>place.units.map(unit=><option data-kind={place.category} data-place={clusterUrl(place)} value={clusterUrl(place,unit.slug)}>{unit.name}</option>))}
+          </select>
+        </ChoicePicker>
+      </div>
+      <button class="submit" type="submit" aria-label="Cari properti">
+        <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="13.8" cy="13.8" r="10.6"/><path d="m21.7 21.7 7.2 7.2"/></svg>
+        <span>Cari properti</span>
+      </button>
+    </form>
+  </div>
+</section>
+<script>
+  const finder=document.querySelector<HTMLFormElement>('.property-hero form')!;
+  const chat=document.querySelector<HTMLElement>('.quick-chat')!;
+  new IntersectionObserver(([entry])=>chat.classList.toggle('over-search',entry.isIntersecting)).observe(finder);
+  const [kind,place,unit]=finder.querySelectorAll('select');
+  const projects=Array.from(place.options);
+  const units=Array.from(unit.options);
+  function sync(select:HTMLSelectElement, options:HTMLOptionElement[]) {
+    select.replaceChildren(...options);
+    select.selectedIndex=0;
+    select.dispatchEvent(new Event('change'));
+  }
+  kind.addEventListener('change',()=>{
+    sync(place,projects.filter(item=>!item.value || !kind.value || item.dataset.kind===kind.value));
+  });
+  place.addEventListener('change',()=>{
+    sync(unit,units.filter(item=>!item.value ||
+      ((!kind.value || item.dataset.kind===kind.value) && (!place.value || item.dataset.place===place.value))));
+  });
+  finder.addEventListener('submit',event=>{
+    event.preventDefault();
+    const listing=kind.value==='commercial'?'/komersial/#daftar-unit':kind.value==='residential'?'/hunian/#daftar-unit':'#klaster';
+    location.assign(unit.value || place.value || listing);
+  });
+</script>
+<style>
+  .property-hero {
+    --curve:clamp(22px,2.4vw,42px); --accent:#00ed38;
+    position:relative; isolation:isolate; overflow:hidden;
+    height:100vh; height:100svh; min-height:420px;
+    color:white; background:#093150; text-align:center;
+  }
+  picture,picture::after { position:absolute; inset:0; z-index:-1 }
+  img { width:100%; height:100%; object-fit:cover; object-position:50% 50% }
+  picture::after {
+    content:''; z-index:0;
+    background:linear-gradient(180deg,#031c35f5 0%,#072c50d9 15%,#12385492 36%,#0b1f3014 56%,#0516100d 72%,#04160f75 100%);
+  }
+  .headline {
+    position:relative; top:max(108px,15%); width:94%; margin:auto;
+    font-size:clamp(56px,min(6.8vw,11.5svh),140px); letter-spacing:-.058em; line-height:1.02;
+  }
+  h1 { font:inherit; font-weight:700 }
+  .headline p {
+    font-size:clamp(20px,.335em,40px); font-weight:410; line-height:1.28;
+    letter-spacing:-.035em; margin-top:clamp(12px,1.2vw,22px); text-wrap:balance;
+  }
+  .search-panel {
+    --border:clamp(12px,1.37vw,24px);
+    background:white; position:absolute; bottom:-1px; left:50%; transform:translateX(-50%); width:clamp(740px,64%,1120px);
+    padding:var(--border) var(--border) 6px; border-radius:calc(var(--curve) + 4px) calc(var(--curve) + 4px) 0 0;
+  }
+  .search-panel::before,.search-panel::after { content:""; position:absolute; width:var(--curve); height:var(--curve); bottom:0; pointer-events:none }
+  .search-panel::before { right:calc(100% - .5px); background:radial-gradient(circle at top left, transparent 69%,white 71%) }
+  .search-panel::after { left:calc(100% - .5px); background:radial-gradient(circle at top right, transparent 69%,white 71%) }
+  form {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:center; gap:clamp(14px,1.6vw,28px);
+    background:#050505; border-radius:calc(var(--curve) - 8px); padding:clamp(22px,4.2vh,46px) clamp(22px,2.45vw,45px); text-align:left;
+  }
+  label { display:block; margin-bottom:12px; font-size:clamp(15px,1.23vw,21px); line-height:1.35; font-weight:510; letter-spacing:-.025em }
+  .field { min-width:0 }
+  .field :global(.pick:not([hidden])),select {
+    background:#222; color:#efefef; border:none; border-radius:10px; padding:0 15px; width:100%;
+    font:inherit; font-size:clamp(13px,.99vw,17px); letter-spacing:-.015em; min-height:48px; cursor:pointer;
+  }
+  .field :global(.pick:hover),.field :global(.pick[aria-expanded=true]) { background:#333 }
+  .field :global(.pick:focus-visible),select:focus-visible,.submit:focus-visible { outline-color:var(--accent); outline-offset:3px }
+  .field :global(.pick svg) { width:15px }
+  .submit { border-radius:50%; width:clamp(62px,5.5vw,92px); aspect-ratio:1; background:var(--accent); color:#041208; display:grid; place-items:center; margin-left:6px; transition:background .2s }
+  .submit:hover { background:#72ff85 }
+  .submit span { display:none }
+  @media(prefers-reduced-motion:no-preference){
+    img { animation:focus-landscape 1.6s var(--ease) }
+    .headline { animation:arrive-heading .85s var(--ease) }
+    @keyframes focus-landscape { from { transform:scale(1.045) } }
+    @keyframes arrive-heading { from { transform:translateY(14px) } }
+  }
+  @media(max-width:960px) {
+    .search-panel { width:87% }
+    form { gap:12px; padding:22px 19px }
+    .field :global(.pick:not([hidden])),select { padding-inline:11px }
+  }
+  @media(max-width:740px) {
+    .property-hero { --curve:26px; min-height:470px }
+    .headline { top:max(93px,16%); font-size:clamp(29px,8.6vw,56px); line-height:1.1; letter-spacing:-.05em }
+    .headline p { font-size:clamp(16px,4.5vw,20px) }
+    .search-panel { --border:9px; --curve:20px; width:calc(100% - 44px); padding-bottom:5px }
+    .search-panel::before,.search-panel::after { width:15px; height:15px }
+    .field :global(.pick span) { white-space:normal; overflow-wrap:anywhere; line-height:1.22 }
+    .field :global(.pick svg) { width:13px }
+    form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:17px; border-radius:18px }
+    .field:first-child { grid-column:1/-1 }
+    label { font-size:13px; margin-bottom:5px }
+    .field :global(.pick:not([hidden])),select { min-height:42px; gap:4px; font-size:13px; border-radius:8px }
+    .submit { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:9px; margin:1px 0 0; width:100%; aspect-ratio:auto; min-height:44px; border-radius:24px }
+    .submit span { display:inline; font-weight:650; font-size:14px }
+    .submit svg { width:20px; height:20px }
+  }
+  @media(max-width:740px) and (max-height:670px) {
+    form { padding:12px; gap:8px }
+    .search-panel { width:calc(100% - 32px); --border:7px }
+    .field :global(.pick:not([hidden])) { font-size:12px; padding-inline:8px }
+    .headline { top:82px }
+  }
+  @media(orientation:landscape) and (max-height:470px) {
+    .property-hero { min-height:320px }
+    .property-hero .headline { top:78px; font-size:clamp(26px,8.8svh,38px) }
+    .headline p { font-size:15px; margin-top:6px }
+    .property-hero .search-panel { --border:8px; width:92% }
+    .property-hero form { grid-template-columns:repeat(3,minmax(0,1fr)) auto; padding:12px; gap:9px }
+    .property-hero .field:first-child,.property-hero .submit { grid-column:auto }
+    .property-hero .submit { width:46px; min-height:46px }
+    .property-hero .submit span { display:none }
+    .property-hero label { margin-bottom:4px; font-size:12px }
+    .property-hero .field :global(.pick:not([hidden])) { font-size:12px; min-height:38px }
+  }
+  @media(min-width:741px) and (max-height:640px) {
+    .headline { font-size:clamp(46px,10svh,60px); top:99px }
+    form { padding-block:18px }
+    .search-panel { --border:10px }
+  }
+</style>

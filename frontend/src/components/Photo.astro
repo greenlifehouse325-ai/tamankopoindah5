@@ -1,12 +1,9 @@
 ---
 import { photo } from '../data/estate';
-import variants from '../data/mobile-sizes.json';
 
 interface Props { file: string; alt: string; sizes?: string; autoSize?: boolean; eager?: boolean; thumbnail?: boolean; }
 const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', autoSize = true, eager, thumbnail } = Astro.props;
-const key = file.replace(/\.(png|jpe?g|webp)$/i, '');
-const extra = (variants as Record<string,number[]>)[key] ?? [];
-const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
+const widths = thumbnail ? [480] : [480,960,1600];
 ---
 <picture>
   {!eager && <source data-preview media="(scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="/>}
@@ -32,7 +29,7 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
       });
       continue;
     }
-    const target = source.closest('article[id^="tipe-"], .directory details, #daftar-klaster, .residential-card, section') ?? source.nextElementSibling!;
+    const target = source.closest('article[id^="tipe-"], .directory details, #daftar-klaster, #foto-klaster, section') ?? source.nextElementSibling!;
     if (!groups.has(target)) groups.set(target, []);
     groups.get(target)!.push(source);
   }
@@ -53,7 +50,7 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
       for (const {target,isIntersecting} of entries) {
         if (!isIntersecting) continue;
         const sources = groups.get(target)!;
-        if (target.id === 'daftar-klaster') watchRail(target, sources);
+        if (target.id === 'daftar-klaster' || target.id === 'foto-klaster') watchRail(target, sources);
         else sources.forEach(source => source.remove());
         observer.unobserve(target);
         groups.delete(target);
@@ -62,9 +59,9 @@ const widths = thumbnail ? [480] : [...extra,480,960,1600].sort((a,b)=>a-b);
     const start = () => {
       for (const group of groups.keys()) observer.observe(group);
     };
-    // On Hunian both the rail and the next row fit in the preload margin.
+    // The gallery and cluster rail can fall inside the preload margin.
     // Give the full-screen hero priority until the visitor starts scrolling.
-    if (document.querySelector('.page-hero + #klaster')) {
+    if (document.querySelector('.page-hero + #klaster, .page-hero + #kawasan')) {
       window.addEventListener('scroll', start, {once:true, passive:true});
       const initial = new ResizeObserver(() => {
         initial.disconnect();

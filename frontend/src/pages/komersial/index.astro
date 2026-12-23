@@ -2,114 +2,36 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
-import BusinessGallery from '../../components/BusinessGallery.astro';
-import SoldBadge from '../../components/SoldBadge.astro';
-import FilmFeature from '../../components/FilmFeature.astro';
 import UnitDirectory from '../../components/UnitDirectory.astro';
 import Photo from '../../components/Photo.astro';
 import PhotoPanels from '../../components/PhotoPanels.astro';
-import PlanViewer from '../../components/PlanViewer.astro';
-import { cluster, clusterUrl, photo, facilities } from '../../data/estate';
+import { shops, clusterUrl } from '../../data/estate';
 import '../../styles/estate.css';
-
-const pine = cluster('pinewood-soho'), trade = cluster('tradepoint');
-const locations = [
-  {place:pine, file:pine.gallery[0], title:'Bekerja dan tinggal di satu alamat.', text:'Lantai bawah bisa dipakai untuk memajang produk dan menerima pelanggan. Di lantai atas ada dua kamar tidur. Lihat letak tangga dan pintu masuk di denah.', stats:[['5 m','Lebar muka'],['142 m²','Luas bangunan'],['2','Lantai']]},
-  {place:trade, file:trade.gallery[2], title:'Seberapa lebar etalase Anda?', text:'Tradepoint punya dua pilihan lebar dengan panjang lahan yang sama. Bandingkan ruang untuk rak, jalur keluar masuk barang, dan pilihan kantor di lantai atas.', stats:[['6 / 8 m','Lebar muka'],['25 m','Panjang lahan'],['2','Pilihan denah per lebar']]},
-];
+const [pine]=shops;
 const panels = [
-  {file:facilities[0].image, title:'Akses tol', text:'Gerbang Tol Margaasih Timur terhubung ke Tol Soroja.'},
-  {file:facilities[4].image, title:'Tempat makan', text:'Ada kafe dan restoran untuk bertemu klien atau makan siang bersama tim.'},
-  {file:'fasilitas/layanan-publik/bank-samsat-dan-kantor-pos', title:'Layanan publik', text:'Bank, kantor pos, dan Samsat Outlet ada di sekitar kawasan.'},
-  {file:facilities[5].image, title:'Belanja harian', text:'Borma dan Griya menjadi pilihan belanja di sekitar Taman Kopo Indah.'},
+  {file:'soho-kafe',title:'Kafe',text:'Area duduk dan meja layanan di lantai dasar.'},
+  {file:'soho-bersama',title:'Ruang kerja bersama',text:'Meja panjang untuk bekerja dan berdiskusi.'},
+  {file:'soho-kantor',title:'Kantor',text:'Ruang rapat dengan cahaya alami dari jendela.'},
+  {file:'soho-makan',title:'Hunian',text:'Ruang makan dan dapur untuk keluarga.'},
 ];
 ---
-<SiteLayout title="Komersial" description="Ruko dan S.O.H.O di kawasan Taman Kopo Indah V.">
-  <PageHero
-    {...heroAssets.komersial}
-    title={'Tempat untuk\nusaha Anda.'}
-    description="Pilihan ruko dan S.O.H.O di kawasan Taman Kopo Indah."
-    action="Lihat ruang usaha" href="#lokasi-usaha"
-  />
-  <BusinessGallery />
-  {locations.map(({place,file,title,text,stats},index) =>
-    <section class:list={['location','estate-block',{'estate-dark':index===0}]} id={place.slug} aria-labelledby={place.slug+'-title'}>
-      <div class="location-copy" data-scroll-reveal>
-        <span class="estate-meta">0{index+1} &nbsp; / &nbsp; <a href={clusterUrl(place)}>{place.name}</a></span> <SoldBadge place={place}/>
-        <h2 id={place.slug+'-title'} class="estate-title">{title}</h2>
-        <p class="estate-copy">{text}</p>
-        <dl>{stats.map(([value,label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        <div class="estate-line">
-          <a class="estate-link" href={photo(place.siteplan!,1600)} aria-label={'Peta blok '+place.name} data-plan={'Peta blok '+place.name}>Peta blok</a>
-          <a class="estate-link" href={clusterUrl(place)}>Lihat {place.name}</a>
-        </div>
-      </div>
-      <a href={clusterUrl(place)} class="estate-frame estate-pan" data-scroll-reveal="gallery">
-        <Photo file={file} alt={'Perspektif bangunan '+place.name} />
-      </a>
-    </section>)}
-  <UnitDirectory commercial />
-  <PhotoPanels id="sekitar" title="Di sekitar tempat usaha." intro="Pilih foto untuk melihat akses jalan dan fasilitas di sekitar lokasi." panels={panels} />
-  <section class="estate-block comparison" id="denah-ruko" aria-labelledby="comparison-title">
-    <div class="estate-head" data-scroll-reveal>
-      <h2 class="estate-title" id="comparison-title">Dua lebar ruko <em>Tradepoint.</em> <SoldBadge place={trade}/></h2>
-      <p class="estate-copy">Bandingkan ruang di lantai dasar dan letak tangga. Ketuk denah untuk melihat ukurannya.</p>
-    </div>
-    <div class="drawings">
-      {trade.units.map(unit=><div data-scroll-reveal>
-        <a href={photo(unit.floorplan!,1600)} data-plan={'Tradepoint · '+unit.name}>
-          <Photo file={unit.floorplan!} alt={'Denah '+unit.name}/>
-        </a>
-        <a class="estate-link" href={clusterUrl(trade,unit.slug)}>{unit.name} · Tanah {unit.land} m²</a>
-      </div>)}
-    </div>
-  </section>
-  <FilmFeature film="tradepoint" />
-  <section class="estate-block visit" aria-labelledby="survei">
+<SiteLayout title="Komersial" description={pine.description}>
+  <PageHero {...heroAssets.komersial} label="Komersial" title={pine.name} description="Ruang usaha dan hunian dua lantai dengan akses langsung ke tol, keamanan 24 jam, dan area parkir luas." action="Lihat rincian" href="#lokasi-usaha" />
+  <section class="estate-block estate-twocol" id="lokasi-usaha">
     <div data-scroll-reveal>
-      <h2 class="estate-title" id="survei">Saat survei<br/><em>lokasi.</em></h2>
-      <a class="estate-link" href="#tim">Bicarakan rencana usaha</a>
+      <h2 class="estate-title">Small Office<br/>Home Office</h2>
+      <p class="estate-copy">{pine.description}</p>
+      <div class="estate-line">
+        <a class="estate-link" href={clusterUrl(pine)}>Lihat {pine.name}</a>
+        <a class="estate-link" href="/brosur/#pinewood">Brosur Pinewood</a>
+      </div>
     </div>
-    <ol>
-      <li data-scroll-reveal><h3>Ukur kebutuhan ruang</h3><p class="estate-copy">Bawa ukuran etalase, meja kerja, dan rak. Coba susun posisinya di atas denah.</p></li>
-      <li data-scroll-reveal><h3>Cek akses dari jalan</h3><p class="estate-copy">Perhatikan arah kedatangan pelanggan, posisi parkir, dan tempat menurunkan barang.</p></li>
-      <li data-scroll-reveal><h3>Tanyakan ketentuan unit</h3><p class="estate-copy">Sampaikan jenis usaha Anda. Tanyakan pilihan unit, daya listrik, dan ketentuan pemasangan papan nama.</p></li>
-    </ol>
+    <a class="estate-frame" href={clusterUrl(pine)} data-scroll-reveal="gallery"><Photo file="soho-sudut" alt="Fasad S.O.H.O. Pinewood di sudut jalan"/></a>
   </section>
-  <PlanViewer />
+  <UnitDirectory commercial />
+  <PhotoPanels id="interior" title="Pilihan tata ruang" intro="Contoh penataan lantai dasar dan ruang tinggal di S.O.H.O. Pinewood." panels={panels}/>
 </SiteLayout>
 <style>
-  .comparison { background:var(--wash) }
-  .drawings { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:32px }
-  .drawings :global(img) { width:100%; height:auto; cursor:zoom-in; aspect-ratio:2000/1414; object-fit:contain; margin-bottom:14px }
-  .location { display:grid; grid-template-columns:1fr 1.12fr; align-items:center; gap:7vw }
-  .location:not(.estate-dark) { grid-template-columns:1.12fr 1fr }
-  .location:not(.estate-dark) .estate-frame { grid-area:1/1 }
-  .location .estate-frame { align-self:stretch; min-height:clamp(420px,42vw,850px); position:relative }
-  .location .estate-frame :global(img) { position:absolute; inset:0 }
-  .location-copy { padding:2vw 0 }
-  .estate-meta { opacity:.8 }
-  .location h2 { font-size:clamp(36px,3.9vw,75px); margin:32px 0 23px; max-width:14ch }
-  dl { margin:34px 0; padding:24px 0; border-block:1px solid var(--rule); display:flex; justify-content:space-between; gap:12px }
-  .estate-dark dl { border-color:#ffffff40 }
-  dl div { display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:6px; max-width:35% }
-  dt { font-size:clamp(12px,1vw,16px); opacity:.85 }
-  dd { margin:0; letter-spacing:-.05em; font-size:clamp(22px,2.4vw,46px); font-weight:490 }
-  .visit { background:#e7eff4; display:grid; grid-template-columns:1fr 1.22fr; gap:44px }
-  .visit .estate-link { margin-top:28px }
-  ol { counter-reset:step; padding:0; margin:0; list-style:none }
-  li { counter-increment:step; border-top:1px solid var(--rule); padding:24px 0 30px 15%; position:relative }
-  li:last-child { padding-bottom:0 }
-  li::before { content:counter(step,decimal-leading-zero); position:absolute; left:0; top:28px; font-size:14px }
-  h3 { font-size:clamp(22px,2vw,36px); margin:0 0 10px; font-weight:490; letter-spacing:-.04em }
-  @media(max-width:850px) {
-    .location,.location:not(.estate-dark),.visit { grid-template-columns:minmax(0,1fr); gap:30px }
-    .location .estate-frame,.location:not(.estate-dark) .estate-frame { grid-area:2/1; min-height:0; aspect-ratio:1.2 }
-    .location-copy { padding:0 }
-    .location h2 { margin:18px 0; max-width:19ch }
-    dl { margin:24px 0; padding:18px 0 }
-    .estate-line { gap:12px 22px }
-    .visit .estate-link { margin-top:14px }
-    li { padding-left:12% }
-  }
+  #lokasi-usaha .estate-frame { aspect-ratio:1.05 }
+  #lokasi-usaha :global(img) { object-position:50% 73% }
 </style>

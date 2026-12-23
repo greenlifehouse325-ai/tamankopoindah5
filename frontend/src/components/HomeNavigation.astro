@@ -3,13 +3,13 @@ import { navigation, booking } from '../data/navigation';
 const {currentPath} = Astro.props as { currentPath:string };
 const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.startsWith(href)) ? 'page' : undefined;
 ---
-<header class="home-nav">
+<header class="home-nav" data-scenic={navigation.some(link=>link.href===Astro.url.pathname.replace(/\/?$/, '/')) ? 'true' : undefined}>
   <a class="home-brand" href="/" aria-label="Taman Kopo Indah V, Beranda"><img src="/brand/tki-mark.webp" srcset="/brand/tki-mark-small.webp 1x, /brand/tki-mark.webp 2x" width="36" height="40" alt=""/><span class="brand-name">taman kopo<br/>indah <sup>V</sup></span></a>
   <nav class="home-nav-links" aria-label="Navigasi utama">
     {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}</a>)}
   </nav>
   <div class="home-nav-actions">
-    <a class="home-nav-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <svg class="nav-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="home-nav-cta" href={booking} target="_blank" rel="noopener" aria-label="Atur kunjungan" title="Atur kunjungan">Atur kunjungan<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12.5 5 2.5 2.5 4.5-4.5"/></svg></a>
     <button type="button" class="home-burger" aria-label="Buka menu" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false"><span>Menu</span><i></i><i></i></button>
   </div>
 </header>
@@ -34,16 +34,26 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
   const last=menu.querySelector<HTMLAnchorElement>('.drawer-cta')!;
   const shade=document.querySelector<HTMLElement>('.drawer-shade')!;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let raised=false;
-  function syncBar() {
-    const next=raised ? scrollY>2 : scrollY>32;
-    if (raised === next) return;
-    raised = next;
-    header.classList.toggle('is-scrolled', raised);
+  // Watch a narrow band at the text baseline without reading layout on each scroll.
+  const darkSections=document.querySelectorAll<HTMLElement>('.page-hero,.estate-dark,[data-panels]');
+  let toneObserver:IntersectionObserver | undefined;
+  function observeTone() {
+    toneObserver?.disconnect();
+    const middle=Math.round(parseFloat(getComputedStyle(header).getPropertyValue("--nav-height")) / 2);
+    const active=new Set<Element>();
+    toneObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries) {
+        if(entry.isIntersecting) active.add(entry.target);
+        else active.delete(entry.target);
+      }
+      header.toggleAttribute('data-scenic',active.size>0);
+    },{rootMargin:'-'+middle+'px 0px -'+Math.max(0,innerHeight-middle-2)+'px 0px'});
+    darkSections.forEach(section=>toneObserver!.observe(section));
   }
-  // The browser emits scroll on initial anchor navigation and restoration.
-  window.addEventListener('scroll',syncBar,{passive:true});
-  window.addEventListener('pageshow', e=>{ if (e.persisted) syncBar(); });
+  if(darkSections.length) {
+    observeTone();
+    window.addEventListener('resize',observeTone,{passive:true});
+  }
   function open() {
     if (menu.open && !menu.classList.contains('is-closing')) return;
     menu.classList.remove('is-closing');

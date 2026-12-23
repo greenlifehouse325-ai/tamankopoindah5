@@ -11,13 +11,6 @@ export default defineConfig({
   integrations: [react(), {
     name: 'tki-media',
     hooks: { 'astro:build:done': ({dir}) => versionMedia(dir) },
-  }, {
-    name: 'tki-gallery',
-    hooks: {
-      'astro:config:setup'({ addClientDirective }) {
-        addClientDirective({ name:'gallery', entrypoint:new URL('./src/scripts/gallery-directive.ts', import.meta.url) });
-      },
-    },
   }],
   devToolbar: { enabled: false },
   server: { host: '127.0.0.1', port: 4321 },
