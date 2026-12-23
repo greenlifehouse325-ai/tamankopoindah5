@@ -1,9 +1,9 @@
 ---
-const views = [
-  {label:'Tampak luar', file:'flora',texture:'light'},
-  {label:'Lantai 1',file:'floor1',texture:'floor1'},
-  {label:'Lantai 2',file:'floor2',texture:'floor2'},
-];
+import { homes, clusterUrl, photo } from '../data/estate';
+const garden=homes.find(place=>place.slug==='gardenville')!;
+const dimensions:Record<string,string>={flora:'7 × 12 m',elara:'6 × 13 m',edelweiss:'5 × 12 m',calista:'6 × 11 m','peony-c':'7 × 12 m'};
+import { interiors } from '../data/interior';
+const views = ['Tampak luar','Lantai 1','Lantai 2','Rumah terbuka'];
 const rooms=[
   [1,'tamu','Ruang keluarga'],[1,'makan','Ruang makan'],[1,'taman','Dapur dan taman'],
   [2,'utama','Kamar utama'],[2,'kamar','Kamar anak']
@@ -17,13 +17,42 @@ const actions = [
 ];
 ---
 <dialog id="flora-tour" aria-labelledby="flora-title" data-lenis-prevent
-  data-cloud="/media/flora/cloud.webp" data-photo="/images/flora.960.webp" data-plan="/images/flora-denah.960.webp">
+  data-time="pagi" data-street="/media/flora/jalan.bin" data-ground="/media/flora/jalan.webp" data-small="/media/flora/jalan-mobile.webp" data-leaves="/media/flora/daun.webp" data-cloud="/media/flora/cloud.webp">
+  <div class="sky" aria-hidden="true"></div>
+  <div class="framing" aria-hidden="true"></div>
   <div class="stage"></div>
-  <div class="views" role="group" aria-label="Pilih tampilan Flora">
-    {views.map(({label,file,texture},i)=><button type="button" aria-pressed={i===0?'true':'false'}
-      data-mesh={'/media/flora/'+file+'.bin'} data-light={'/media/flora/'+texture+'.webp'}
-      data-mobile={'/media/flora/'+texture+'-mobile.webp'}>{label}</button>)}
+  <div class="time" role="group" aria-label="Pencahayaan">
+    {[
+      ['Pagi','M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0'],
+      ['Sore','M1 16h22M5 20h14M6 16a6 6 0 0 1 12 0M12 2v4M3 7l2 2m14 0 2-2'],
+      ['Malam','M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z']
+    ].map(([title,icon],i)=><button type="button" aria-pressed={i===0?'true':'false'} data-time={title.toLowerCase()} title={title} aria-label={title}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon}/></svg><span>{title}</span>
+    </button>)}
   </div>
+  <button type="button" class="fullscreen" aria-label="Layar penuh" title="Layar penuh" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
+  </button>
+  <div class="types" role="group" aria-label="Pilih tipe rumah">
+    {garden.units.map(unit=><button type="button" aria-pressed="false" data-key={unit.image} data-plan-image={photo(unit.image+'-denah')} data-interiors={JSON.stringify(interiors(unit.image))}
+        data-label={unit.name} data-spec={dimensions[unit.slug]+' · '+unit.floors+' lantai'}
+        data-url={clusterUrl(garden,unit.slug)} data-image={photo(unit.image)}
+        data-mood={'/media/flora/'+unit.image+'-mood.webp'} data-mesh={'/media/flora/'+unit.image+'.bin'} data-light={'/media/flora/'+(unit.image==='flora'?'light':unit.image)+'.webp'}
+        data-mobile={'/media/flora/'+(unit.image==='flora'?'light':unit.image)+'-mobile.webp'}>{unit.name}</button>)}
+  </div>
+  {[-1,1].map(step=><button type="button" class="change" data-step={step} aria-label={step<0?'Tipe sebelumnya':'Tipe berikutnya'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    <span></span>
+  </button>)}
+  <button type="button" class="return">← &nbsp; Gardenville 3D</button>
+  <div class="views" role="group" aria-label="Tampilan rumah">
+    {views.map((label,i)=><button type="button" data-view={i} aria-pressed={i===0?'true':'false'}>{label}</button>)}
+    <button type="button" class="visit">Masuk <span aria-hidden="true">↗</span></button>
+  </div>
+  <nav class="walk-nav" aria-label="Jelajahi interior" hidden>
+    <button type="button" class="exit-room">← Denah</button>
+    <div class="destinations"></div>
+  </nav>
   <aside class="interiors" aria-label="Gambar interior Flora" hidden>
     <button type="button" class="room-picture" aria-label="Perbesar gambar interior" aria-expanded="false">
       <img alt="" width="960" height="720" />
@@ -57,11 +86,14 @@ const actions = [
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>
         </button>)}
     </div>
+    <button type="button" class="enter">Lihat tipe rumah <span aria-hidden="true">→</span></button>
     <button type="button" class="retry" hidden>Coba lagi</button>
   </div>
   <a class="details" href="/cluster/gardenville/#tipe-flora">Detail Flora <span aria-hidden="true">↗</span></a>
 </dialog>
 <script>
+  import type { interiors } from '../data/interior';
+  type Plan=ReturnType<typeof interiors>[number];
   function setup(dialog:HTMLDialogElement) {
     const stage=dialog.querySelector<HTMLElement>('.stage')!;
     const aerial=dialog.querySelector<HTMLElement>('.aerial')!;
@@ -71,12 +103,75 @@ const actions = [
     const close=dialog.querySelector<HTMLButtonElement>('.dismiss')!;
     const motion=matchMedia('(prefers-reduced-motion:reduce)');
     let active:AbortController | undefined;
-    const views=[...dialog.querySelectorAll<HTMLButtonElement>('.views button')];
+    const views=[...dialog.querySelectorAll<HTMLButtonElement>('.views [data-view]')];
     const rooms=[...dialog.querySelectorAll<HTMLButtonElement>('[data-room]')];
     const gallery=dialog.querySelector<HTMLElement>('.interiors')!;
     const picture=gallery.querySelector<HTMLButtonElement>('.room-picture')!;
     const image=picture.querySelector('img')!;
-    let floor=0;
+    const types=[...dialog.querySelectorAll<HTMLButtonElement>('.types button')];
+    const steps=[...dialog.querySelectorAll<HTMLButtonElement>('.change')];
+    const enter=dialog.querySelector<HTMLButtonElement>('.enter')!;
+    const back=dialog.querySelector<HTMLButtonElement>('.return')!;
+    const details=dialog.querySelector<HTMLAnchorElement>('.details')!;
+    const name=dialog.querySelector<HTMLElement>('#flora-title')!;
+    const label=dialog.querySelector<HTMLElement>('.identity span')!;
+    const info=dialog.querySelector<HTMLElement>('.identity p')!;
+    const flora=types.findIndex(b=>b.dataset.key==='flora');
+    const elara=types.findIndex(b=>b.dataset.key==='elara');
+    const framing=dialog.querySelector<HTMLElement>('.framing')!;
+    const wide=dialog.querySelector<HTMLButtonElement>('.fullscreen')!;
+    const times=[...dialog.querySelectorAll<HTMLButtonElement>('.time button')];
+    let time=0;
+    let illumination:((mode:number)=>void) | undefined;
+    times.forEach((button,i)=>button.onclick=()=>{
+      if(time===i) return;
+      time=i;
+      dialog.dataset.time=button.dataset.time;
+      times.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      illumination?.(time);
+    });
+    let ownsScreen=false;
+    if(document.fullscreenEnabled) wide.hidden=false;
+    wide.onclick=async()=>{
+      try {
+        if(document.fullscreenElement) await document.exitFullscreen();
+        else {
+          await document.documentElement.requestFullscreen();
+          ownsScreen=true;
+          if(!dialog.open) await document.exitFullscreen();
+        }
+      } catch { wide.hidden=true }
+    };
+    document.addEventListener('fullscreenchange',()=>{
+      if(!document.fullscreenElement) ownsScreen=false;
+      wide.title=document.fullscreenElement?'Keluar dari layar penuh':'Layar penuh';
+      wide.setAttribute('aria-label',wide.title);
+    });
+    const visit=dialog.querySelector<HTMLButtonElement>('.visit')!;
+    const walkNav=dialog.querySelector<HTMLElement>('.walk-nav')!;
+    const leave=dialog.querySelector<HTMLButtonElement>('.exit-room')!;
+    const spots=dialog.querySelector<HTMLElement>('.destinations')!;
+    let look:((pose?:number[])=>void)|undefined;
+    let points:Plan['rooms']=[];
+    let floor=0, selected=flora;
+    function walk(index:number){
+      const on=index>=0;
+      if(on && (!look || !points[index])) return;
+      dialog.classList.toggle('walking',on);
+      walkNav.hidden=!on;
+      spots.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+      if(!motion.matches && stage.animate) stage.animate([{opacity:.42,transform:'scale(1.035)'},{opacity:1,transform:'scale(1)'}],{duration:430,easing:'ease-out'});
+      look?.(points[index]?.pose);
+      status.textContent=on?'Ilustrasi interior · Geser untuk melihat sekeliling':'Ilustrasi interior · Geser untuk memutar';
+      if(!on) visit.focus({preventScroll:true});
+      else if(!spots.contains(document.activeElement)) leave.focus({preventScroll:true});
+    }
+    leave.onclick=()=>walk(-1);
+    visit.onclick=()=>{
+      if(floor===0 || floor===3) void start(undefined,1,selected,false,true);
+      else walk(0);
+    };
+    const nextIndex=(step:number)=>(selected+step+types.length)%types.length;
     function expand(open:boolean) {
       dialog.classList.toggle('view-photo',open);
       picture.setAttribute('aria-label',open?'Kembali ke denah 3D':'Perbesar gambar interior');
@@ -90,7 +185,13 @@ const actions = [
     picture.onclick=()=>expand(!dialog.classList.contains('view-photo'));
     rooms.forEach(item=>item.onclick=()=>showRoom(item));
     dialog.addEventListener('keydown',event=>{
-      if(event.key!=='Escape' || !dialog.classList.contains('view-photo')) return;
+      if(event.key!=='Escape') return;
+      if(!walkNav.hidden){
+        event.preventDefault();
+        walk(-1);
+        return;
+      }
+      if(!dialog.classList.contains('view-photo')) return;
       event.preventDefault();
       event.stopPropagation();
       expand(false);
@@ -113,55 +214,130 @@ const actions = [
       ],{duration:1230,easing:'cubic-bezier(.56,.02,.22,1)',fill:'forwards'});
     }
 
-    async function start(trigger?:HTMLElement,level=0) {
+    async function start(trigger?:HTMLElement,level=0,index=flora,throughClouds=false,enterRoom=false) {
+      dialog.classList.remove('walking');
+      walkNav.hidden=true;
+      look=undefined;
+      illumination=undefined;
+      const street=index===-1;
+      const direct=trigger?.dataset.flora==='detail';
+      const changingType=dialog.open && !throughClouds && (index!==selected || floor!==level);
+      const unit=types[street?elara:index].dataset;
+      const map=direct?null:trigger?.closest('.explorer')?.querySelector<HTMLImageElement>('.atlas img') ?? trigger?.parentElement?.querySelector('img');
+      const fly=(!!trigger && !direct || throughClouds) && !motion.matches;
+      const previous=stage.querySelector('canvas');
+      const keepView=fly && throughClouds || changingType && !motion.matches && dialog.classList.contains('ready');
+      const bounds=keepView && previous?.getBoundingClientRect();
+      const wasStreet=selected===-1;
+      selected=index;
       floor=level;
+      const title=street?'Gardenville':unit.label!;
+      dialog.classList.toggle('street',street);
+
+      dialog.classList.toggle('switching',changingType);
+      dialog.dataset.type=street?'gardenville':unit.key;
+      dialog.classList.toggle('backwards',changingType && previous?.dataset.slide==='left');
+      label.textContent=street?'Taman Kopo Indah V':'Gardenville';
+      name.textContent=title;
+      info.textContent=street?'Deretan rumah tipe Elara':unit.spec!;
+      details.href=street?'/cluster/gardenville/':unit.url!;
+      details.textContent=street?'Detail klaster ↗':'Detail '+title+' ↗';
+      types.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
+      steps.forEach(b=>{
+        const next=types[nextIndex(Number(b.dataset.step))];
+        b.querySelector('span')!.textContent=next.dataset.label!;
+        b.title='Lihat '+next.dataset.label;
+      });
+      if(dialog.open && (wasStreet!==street || throughClouds)) close.focus({preventScroll:true});
       expand(false);
       views.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===level)));
-      const assets=views[level].dataset;
-      dialog.classList.toggle('inside',level!==0);
-      gallery.hidden=!level;
-      if(level){
+      const plans=JSON.parse(unit.interiors!) as Plan[];
+      const plan=plans.find(p=>p.level===level);
+      const assets=plan ?? unit;
+      views[2].hidden=views[3].hidden=plans.length===1;
+      points=plan?.rooms??[];
+      visit.disabled=true;
+      spots.replaceChildren(...points.map(({label},i)=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.textContent=label;
+        b.onclick=()=>walk(i);
+        return b;
+      }));
+      const withPhotos=index===flora && (level===1 || level===2);
+      dialog.classList.toggle('inside',withPhotos);
+      dialog.classList.toggle('sectioned',level>0);
+      gallery.hidden=!withPhotos;
+      if(withPhotos){
         rooms.forEach(item=>item.hidden=Number(item.dataset.room)!==level);
         showRoom(rooms.find(item=>!item.hidden)!);
       }
-      active?.abort();
+      const prior=active;
       const session=active=new AbortController();
       const {signal}=session;
-      const map=trigger?.dataset.flora==='detail'?null:
-        trigger?.closest('.explorer')?.querySelector<HTMLImageElement>('.atlas img') ?? trigger?.parentElement?.querySelector('img');
-      const fly=map && map.complete && map.naturalWidth>1 && !motion.matches;
       const canvas=document.createElement('canvas');
-      canvas.setAttribute('aria-label','Rumah Flora dalam 3D. Gunakan tombol panah untuk memutar, plus dan minus untuk memperbesar atau memperkecil.');
+      canvas.setAttribute('aria-label',title+' dalam 3D. Gunakan tombol panah untuk memutar, plus dan minus untuk memperbesar atau memperkecil.');
       canvas.tabIndex=0;
       stage.replaceChildren(canvas);
-      status.textContent='Menyiapkan Flora…';
+      let releasePrevious:(()=>void) | undefined;
+      if(bounds && previous && prior) {
+        // Hold the last frame until the cloud cover or the next model is ready.
+        const dispose=()=>{
+          window.clearTimeout(timer);
+          signal.removeEventListener('abort',dispose);
+          prior.abort();
+          previous.remove();
+          releasePrevious=undefined;
+        };
+        const timer=fly ? window.setTimeout(dispose,1080) : undefined;
+        releasePrevious=dispose;
+        signal.addEventListener('abort',dispose,{once:true});
+        previous.removeAttribute('tabindex');
+        previous.setAttribute('aria-hidden','true');
+        Object.assign(previous.style,{left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px'});
+        aerial.replaceChildren(previous);
+      } else {
+        prior?.abort();
+        aerial.replaceChildren();
+      }
+      status.textContent='Menyiapkan '+title+'…';
       controls.hidden=retry.hidden=true;
-      dialog.classList.remove('ready','flying','fallback');
+      dialog.classList.remove('ready','flying','fallback','crossing');
       if (!dialog.open) {
         dialog.showModal();
         window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
       }
-      if(fly) flyFromPlan(map,trigger?.dataset.flora==='area');
+      if(fly) {
+        dialog.style.setProperty('--cloud','url("'+dialog.dataset.cloud+'")');
+        if(map && map.complete && map.naturalWidth>1) flyFromPlan(map,trigger?.dataset.flora==='area');
+        else {
+          void dialog.offsetWidth;
+          dialog.classList.add('flying','crossing');
+        }
+      }
       const entry=new Promise<void>(resolve=>setTimeout(resolve,fly?1080:0));
-      const timeout=window.setTimeout(fallback,18000);
+      const timeout=window.setTimeout(fallback,45000);
       signal.addEventListener('abort',()=>clearTimeout(timeout),{once:true});
       function reveal() {
         clearTimeout(timeout);
+        if(changingType && releasePrevious) setTimeout(releasePrevious,510);
+        else releasePrevious?.();
         dialog.classList.add('ready');
         const cleanup=()=>{
           if(active!==session) return;
           aerial.replaceChildren();
-          dialog.classList.remove('flying');
+          dialog.classList.remove('flying','crossing');
         };
         if(fly) setTimeout(cleanup,1100);
+        else if(changingType) setTimeout(cleanup,540);
         else cleanup();
       }
       function fallback() {
-        if(signal.aborted || !dialog.open) return;
+        if(signal.aborted || active!==session || !dialog.open) return;
         session.abort();
         const photo=new Image();
-        photo.src=level?dialog.dataset.plan!:dialog.dataset.photo!;
-        photo.alt=level?'Denah Flora':'Tampak depan rumah tipe Flora';
+        photo.src=level?unit.planImage!:unit.image!;
+        photo.alt=level?'Denah '+unit.label:'Tampak depan '+unit.label;
         stage.replaceChildren(photo);
         controls.hidden=true;
         retry.hidden=false;
@@ -172,17 +348,25 @@ const actions = [
       canvas.addEventListener('webglcontextlost',fallback,{signal});
       try {
         const {loadFlora}=await import('../scripts/flora');
-        if(signal.aborted) return;
-        const camera=await loadFlora(canvas,{mesh:assets.mesh!,light:assets.light!,mobile:assets.mobile!},signal,level);
+        if(signal.aborted || active!==session) return;
+        const camera=await loadFlora(canvas,{
+          mesh:assets.mesh!,light:assets.light!,mobile:assets.mobile!,mood:assets.mood!,
+          street:street?{mesh:dialog.dataset.street!,map:dialog.dataset.ground!,small:dialog.dataset.small!,leaves:dialog.dataset.leaves!}:undefined
+        },signal,framing,level,()=>time);
         await entry;
-        if(!camera || signal.aborted || !dialog.open) return;
-        controls.querySelectorAll('button').forEach(button=>{
-          button.addEventListener('click',camera[button.dataset.action as keyof typeof camera],{signal});
+        if(!camera || signal.aborted || active!==session || !dialog.open) return;
+        look=camera.look;
+        visit.disabled=false;
+        illumination=camera.setTime;
+        illumination(time);
+        controls.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{
+          button.addEventListener('click',camera[button.dataset.action as 'left'|'right'|'plus'|'minus'|'reset'],{signal});
         });
         if(fly) camera.arrive();
-        status.textContent=level?'Geser untuk memutar denah':'Geser untuk memutar rumah';
+        status.textContent=street?'Geser untuk memutar kawasan':level?'Ilustrasi interior · Geser untuk memutar':'Geser untuk memutar rumah';
         controls.hidden=false;
         reveal();
+        if(enterRoom) walk(0);
       } catch {
         await entry;
         fallback();
@@ -191,13 +375,46 @@ const actions = [
 
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-flora]')) {
       if(!button.closest('.plan-sheet')) button.hidden=false;
-      button.addEventListener('click',()=>start(button));
+      button.addEventListener('click',()=>start(button,0,button.dataset.flora==='detail'?flora:-1));
     }
     views.forEach((button,i)=>button.onclick=()=>{
-      if(floor!==i) void start(undefined,i);
+      if(floor!==i) void start(undefined,i,selected);
       else expand(false);
     });
-    retry.onclick=()=>start(undefined,floor);
+    enter.onclick=()=>start(undefined,0,flora,true);
+    back.onclick=()=>start(undefined,0,-1,true);
+    function switchTo(index:number,direction:number) {
+      if(dialog.classList.contains('flying') && !dialog.classList.contains('ready')) return;
+      if(selected===index && !floor) return;
+      const current=stage.querySelector('canvas');
+      if(current) current.dataset.slide=direction<0?'left':'right';
+      void start(undefined,0,index);
+    }
+    types.forEach((button,i)=>button.onclick=()=>switchTo(i,i-selected));
+    const strip=dialog.querySelector<HTMLElement>('.types')!;
+    let origin:Touch | undefined;
+    strip.addEventListener('touchstart',e=>{ origin=e.touches.length===1?e.touches[0]:undefined },{passive:true});
+    strip.addEventListener('touchend',e=>{
+      if(!origin) return;
+      const dx=origin.clientX-e.changedTouches[0].clientX;
+      const dy=origin.clientY-e.changedTouches[0].clientY;
+      origin=undefined;
+      if(Math.abs(dx)<40 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+      if(e.cancelable) e.preventDefault();
+      const step=Math.sign(dx);
+      switchTo(nextIndex(step),step);
+    });
+    steps.forEach(button=>button.onclick=()=>{
+      const step=Number(button.dataset.step);
+      switchTo(nextIndex(step),step);
+    });
+    dialog.addEventListener('keydown',event=>{
+      if(!walkNav.hidden || selected===-1 || event.target instanceof HTMLCanvasElement || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const step=event.key==='ArrowLeft'?-1:1;
+      switchTo(nextIndex(step),step);
+    });
+    retry.onclick=()=>start(undefined,floor,selected);
     close.onclick=()=>dialog.close();
     dialog.querySelector<HTMLAnchorElement>('.details')!.onclick=()=>{
       dialog.close();
@@ -207,6 +424,9 @@ const actions = [
       if(dialog.open) return;
       active?.abort();
       active=undefined;
+      illumination=undefined;
+      look=undefined;
+      if(ownsScreen && document.fullscreenElement) void document.exitFullscreen().catch(()=>{});
       image.removeAttribute('src');
       gallery.hidden=true;
       stage.replaceChildren();
@@ -223,7 +443,8 @@ const actions = [
   #flora-tour { --edge:clamp(20px,3.6vw,72px); position:fixed; inset:0; width:100%; height:100%; height:100dvh; width:100vw; max-width:none; max-height:none; border:0; padding:0; margin:0; color:var(--forest); background:radial-gradient(ellipse 80% 55% at 24% 33%,#ffffff80,transparent),linear-gradient(#c8deed,#f6f8f6 45%,#eeeae3 70%,#e8e5de); overflow:hidden; overscroll-behavior:contain }
   #flora-tour::backdrop { background:#233e48a6 }
   #flora-tour [hidden] { display:none }
-  .stage { position:absolute; inset:max(73px,9%) 0 max(112px,13%); display:grid; place-items:center; opacity:0; transform:translateY(3%) scale(.87) }
+  .framing { position:absolute; visibility:hidden; pointer-events:none; inset:max(73px,9%) 0 max(112px,13%) }
+  .stage { position:absolute; inset:0; display:grid; place-items:center; opacity:0; transform:translateY(3%) scale(.87) }
   .ready .stage { opacity:1; transform:none; transition:opacity .34s,transform .9s var(--ease) }
   .stage :global(canvas) { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; user-select:none; outline-offset:-3px; outline-color:#31533a55 }
   .stage :global(canvas:active) { cursor:grabbing }
@@ -249,17 +470,30 @@ const actions = [
   .fallback .stage { inset:18% 6% 21% }
   .flight,.aerial,.mist,.clouds { position:absolute; inset:0; pointer-events:none; overflow:hidden }
   .flight { display:none }
-  .flying .flight { display:block }
+  .flying .flight { display:block; z-index:1 }
+  .flying .dismiss { z-index:5 }
+  .flying .panel { z-index:4 }
+  .flying:not(.ready) :is(.types,.views,.change,.return,.enter) { visibility:hidden }
+  #flora-tour.crossing.flying:not(.ready) { background:linear-gradient(#c8deed,#f6f8f6 45%,#e8e5de) }
+  .aerial :global(canvas) { position:absolute; animation:approach 1.2s ease-in both }
+  .crossing .aerial::before,.switching .aerial::before,.switching .mist,.switching .clouds { display:none }
+  .switching .flight { display:block }
+  .ready.switching .aerial { visibility:visible; opacity:0; transition:opacity .43s ease }
+  .switching .aerial :global(canvas) { pointer-events:none }
+  .switching .aerial :global(canvas) { animation:slide-out .48s var(--ease) both }
+  @keyframes slide-out { to { transform:translateX(calc(var(--direction,1) * -13%)) scale(.96); opacity:.46 } }
+  @keyframes approach { to { transform:scale(3.2); opacity:.4 } }
   #flora-tour.flying:not(.ready),#flora-tour.flying:not(.ready)::backdrop { background:transparent }
   .flying:not(.ready) .views { visibility:hidden }
   .flying:not(.ready) .identity,.flying:not(.ready) .details { opacity:0 }
   .flying:not(.ready) .status { animation:appear .3s .92s both }
   .aerial::before { content:''; position:absolute; inset:0; background:#e7f2f8; animation:appear .45s both }
-  .mist { background:#edf7fe; animation:appear .47s .52s both }
+  .mist { background:linear-gradient(165deg,#8bb5d6,#d5e9f5 60%,#eaf5fb); animation:appear .47s .52s both }
   .ready .aerial { visibility:hidden }
   .ready .mist { animation:appear .56s reverse both }
-  .clouds { transition:opacity .87s .12s }
-  .clouds i { position:absolute; background:var(--cloud) center/100% 100% no-repeat; width:max(102vw,105vh); height:max(82vh,60vw); top:50%; left:50%; transition:transform .95s var(--ease); animation:gather 1.06s cubic-bezier(.4,0,.35,1) both }
+  .clouds { transition:opacity .87s .12s; animation:drift 4s 1.06s ease-in-out alternate infinite }
+  @keyframes drift { to { transform:scale(1.12) translateX(2%) } }
+  .clouds i { position:absolute; background:var(--cloud) center/100% 100% no-repeat,radial-gradient(ellipse closest-side,#ffffff80,transparent); width:max(102vw,105vh); height:max(82vh,60vw); top:50%; left:50%; transition:transform .95s var(--ease); animation:gather 1.06s cubic-bezier(.4,0,.35,1) both }
   .clouds i:first-child { --from:-158% -60%; --to:-78% -53%; --out:-150%, -70% }
   .clouds i:nth-child(2) { --from:58% -100%; --to:-19% -69%; --out:45%, -90% }
   .clouds i:last-child { --from:-24% 75%; --to:-47% -29%; --out:-13%, 40% }
@@ -280,8 +514,8 @@ const actions = [
   .room-list button:hover,.room-list [aria-pressed=true] { color:var(--forest); font-weight:650 }
   .room-list [aria-pressed=true] span { transform:rotate(45deg) }
   .interiors p { color:#56675f; font-size:12px }
-  .inside .stage { right:22% }
-  .inside.ready .stage { mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent) }
+  .inside .framing { right:22% }
+
   @media(min-width:851px) and (min-height:541px) {
     .inside .panel { left:39% }
     .inside .identity { z-index:1 }
@@ -293,7 +527,7 @@ const actions = [
   .view-photo .stage,.view-photo .panel { visibility:hidden }
   @media(max-width:850px),(max-height:540px) {
     .interiors { display:none }
-    .inside .stage { right:0 }
+    .inside .framing { right:0 }
     .view-photo .stage,.view-photo .panel,.view-photo .identity,.view-photo .identity p { visibility:visible }
   }
   @media(max-width:850px),(max-aspect-ratio:1/1) {
@@ -303,7 +537,7 @@ const actions = [
     .identity h2 { margin:2px 0 6px }
     .identity p,.details,.status { font-size:13px }
     .details { top:max(calc(var(--edge) + 56px),calc(env(safe-area-inset-top) + 56px)); bottom:auto; left:auto; right:var(--edge); gap:6px; padding:5px 0 }
-    .stage { inset:max(122px,13%) 0 max(105px,14%) }
+    .framing { inset:max(122px,13%) 0 max(105px,14%) }
     .controls button { height:44px; width:44px }
     .panel { bottom:max(16px,env(safe-area-inset-bottom)) }
     .fallback .stage { inset:max(120px,18%) 6% max(114px,21%) }
@@ -311,7 +545,7 @@ const actions = [
   @media(max-height:550px) and (orientation:landscape) {
     #flora-tour { --edge:16px }
     .identity h2 { font-size:34px }
-    .stage,.inside .stage { inset:42px 15% 0 }
+    .framing,.inside .framing { inset:42px 15% 0 }
     .views { top:6px; padding:3px }
     .views button { height:33px; padding:0 14px; font-size:12px }
     .panel { left:auto; right:14px; bottom:12px; transform:none }
@@ -324,5 +558,173 @@ const actions = [
   }
   @media(prefers-reduced-motion:reduce) {
     .ready .stage { transition:none }
+  }
+  .types { display:flex; touch-action:pan-y; align-items:center; gap:8px; position:absolute; z-index:2; top:24px; left:50%; transform:translateX(-50%) }
+  .types button { color:#264335; border-bottom:1px solid transparent; white-space:nowrap; font-size:15px; font-weight:540; padding:11px 12px }
+  .types button:hover,.types button[aria-pressed=true] { color:#121e13; border-color:currentColor }
+  .types button[aria-pressed=true] { font-weight:680 }
+  .views { top:86px }
+  .identity h2 { font-size:clamp(38px,4vw,78px) }
+  .return { position:absolute; right:var(--edge); bottom:max(32px,env(safe-area-inset-bottom)); font-size:15px; font-weight:520; padding:13px 0; border-bottom:1px solid; z-index:2 }
+  .change { position:absolute; left:var(--edge); top:50%; transform:translateY(-50%); display:grid; justify-items:center; gap:10px; z-index:2; padding:0; font-size:14px }
+  .change[data-step="1"] { left:auto; right:var(--edge) }
+  .change svg { width:58px; height:58px; padding:17px; background:#fff; color:var(--forest); border-radius:50%; box-shadow:0 3px 15px #2338240d; transition:color .25s,background .25s }
+  .change[data-step="-1"] svg { transform:rotate(180deg) }
+  .change:hover svg { background:var(--forest); color:white }
+  .enter { padding:17px 24px; border-radius:40px; font-weight:640; background:var(--forest); color:#fff; display:flex; gap:30px; align-items:center; transition:background .25s }
+  .enter span { color:#c3fa94; font-size:23px; line-height:1 }
+  .enter:hover { background:#305745 }
+  :not(.street)#flora-tour .enter,.street :is(.return,.types,.views,.change),.inside .change,.street:not(.ready) .enter { display:none }
+  #flora-tour:not(.street) .framing { top:max(136px,13%) }
+  .street .framing { inset:6% 0 14% }
+  .street .panel { gap:10px }
+  .street .status { display:none }
+  .street:not(.ready) .status,.street.fallback .status { display:block }
+  .street .controls { background:transparent; color:var(--forest); padding:0; box-shadow:none }
+  .street .controls button { width:42px; height:42px }
+  .street .controls button:hover { background:white }
+  .street .controls button::before { background:#1c332b33 }
+  .street .identity h2 { font-size:clamp(38px,3.6vw,78px) }
+  .ready.switching .stage { animation:slide-in .68s cubic-bezier(.2,.76,.22,1) }
+  .backwards { --direction:-1 }
+  @keyframes slide-in { from { opacity:0; transform:translateX(calc(var(--direction,1) * 14%)) scale(.97) } to { opacity:1; transform:none } }
+  @media(max-width:1000px) {
+    .types { gap:3px }
+    .types button { font-size:13px; padding:11px 7px }
+    .return { bottom:18px; font-size:13px }
+    .details { font-size:13px }
+  }
+  @media(max-width:850px),(max-aspect-ratio:1/1) {
+    .types { top:117px; width:100%; justify-content:center; gap:0 }
+    .types button { padding:12px clamp(5px,2.4vw,13px); font-size:clamp(11px,3.3vw,14px) }
+    .views { top:166px }
+    .dismiss { top:max(12px,env(safe-area-inset-top)); width:44px; height:44px }
+    .return { top:60px; bottom:auto; font-size:12px; padding:6px 0 }
+    .details { top:90px; bottom:auto; padding:3px 0; border:0 }
+    #flora-tour:not(.street) .framing { inset:216px 0 108px }
+
+    .street .framing { inset:13% 0 17% }
+    .change { top:auto; bottom:84px; transform:none; font-size:11px; gap:4px }
+    .change svg { width:40px; height:40px; padding:10px }
+    .identity h2,.street .identity h2 { font-size:clamp(26px,7.5vw,40px) }
+    .status { font-size:12px }
+  }
+  @media(max-width:390px) { .change { bottom:108px } }
+  @media(max-width:340px) { .types button { padding-inline:6px } }
+  @media(max-height:550px) and (orientation:landscape) {
+    .types { top:4px; width:auto }
+    .views { top:42px }
+    .types button { font-size:12px; padding:8px 5px }
+    #flora-tour:not(.street) .framing { inset:81px 14% 0 }
+    .street .framing { inset:42px 13% 38px }
+    .street .enter { padding:10px; font-size:12px; gap:7px; position:fixed; bottom:0; right:70px; white-space:nowrap }
+    .return { top:auto; bottom:11px; right:auto; left:15px }
+    .details { top:auto; bottom:45px; right:auto; left:15px }
+    .change { bottom:36%; left:14px }
+    .change[data-step="1"] { right:70px }
+    .street .controls button { width:35px; height:35px }
+  }
+  @media(prefers-reduced-motion:reduce) { .ready.switching .stage { animation:none } }
+
+  .sky,.sky::before,.sky::after,.stage::after { position:absolute; inset:0; pointer-events:none }
+  .sky::before,.sky::after,.stage::after { content:""; opacity:0; transition:opacity .8s ease }
+  .sky::before { background:radial-gradient(ellipse at 73% 35%,#fff5ce,transparent 45%),linear-gradient(#a6b9d2,#ffd3a5 46%,#eddaca 72%,#e4d4c3) }
+  .sky::after { background:radial-gradient(ellipse at 35% 22%,#345173,transparent 64%),linear-gradient(#101c32,#344661 55%,#152032) }
+  [data-time=sore] .sky::before,[data-time=malam] .sky::after { opacity:1 }
+  #flora-tour { transition:color .55s; --wash-top:#e6f3fe; --wash-bottom:#f2ede4 }
+  #flora-tour[data-time=sore] { --wash-top:#f6dac3; --wash-bottom:#f1d9c4 }
+  #flora-tour[data-time=malam] { color:#f6f7fb; --wash-top:#11223d; --wash-bottom:#101d35 }
+  .stage::after { background:linear-gradient(var(--wash-top),transparent 25%,transparent 75%,var(--wash-bottom)); transition:opacity .4s }
+  .stage:has(:global(.zoomed))::after { opacity:.92 }
+  .stage:has(:global(.zoomed)) ~ .identity { opacity:0 }
+  .identity { transition:opacity .28s }
+  .time,.fullscreen,.dismiss { position:absolute; z-index:3; top:max(23px,env(safe-area-inset-top)); color:#1b3229 }
+  .time { display:flex; right:calc(var(--edge) + 116px); padding:4px; border-radius:44px; background:#ffffffdc; gap:1px }
+  .time button { font-size:13px; font-weight:540; display:flex; gap:7px; align-items:center; justify-content:center; padding:0 13px; height:40px; border-radius:30px; transition:background .35s,color .35s }
+  .time button:hover { background:#e4ede6 }
+  .time [aria-pressed=true],.time [aria-pressed=true]:hover { color:#fff; background:var(--forest) }
+  .time svg { width:17px; height:17px }
+  .fullscreen { display:grid; place-items:center; right:calc(var(--edge) + 58px); width:48px; height:48px; border-radius:50%; background:#ffffffed }
+  .fullscreen svg { width:19px }
+  .fullscreen:hover,.dismiss:hover { background:var(--forest); color:white }
+  .flying:not(.ready) :is(.time,.fullscreen),.fallback .time { visibility:hidden }
+  .flying:not(.ready) .status,.views,.change,.room-picture span { color:#1c332b }
+  .change { color:inherit }
+  [data-time=malam] .types button,[data-time=malam] .interiors p,[data-time=malam] .room-list button { color:#e7eef8 }
+  [data-time=malam] .types button[aria-pressed=true],[data-time=malam] .types button:hover { color:white }
+  [data-time=malam] .room-list button { border-color:#ffffff47 }
+  [data-time=malam] .enter,[data-time=malam] .controls { background:#f8fbfa; color:#1d3329 }
+  [data-time=malam] .enter span { color:#327047 }
+  [data-time=malam] .controls button:hover { background:#dfeae6 }
+  [data-time=malam] .controls button::before { background:#15263035 }
+  [data-time=malam].street .controls { padding:0 5px }
+  :fullscreen .fullscreen svg { transform:scale(.74) }
+  @media(max-width:1320px) {
+    .time button { width:40px; padding:0 }
+    .time span { display:none }
+  }
+  @media(max-width:1040px),(max-height:550px) {
+    .fullscreen { display:none }
+    .time { right:calc(var(--edge) + 58px) }
+  }
+  @media(max-width:850px),(max-aspect-ratio:1/1) {
+    .time,.dismiss { top:max(12px,env(safe-area-inset-top)) }
+    .time { right:calc(var(--edge) + 52px); padding:2px }
+    .time button { width:38px; height:40px }
+    .stage::after { background:linear-gradient(var(--wash-top) 0%,transparent 32%,transparent 75%,var(--wash-bottom)) }
+  }
+  @media(max-width:360px) {
+    .time button { width:32px; height:34px }
+    .time svg { width:15px }
+    .identity .estate-meta { font-size:9px }
+  }
+  @media(max-height:550px) and (orientation:landscape) {
+    .time { top:9px; right:67px }
+    .time button { width:31px; height:34px }
+  }
+  @media(max-height:550px) and (max-width:635px) and (orientation:landscape) {
+    .time { top:64px; right:15px }
+  }
+  @media(prefers-reduced-motion:reduce) { .sky::before,.sky::after,#flora-tour,.stage::after { transition:none } }
+  .views button { padding-inline:17px }
+  .views .visit { background:#cdf597; color:#1b3229; display:flex; gap:7px; align-items:center }
+  .views .visit:hover { background:#b7eb75 }
+  .visit:disabled { opacity:.65 }
+  .sectioned .change,.sectioned .stage:has(:global(.zoomed)) ~ .change { display:none }
+  .walk-nav { position:absolute; top:24px; left:var(--edge); z-index:4; display:flex; gap:15px; align-items:center; color:#182e25 }
+  .walk-nav :global(button) { font-size:14px; font-weight:550; border-radius:45px; height:40px; padding:0 18px; white-space:nowrap }
+  .destinations,.exit-room { display:flex; align-items:center; border-radius:45px; padding:4px; background:#fffffff2 }
+  .walk-nav .exit-room { height:48px }
+  .walk-nav :global(button:hover) { background:#dbeace }
+  .walk-nav :global(button[aria-pressed=true]),.walk-nav :global(button[aria-pressed=true]:hover) { background:var(--forest); color:white }
+  #flora-tour.walking :is(.views,.types,.identity,.details,.interiors,.return,.change) { display:none }
+  .walking .panel { left:50%; color:white }
+  .walking .status { text-shadow:0 1px 5px #0009 }
+  .walking .stage::after { opacity:1; background:linear-gradient(transparent 72%,#11211fbf) }
+  .walking .framing { visibility:hidden }
+  @media(max-width:1000px) {
+    .views button { padding-inline:13px; font-size:13px }
+    .walk-nav :global(button) { padding-inline:12px; font-size:13px }
+  }
+  @media(max-width:850px),(max-aspect-ratio:1/1) {
+    .walk-nav { top:12px; display:block }
+    .walk-nav .exit-room { height:44px }
+    .destinations { margin-top:12px; width:max-content; max-width:calc(100vw - 2 * var(--edge)) }
+    .destinations :global(button) { padding:0 clamp(6px,2.6vw,13px); font-size:clamp(11px,3.4vw,14px) }
+  }
+  @media(max-width:520px) {
+    .views { padding:3px }
+    .views button { font-size:clamp(10px,2.97vw,13px); padding-inline:clamp(4px,1.95vw,12px); letter-spacing:-.035em }
+    .views .visit { gap:2px }
+    .views .visit span { display:none }
+    .view-photo .panel { visibility:visible }
+  }
+  @media(max-height:550px) and (orientation:landscape) {
+    .walk-nav { display:flex; top:9px; gap:8px }
+    .destinations { margin:0 }
+    .walk-nav .exit-room { height:40px }
+    .walk-nav :global(button) { height:32px; font-size:11px; padding-inline:8px }
+    .views button { font-size:11px; padding-inline:7px }
+    .walking .panel { left:auto }
   }
 </style>

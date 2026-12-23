@@ -1,7 +1,6 @@
 ---
 import { homes, shops, clusterUrl } from '../data/estate';
 import Photo from './Photo.astro';
-import FloraButton from './FloraButton.astro';
 import SoldBadge from './SoldBadge.astro';
 import RailControls from './RailControls.astro';
 import '../styles/estate.css';
@@ -24,17 +23,16 @@ const places = home ? [...homes,...shops] : homes;
       <p>{place.tagline}</p>
     </a>)}
   </div>
-  <div class="explore" data-scroll-reveal>
+  {home && <div class="explore" data-scroll-reveal>
     <img src="/images/brosur/peta-kawasan.webp" alt="" width="960" height="678" loading="lazy" decoding="async" />
     <div class="intro">
       <span class="estate-meta">Taman Kopo Indah V</span>
       <h3>Peta kawasan</h3>
     </div>
     <div class="actions">
-      {!home && <FloraButton featured />}
       <a href="/peta/">Buka peta <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
     </div>
-  </div>
+  </div>}
 </section>
 <style>
   section { background:var(--wash) }
@@ -58,7 +56,7 @@ const places = home ? [...homes,...shops] : homes;
   @media(max-width:840px) {
     .explore { flex-direction:column; align-items:flex-start; padding:25px 20px; border-radius:16px }
     .actions { gap:8px }
-    .actions a,.actions :global(.flora-entry) { padding:0 14px; height:46px; font-size:13px; gap:7px }
+    .actions a { padding:0 14px; height:46px; font-size:13px; gap:7px }
   }
   @media(max-width:960px) { .rail a {flex-basis:44%} }
   @media(max-width:760px) {

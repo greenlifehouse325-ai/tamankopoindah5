@@ -3,6 +3,7 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { heroAssets } from '../../data/heroes';
 import ClusterRail from '../../components/ClusterRail.astro';
+import AreaMap from '../../components/AreaMap.astro';
 import PhotoPanels from '../../components/PhotoPanels.astro';
 import UnitDirectory from '../../components/UnitDirectory.astro';
 import CompareHomes from '../../components/CompareHomes.astro';
@@ -26,6 +27,7 @@ const panels = [
     href="#klaster"
   />
   <ClusterRail />
+  <AreaMap embedded />
   <UnitDirectory />
   <CompareHomes />
   <PhotoPanels id="interior" title="Interior rumah" intro="Lihat penataan ruang di empat tipe rumah." panels={panels} />

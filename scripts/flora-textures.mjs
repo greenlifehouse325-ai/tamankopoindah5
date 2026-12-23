@@ -8,11 +8,32 @@ await sharp(readFileSync('.astro/site-tests/flora/light.rgb'),{raw:{width:2048,h
 await sharp(readFileSync('.astro/site-tests/flora/light.rgb'),{raw:{width:2048,height:2048,channels:3}})
   .resize(1024,1024).webp({quality:87}).toFile(out+'/light-mobile.webp');
 
-for (const floor of ['floor1','floor2']){
+for (const floor of ['floor1','floor2','elara','calista','edelweiss','peony']){
   const input=sharp(readFileSync('.astro/site-tests/flora/'+floor+'.rgb'),{raw:{width:2048,height:2048,channels:3}});
   await input.clone().webp({quality:84}).toFile(out+'/'+floor+'.webp');
   await input.clone().resize(1024).webp({quality:87}).toFile(out+'/'+floor+'-mobile.webp');
 }
+
+for (const home of ['elara','edelweiss','calista','peony','flora']){
+  const levels=home==='elara'?['1']:home==='flora'?['open']:['1','2','open'];
+  for(const level of levels){
+    const file=home+'-'+level;
+    const width=level==='open'?2048:1024;
+    const atlas=ext=>sharp(readFileSync('.astro/site-tests/flora/'+file+'.'+ext),{raw:{width,height:1024,channels:3}});
+    await atlas('rgb').webp({quality:86}).toFile(out+'/'+file+'.webp');
+    await atlas('rgb').resize(width/2).webp({quality:88}).toFile(out+'/'+file+'-mobile.webp');
+    await atlas('mood').resize(width/2).webp({quality:90,smartSubsample:true}).toFile(out+'/'+file+'-mood.webp');
+  }
+}
+// RGB stores the warm-light mask, afternoon sun visibility, and ambient occlusion.
+for(const scene of ['flora','floor1','floor2','elara','calista','edelweiss','peony']){
+  await sharp(readFileSync('.astro/site-tests/flora/'+scene+'.mood'),{raw:{width:2048,height:2048,channels:3}})
+    .resize(1024).webp({quality:89,smartSubsample:true}).toFile(out+'/'+scene+'-mood.webp');
+}
+await sharp(readFileSync('.astro/site-tests/flora/jalan.rgb'),{raw:{width:2048,height:1024,channels:3}})
+  .webp({quality:68}).toFile(out+'/jalan.webp');
+await sharp(readFileSync('.astro/site-tests/flora/jalan.rgb'),{raw:{width:2048,height:1024,channels:3}})
+  .resize(1024).webp({quality:74}).toFile(out+'/jalan-mobile.webp');
 
 const width=720, height=480, pixels=Buffer.alloc(width*height*4);
 let seed=755;
@@ -39,3 +60,16 @@ for(let j=0;j<height;j++) for(let i=0;i<width;i++){
   pixels[offset+3]=255*smooth(clamp(volume*1.25+density*2.1+.03))*smooth(clamp((1-Math.max(Math.abs(x),Math.abs(y)))*7));
 }
 await sharp(pixels,{raw:{width,height,channels:4}}).webp({quality:75,alphaQuality:68}).toFile(out+'/cloud.webp');
+
+// A single, mipmapped cutout shared by the crowns and hedges in the street scene.
+const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+let leaves='';
+for(let i=0;i<870;i++){
+  const theta=i*2.39996, radius=115*Math.sqrt((i+.5)/870)*(.57+.43*rand());
+  const x=128+radius*Math.cos(theta), y=128+radius*Math.sin(theta);
+  const shade=Math.round(Math.min(255,76+rand()*123+radius*.35));
+  const length=5+8*rand();
+  leaves+='<path fill="rgb('+shade+','+shade+','+shade+')" transform="translate('+x+' '+y+') rotate('+(theta*57.296+110*(rand()-.5))+') scale('+length/10+')" d="M-10 0Q-3 -10 10 0Q-3 8 -10 0"/>';
+}
+await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">'+leaves+'</svg>'))
+  .webp({quality:82,alphaQuality:93}).toFile(out+'/daun.webp');

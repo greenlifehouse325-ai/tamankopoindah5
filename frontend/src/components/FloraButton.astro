@@ -1,14 +1,14 @@
 ---
-interface Props { map?: 'area' | 'block'; compact?:boolean; featured?:boolean }
-const {map,compact,featured} = Astro.props;
+interface Props { map?: 'area' | 'block'; compact?:boolean }
+const {map,compact} = Astro.props;
 ---
-<button type="button" class:list={['flora-entry',{pin:map,compact,featured}]} data-flora={map || 'detail'}
-  aria-label={map==='area'?'Gardenville, lihat tipe Flora dalam 3D':'Lihat tipe Flora dalam 3D'}
+<button type="button" class:list={['flora-entry',{pin:map,compact}]} data-flora={map || 'detail'}
+  aria-label={map?'Jelajahi Gardenville dalam 3D':'Lihat tipe Flora dalam 3D'}
   aria-haspopup="dialog" aria-controls="flora-tour" hidden>
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true">
     <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>
   </svg>
-  {featured?'Jelajahi Flora 3D':map==='area'?'Gardenville 3D':map || compact?'Flora 3D':'Lihat 3D'}
+  {map?'Gardenville 3D':compact?'Flora 3D':'Lihat 3D'}
 </button>
 <style>
   .flora-entry[hidden] { display:none }
@@ -16,9 +16,6 @@ const {map,compact,featured} = Astro.props;
   .flora-entry svg { color:#99f18e }
   .flora-entry:hover { background:#31583f }
   .compact { background:transparent; color:inherit; padding:0; height:38px; border-radius:0; border-bottom:1px solid var(--rule) }
-  .featured { height:52px; font-weight:620; font-size:15px; padding-inline:23px; background:#c3fa94; color:#16332a; gap:12px }
-  .featured svg { color:inherit; width:23px; height:23px }
-  .featured:hover { color:#15372b; background:white }
   .compact svg { color:#356745 }
   .compact:hover { color:#356745; background:transparent }
   .pin { position:absolute; left:43.25%; top:14.9%; transform:translate(-50%,-50%); min-width:14%; border:1.5px solid white; box-shadow:0 4px 14px #0920164a; z-index:1 }
