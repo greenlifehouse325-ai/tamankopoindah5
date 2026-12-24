@@ -1,4 +1,5 @@
 ---
+import DeferredSource from '../components/DeferredSource.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PlanViewer from '../components/PlanViewer.astro';
 import FloraButton from '../components/FloraButton.astro';
@@ -48,7 +49,9 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
     <div data-scroll-reveal="gallery">
       <div class="area-map">
         <a data-plan="Peta kawasan Taman Kopo Indah V" href={mapImage}>
-          <img src="/images/brosur/peta-kawasan.webp" width="960" height="678" alt="Peta kawasan Taman Kopo Indah V" loading="lazy" decoding="async"/>
+          <picture><DeferredSource/>
+            <img src="/images/brosur/peta-kawasan.webp" width="960" height="678" alt="Peta kawasan Taman Kopo Indah V" loading="lazy" decoding="async"/>
+          </picture>
         </a>
         <FloraButton map="area" />
       </div>
@@ -83,7 +86,7 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
   .map { background:var(--wash) }
   .area-map { position:relative; cursor:zoom-in }
   .area-map a { cursor:zoom-in }
-  .map img { width:100%; height:auto }
+  .map img { width:100%; height:auto; aspect-ratio:960/678 }
   summary:hover,.map-link:hover { color:var(--fern) }
   @media(min-width:661px) {
     article p { min-height:3.1em }

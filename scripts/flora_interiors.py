@@ -3,13 +3,14 @@ Local Y starts at the front bedroom. Positive Y points towards the indoor garden
 """
 from math import cos, sin, pi
 import random
+from interior_details import joinery, throw, window_trim, daylight_lamp
 
 palette={
  'tile':'eee4d4','grout':'998a7c','bath':'949696','porcelain':'fffdfa',
  'plaster':'faf5eb','edge':'584938','walnut':'976846','laminate':'bb936b',
- 'oaklight':'d1ad81','slate':'4f4a41','cream':'ede1cb','olive':'8b8a60',
- 'linenbed':'fff9ed','sand':'c8ac85','rug':'bbab90','leather':'7a5236',
- 'sage':'868c78','cushion':'d2c4ae','porch':'c1bfaf','screen':'232629',
+ 'oaklight':'cda477','slate':'4f4a41','cream':'ede1cb','olive':'8b8a60',
+ 'linenbed':'fff9ed','sand':'c8ac85','rug':'b2a493','leather':'7a5236',
+ 'sage':'78816b','cushion':'d2c4ae','porch':'c1bfaf','screen':'232629',
  'wool':'d9c9b6','water':'b3cec7','grass':'78894a','stonepot':'908577',
  'ceramic':'f5f1e9','linenfold':'f4e4c8','book':'51493b','clay':'b86347'
 }
@@ -21,6 +22,7 @@ def furnish(level,box,shape,home='flora'):
   box('Walls','plaster',x,y,0,X,Y,h)
   box('Section line','edge',x,y,h,X,Y,h+.026)
  def pane(x,y,X,low=.12):
+  window_trim(x,y,X,low,box)
   if low>0:wall(x,y,X,y+.11,low)
   box('Window','iron',x,y,low,X,y+.1,low+.05)
   box('Window','glass',x,y+.04,low+.03,X,y+.05,1.21)
@@ -53,18 +55,40 @@ def furnish(level,box,shape,home='flora'):
   center=[(X+x)/2,(Y+y)/2,(Z+z)/2]
   k=half.index(min(half))
   u,v=(k+1)%3,(k+2)%3
-  pillow=name=='Pillow' or (name=='Bed' and z>.45 and .25<X-x<.63)
+  pillow=name=='Pillow' or (name=='Bed' and z>.45 and .15<X-x<.63)
   radius=min(r,half[u]*.68,half[v]*.68)
   bevel=min(half[k]*.74,radius*.86)
   verts=[];faces=[]
   def vertex(a,b,h):
    p=center[:]
    p[u]+=a;p[v]+=b;p[k]+=h
+   if name=='Sofa':
+    # An upholstered seat swells between the piped edges. A shallow depression
+    # at each end gives the back cushions their own silhouette.
+    s=a/half[u];t=b/half[v]
+    roll=max(0.,1-s*s)*max(0.,1-t*t)
+    seam=sin(16*s+center[1]*13+t)*sin(12*t-s*2)
+    p[k]+=h*(.137*roll+.017*seam)
+    p[u]+=.0045*s*cos(14*t+center[1]*16)
    if pillow:
     # Small darts and a pinched seam break up the inflated silhouette.
     U,V=a/half[u],b/half[v]
     dart=(.0055*sin(12*U+3*V)+.004*cos(15*V-U))*max(abs(U),abs(V))**3
     p[k]+=dart
+    # Tuck the seams and allow the centres to stand proud of the filling.
+    bulge=(1.-U*U)*(1.-V*V)
+    p[k]+=h*.24*bulge
+    rim=max(abs(U),abs(V))
+    gather=.012*sin(26*U+V*6+center[1]*9)*cos(8*U-11*V)
+    p[k]+=gather*(1.-(rim-.76)**2)*rim
+    p[v]+=.0125*V*(abs(U)**3-.44)
+    p[u]+=.011*U*(abs(V)**3-.46)
+    if name=='Bed' and mat=='linenbed':
+     # Second pillows rest at an angle against the padded headboard.
+     p[2]+=(.29 if center[0]>width/2 else -.29)*a-.009
+    if name=='Bed' and mat=='sage':
+     p[0]+=(-1 if center[0]>width/2 else 1)*(-b*.36+a*.13)
+     p[2]+=.059*a
     p[v]+=.006*cos(11*U)*V
    if name=='Pillow':
     # Let the loose cushions lean back onto the sofa instead of standing upright.
@@ -100,11 +124,11 @@ def furnish(level,box,shape,home='flora'):
   for sign,base in [(-1,0),(1,end)]:
    # Support the centre of the largest faces so contact shadows from loose
    # pillows do not stretch into triangles over the entire seat.
-   if name in ('Sofa','Bed') and not pillow and min(half[u],half[v])>.121:
+   if pillow or name in ('Sofa','Bed') and min(half[u],half[v])>.121:
     inner=len(verts)
     for j in range(n):
      p=verts[base+j]
-     vertex(.67*(p[u]-center[u]),.67*(p[v]-center[v]),sign*.99*half[k])
+     vertex(.67*(p[u]-center[u]),.67*(p[v]-center[v]),sign*(.965 if pillow else .99)*half[k])
      b=(j+sign)%n
      faces.append((base+j,base+b,inner+b,inner+j))
     base=inner
@@ -112,7 +136,7 @@ def furnish(level,box,shape,home='flora'):
    vertex(0,0,sign*half[k])
    for j in range(n):
     faces.append((pole,base+j,base+(j+sign)%n))
-  shape('Upholstery',mat,verts,faces)
+  shape('Tartan' if pillow and mat=='sage' else 'Upholstery',mat,verts,faces)
 
  def soft(name,mat,x,y,z,X,Y,Z,r=.045):
   if name in ('Fridge','Refrigerator'):
@@ -156,6 +180,13 @@ def furnish(level,box,shape,home='flora'):
    verts=[(x+r*a*cos(i*2*pi/n),y+r*a*sin(i*2*pi/n),z+b*h) for a,b in profile for i in range(n)]
    faces=[(k+i,k+(i+1)%n,k+(i+1)%n+n,k+i+n) for k in range(0,n*(len(profile)-1),n) for i in range(n)]
    return shape('Tableware',mat,verts,faces+[tuple(range(n-1,-1,-1)),tuple(range(len(verts)-n,len(verts)))])
+  if name=='Coffee table' and r>.25:
+   # A small roundover catches the window along the table lip.
+   profile=[(r-.012,z),(r-.005,z+.002),(r-.001,z+.006),(r,z+.011),(r,z+h-.006),(r-.002,z+h-.002),(r-.006,z+h)]
+   verts=[(x+a*cos(i*2*pi/n),y+a*sin(i*2*pi/n),b) for a,b in profile for i in range(n)]
+   shape('Turned oak',mat,verts,[(j+i,j+(i+1)%n,j+(i+1)%n+n,j+i+n) for j in range(0,len(verts)-n,n) for i in range(n)])
+   shape(name,mat,verts,[tuple(range(n-1,-1,-1)),tuple(range(len(verts)-n,len(verts)))])
+   return
   shape(name,mat,[(x+r*cos(i*2*pi/n),y+(R or r)*sin(i*2*pi/n),k) for k in (z,z+h) for i in range(n)],
     [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]+[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))])
  def basin(x,y,X,Y,mat,base,slab,top,a,b,A,B):
@@ -200,7 +231,7 @@ def furnish(level,box,shape,home='flora'):
    shape('Hob','metal',ring,[(i,(i+1)%32,(i+1)%32+32,i+32) for i in range(32)])
  def plant(x,y,z,s,clearance=None):
   # Turned ceramic pot with a small lip and a recessed base.
-  n=16
+  n=24
   profile=[(.085,0),(.112,.016),(.145,.075),(.152,.156),(.137,.213),(.119,.236),(.119,.253),(.111,.257)]
   pot=[(x+r*s*cos(i*2*pi/n),y+r*s*sin(i*2*pi/n),z+h*s) for r,h in profile for i in range(n)]
   shape('Garden pot','stonepot' if s>.6 else 'ceramic',pot,
@@ -256,21 +287,7 @@ def furnish(level,box,shape,home='flora'):
    a=x+side*.019
    box('Loft','walnut',a-.018,y+.049*j,0,a+.018,y+.049*j+.032,2.7)
  def prints(x,y,side):
-  def piece(mat,z,d,b,h,w):
-   a=x+side*d
-   box('Loft',mat,a-.004,b-w/2,z,a+.004,b+w/2,z+h)
-  for j in range(2):
-   b=y+(j-.5)*.637
-   piece('walnut',1.249,.014,b,.786,.584)
-   piece('ceramic',1.268,.024,b,.747,.548)
-   piece('linenfold',1.338,.034,b,.607,.421)
-   # A pair of circular arches cut from toned paper.
-   for k,mat in enumerate(['clay','olive','cream']):
-    h=1.6-.086*k
-    u=b+(.048 if (j+k)%2 else -.048)
-    a=x+(.043+k*.006)*side
-    path=[(a,u-.148,1.338),(a,u+.148,1.338)]+[(a,u+.148*cos(i*pi/12),h+.148*sin(i*pi/12)) for i in range(13)]
-    shape('Loft',mat,path,[tuple(range(len(path)))])
+  joinery(x,y,side,box,shape)
  def cabinets(x,y,length):
   box('Loft','laminate',x,y,1.57,x+length,y+.32,2.62)
   for i in range(4):
@@ -320,8 +337,13 @@ def furnish(level,box,shape,home='flora'):
    shape('Throw' if material==accent else 'Upholstery',material,cloth,faces)
   for a in [-.776,.021]:
    part('wool',.26,a,.48,.756,a+.745,.65,.089)
-   part('linenbed',.322,a+.029,.598,.805,a+.7,.756,.09)
+   part('linenbed',.316,a+.029,.579,.796,a+.7,.783,.09)
+  part('sage',.698,-.32,.562,.878,.32,.831,.058)
   part('walnut',.18,.89,.026,.62,1.31,.47)
+  # Two separate lacquered drawer fronts with recessed brass finger pulls.
+  for bottom in [.075,.263]:
+   part('laminate',.618,.901,bottom,.637,1.298,bottom+.179,.007)
+   part('brass',.637,1.041,bottom+.134,.652,1.158,bottom+.144,.003)
   for j in range(6):
    part('wool',.241,-.881+j*.294,.43,.332,-.594+j*.294,1.061,.043)
   x=width-.4 if right else .4
@@ -344,6 +366,10 @@ def furnish(level,box,shape,home='flora'):
   plant(x,y+.647,.47,.47)
   for i in range(3):
    box('Console drawers','walnut',x-.189,y-.744+i*.5,.19,x-.177,y-.257+i*.5,.426)
+  box('Loft','walnut',x-.139,y-.69,1.61,x+.142,y+.68,1.652)
+  for j,m in enumerate(['ceramic','leather','book','sage']):
+   box('Loft',m,x-.106,y-.46+j*.043,1.652,x+.041,y-.422+j*.043,1.816+.022*(j%3))
+  roundtop('Loft','ceramic',x,y+.47,1.655,.121,.078)
   box('Soundbar','screen',x-.139,y-.314,.47,x-.071,y+.31,.522)
  def bathroom(x,y,X,Y,mirror=False):
   box('Bath tiles','bath',x,y,.009,X,Y,.067)
@@ -374,7 +400,7 @@ def furnish(level,box,shape,home='flora'):
    box('Treads','oaklight',x-.009,a,h,x+.89,a+.275,h+.03)
  if home!='flora':
   from garden_plans import build_rooms
-  build_rooms(home,level,width,box,wall,pane,door,soft,roundtop,plant,bed,wardrobe,media,bathroom,stairs,pendant,panels,prints,cabinets,faucet,burner,basin)
+  build_rooms(home,level,width,box,wall,pane,door,soft,roundtop,plant,bed,wardrobe,media,bathroom,stairs,pendant,panels,prints,cabinets,faucet,burner,basin,shape)
   return
  if level==1:
   box('Slab','grout',0,0,-.245,7,7.12,-.017)
@@ -396,18 +422,27 @@ def furnish(level,box,shape,home='flora'):
   for y in [1.073,1.87]:
    soft('Sofa','cream',.382,y,.34,1.051,y+.793,.506,.076)
    soft('Sofa','cream',.33,y,.475,.561,y+.79,.875,.086)
-  soft('Pillow','olive',.54,1.133,.483,.758,1.568,.884,.085)
-  soft('Pillow','sand',.546,2.169,.486,.735,2.563,.845,.087)
+  soft('Pillow','sage',.54,1.133,.483,.758,1.568,.884,.085)
+  soft('Pillow','clay',.546,2.169,.486,.735,2.563,.845,.087)
   soft('Pillow','sage',.693,2.054,.487,.883,2.451,.746,.073)
   n=64
   ribs=[(1.521+cos(i*pi/32)*(.17+.018*(i%2)),1.84+sin(i*pi/32)*(.17+.018*(i%2)),z) for z in (.022,.364) for i in range(n)]
   shape('Coffee ribs','walnut',ribs,[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)])
   roundtop('Coffee table','walnut',1.521,1.84,.36,.042,.383)
-  plant(1.52,1.86,.402,.53);plant(.464,3.273,0,.91)
+  plant(1.52,1.86,.402,.53)
   box('Books','clay',1.34,1.575,.402,1.588,1.732,.428)
   box('Books','ceramic',1.351,1.587,.428,1.576,1.72,.447)
-  panels(.136,.69,1);panels(.136,2.7,1)
-  prints(.136,1.91,1)
+  box('Books','book',1.351,1.583,.447,1.579,1.72,.45)
+  roundtop('Tableware','slate',1.603,2.055,.402,.008,.086)
+  roundtop('Cups','sand',1.603,2.055,.41,.069,.043)
+  roundtop('Coffee','book',1.603,2.055,.479,.001,.038)
+  # Small loop handle on the espresso cup.
+  handle=[(1.644+.028*cos(i*pi/18),2.055+.005*cos(j*pi/4),.448+.024*sin(i*pi/18)+.005*sin(j*pi/4)) for i in range(-9,10) for j in range(8)]
+  shape('Tableware','sand',handle,[(k+j,k+(j+1)%8,k+(j+1)%8+8,k+j+8) for k in range(0,144,8) for j in range(8)])
+  panels(.136,2.952,1)
+  prints(.136,1.89,1)
+  throw(.216,2.495,1,.52,.626,shape)
+  daylight_lamp(.363,3.132,roundtop,shape)
   pendant(1.85,4.192)
   cabinets(.16,6.62,2.23)
   # Four dining chairs and table.
@@ -428,6 +463,10 @@ def furnish(level,box,shape,home='flora'):
     roundtop('Bowls','porcelain',a,b,.836,.026,.074)
     roundtop('Cups','stonepot',a+.202*t,b-.04*t,.815,.089,.043)
     roundtop('Coffee','book',a+.202*t,b-.04*t,.904,.002,.035)
+    cx,cy=a+.202*t,b-.04*t
+    # Porcelain loop continuous with the side of each cup.
+    handle=[(cx+(.041+.026*cos(i*pi/18))*t,cy+.005*cos(j*pi/4),.859+.027*sin(i*pi/18)+.005*sin(j*pi/4)) for i in range(-9,10) for j in range(8)]
+    shape('Tableware','stonepot',handle,[(k+j,k+(j+1)%8,k+(j+1)%8+8,k+j+8) for k in range(0,144,8) for j in range(8)])
     for u in (-.14,.14):
      box('Cutlery','metal',a+u,b-.081,.821,a+u+.013,b+.081,.832)
   # L-shaped kitchen, inset sink, hob, refrigerator.
@@ -435,7 +474,7 @@ def furnish(level,box,shape,home='flora'):
   box('Kitchen','laminate',.754,6.377,.04,2.399,6.95,.835)
   box('Worktop','cream',.754,6.377,.835,2.412,6.95,.907)
   # A cutting board and a ceramic soap dispenser beside the tap.
-  soft('Table','walnut',.794,6.441,.909,1.086,6.836,.935)
+  soft('Table','walnut',.354,6.519,.909,.682,6.847,.935)
   roundtop('Soap','ceramic',.282,6.44,.907,.139,.044)
   roundtop('Soap','iron',.282,6.44,1.046,.028,.017)
   box('Soap','iron',.273,6.383,1.074,.291,6.454,1.084)

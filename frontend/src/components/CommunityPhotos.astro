@@ -1,4 +1,5 @@
 ---
+import DeferredSource from './DeferredSource.astro';
 import RailControls from './RailControls.astro';
 import { photo } from '../data/estate';
 const items = [
@@ -19,10 +20,13 @@ const items = [
     {items.map(({title,start,file})=>{
       const pic='beranda/galeri-kegiatan/'+file;
       return <figure>
-        <img src={file?photo(pic,480):'/media/tradepoint-unit.webp'}
+        <picture>
+          <DeferredSource/>
+          <img src={file?photo(pic,480):'/media/tradepoint-unit.webp'}
           srcset={file?photo(pic,480)+' 480w, '+photo(pic,960)+' 960w':undefined}
           sizes={file?'(max-width:760px) 80vw, (max-width:940px) 42vw, 30vw':undefined}
           alt="" loading="lazy" decoding="async" width="480" height="720" />
+        </picture>
         <figcaption>{title}</figcaption>
         {start!==undefined && <>
           <a href={'/media/tradepoint.mp4#t='+start} aria-label={'Putar video serah terima Tradepoint mulai dari '+title.toLowerCase()} data-astro-prefetch="false">

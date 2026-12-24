@@ -7,7 +7,7 @@ const { item } = Astro.props;
   <a class="estate-link" href={item.file} target="_blank" rel="noopener" data-astro-prefetch="false"
     aria-label={'Buka PDF '+item.title+' di tab baru'}>Buka PDF</a>
   <a class="download" href={item.file} download data-astro-prefetch="false"
-    aria-label={'Unduh '+item.title+' (PDF, '+item.size+')'}>
+    aria-label={'Unduh '+item.size+' (PDF '+item.title+')'}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
     </svg>

@@ -61,15 +61,4 @@ for(let j=0;j<height;j++) for(let i=0;i<width;i++){
 }
 await sharp(pixels,{raw:{width,height,channels:4}}).webp({quality:75,alphaQuality:68}).toFile(out+'/cloud.webp');
 
-// A single, mipmapped cutout shared by the crowns and hedges in the street scene.
-const rand=()=>(seed=seed*16807%2147483647)/2147483647;
-let leaves='';
-for(let i=0;i<870;i++){
-  const theta=i*2.39996, radius=115*Math.sqrt((i+.5)/870)*(.57+.43*rand());
-  const x=128+radius*Math.cos(theta), y=128+radius*Math.sin(theta);
-  const shade=Math.round(Math.min(255,76+rand()*123+radius*.35));
-  const length=5+8*rand();
-  leaves+='<path fill="rgb('+shade+','+shade+','+shade+')" transform="translate('+x+' '+y+') rotate('+(theta*57.296+110*(rand()-.5))+') scale('+length/10+')" d="M-10 0Q-3 -10 10 0Q-3 8 -10 0"/>';
-}
-await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">'+leaves+'</svg>'))
-  .webp({quality:82,alphaQuality:93}).toFile(out+'/daun.webp');
+await import('./gardenville-foliage.mjs');

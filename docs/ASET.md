@@ -7,31 +7,31 @@ Sebanyak 82 foto dan denah berasal dari D:\Asset_web. Lima foto tambahan berasal
 | calista-kerja | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA BR.jpeg | /cluster/gardenville/ |
 | calista-kamar | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA BR2.jpeg | /cluster/gardenville/ |
 | calista-anak | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA BR3.jpeg | /cluster/gardenville/ |
-| calista-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA DENAH NEW.png | /cluster/gardenville/, /hunian/ |
+| calista-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA DENAH NEW.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
 | calista-keluarga | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA LR.jpeg | /cluster/gardenville/, /hunian/ |
 | calista-utama | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/CALISTA MBR.jpeg | /cluster/gardenville/ |
-| calista | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/Calista new tampak.png | /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/kriteria-perumahan-ideal/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /berita/sampurasun-wargi-margaasih/, /berita/tren-perumahan-saluran-kabel-bawah-tanah/, /berita/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/, /cluster/gardenville/, /hunian/ |
-| edelweiss-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/DENAH EDELWEISS RENDER.png | /cluster/gardenville/, /hunian/ |
+| calista | UNTUK WEBSITE/CLUSTER GARDENVILLE/CALISTA/Calista new tampak.png | /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/kriteria-perumahan-ideal/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /berita/sampurasun-wargi-margaasih/, /berita/tren-perumahan-saluran-kabel-bawah-tanah/, /berita/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/, /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| edelweiss-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/DENAH EDELWEISS RENDER.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
 | edelweiss-sudut | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/Edelweiss old (2).png | /cluster/gardenville/ |
-| edelweiss | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/New Edelweiss.png | /berita/, /cluster/gardenville/, /hunian/, / |
+| edelweiss | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/New Edelweiss.png | /berita/, /brosur/, /cluster/gardenville/, /hunian/, /, /pengelolaan/, /peta/ |
 | edelweiss-denah-b | UNTUK WEBSITE/CLUSTER GARDENVILLE/EDELWEISS/edelweiss old.png | /cluster/gardenville/ |
-| elara-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Denah GDV - Elara.png | /cluster/gardenville/, /hunian/ |
+| elara-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Denah GDV - Elara.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
 | elara-keluarga | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Elara INT 1.png | /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /cluster/gardenville/, /hunian/, / |
 | elara-dapur | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Elara INT 2.png | /cluster/gardenville/, /hunian/ |
 | elara-tamu | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Elara INT 3.png | /cluster/gardenville/ |
 | elara-kamar | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Elara INT 4.png | /cluster/gardenville/ |
-| elara | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Tampak 2 GDV - Elara.png | /404.html, /berita/, /cluster/gardenville/, /hunian/ |
+| elara | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Tampak 2 GDV - Elara.png | /404.html, /berita/, /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
 | elara-jalan | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Tampak 3 GDV - Elara.png | /cluster/gardenville/ |
 | elara-sudut | UNTUK WEBSITE/CLUSTER GARDENVILLE/ELARA/Tampak GDV - Elara.png | /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/, /berita/kriteria-perumahan-ideal/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /berita/tren-perumahan-saluran-kabel-bawah-tanah/, /berita/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/, /cluster/gardenville/, /hunian/, / |
-| flora-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/FLORA DENAH RENDER.png | /cluster/gardenville/, /hunian/ |
-| flora | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/FLORA TAMPAK NEW.png | /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/, /berita/kriteria-perumahan-ideal/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /cluster/gardenville/, /hunian/ |
-| flora-tamu | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 1 opsi.png | /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/sampurasun-wargi-margaasih/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /cluster/gardenville/ |
-| flora-makan | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 1.png | /cluster/gardenville/ |
-| flora-utama | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 2.png | /cluster/gardenville/ |
-| flora-kamar | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 3.png | /cluster/gardenville/ |
-| flora-taman | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 4.png | /cluster/gardenville/ |
-| peony-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/PEONY C DENAH RENDER.png | /cluster/gardenville/, /hunian/ |
-| peony | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/PEONY RE-RENDER 2026.png | /cluster/gardenville/, /hunian/ |
+| flora-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/FLORA DENAH RENDER.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/FLORA TAMPAK NEW.png | /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/, /berita/kriteria-perumahan-ideal/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora-tamu | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 1 opsi.png | /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/sampurasun-wargi-margaasih/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora-makan | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 1.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora-utama | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 2.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora-kamar | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 3.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| flora-taman | UNTUK WEBSITE/CLUSTER GARDENVILLE/FLORA/Flora INT 4.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| peony-denah | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/PEONY C DENAH RENDER.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
+| peony | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/PEONY RE-RENDER 2026.png | /brosur/, /cluster/gardenville/, /hunian/, /pengelolaan/, /peta/ |
 | peony-tamu | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/WhatsApp Image 2024-11-01 at 12.09.19 PM.jpeg | /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /cluster/gardenville/ |
 | peony-kamar | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/WhatsApp Image 2024-11-01 at 12.14.02 PM.jpeg | /cluster/gardenville/ |
 | peony-kerja | UNTUK WEBSITE/CLUSTER GARDENVILLE/PEONY C/WhatsApp Image 2024-11-01 at 12.17.33 PM.jpeg | /cluster/gardenville/, /hunian/ |
@@ -52,7 +52,7 @@ Sebanyak 82 foto dan denah berasal dari D:\Asset_web. Lima foto tambahan berasal
 | soho-makan | UNTUK WEBSITE/SOHO PW/ruang makan soho.png | /cluster/pinewood-soho/, /komersial/, /pengelolaan/kuliner/ |
 | soho-sudut | UNTUK WEBSITE/SOHO PW/soho PW 1.png | /cluster/pinewood-soho/, /komersial/ |
 | soho-senja | UNTUK WEBSITE/SOHO PW/soho PW 2.jfif | /cluster/pinewood-soho/ |
-| panorama | UNTUK WEBSITE/WhatsApp Image 2026-07-31 at 11.37.59 AM.jpeg | /404.html, /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/kriteria-perumahan-ideal/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /berita/sampurasun-wargi-margaasih/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /berita/tren-perumahan-saluran-kabel-bawah-tanah/, /berita/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/, /brosur/, /cluster/gardenville/, /cluster/grand-sommerville/, /cluster/pinewood-soho/, /hunian/, /, /komersial/, /kontak/, /pengelolaan/akses-tol/, /pengelolaan/, /pengelolaan/kebutuhan-harian/, /pengelolaan/kesehatan-pendidikan/, /pengelolaan/kuliner/, /pengelolaan/olahraga/, /pengelolaan/ruang-hijau/ |
+| panorama | UNTUK WEBSITE/WhatsApp Image 2026-07-31 at 11.37.59 AM.jpeg | /404.html, /berita/alasan-pentingnya-sertifikat-hak-milik/, /berita/ciptakan-rumah-impian-dalam-gaya-hidup-modern/, /berita/desain-interior-perumahan-taman-kopo-indah/, /berita/, /berita/kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah/, /berita/kriteria-perumahan-ideal/, /berita/merawat-rumah-sebagai-investasi-jangka-panjang/, /berita/miliki-hunian-yang-tepat-panduan-memilih-rumah-impian/, /berita/pilih-mana-sewa-vs-beli-rumah/, /berita/sampurasun-wargi-margaasih/, /berita/tips-renovasi-rumah-untuk-hemat-anggaran/, /berita/tren-perumahan-saluran-kabel-bawah-tanah/, /berita/waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah/, /brosur/, /cluster/gardenville/, /cluster/grand-sommerville/, /cluster/pinewood-soho/, /hunian/, /, /komersial/, /kontak/, /pengelolaan/akses-tol/, /pengelolaan/, /pengelolaan/kebutuhan-harian/, /pengelolaan/kesehatan-pendidikan/, /pengelolaan/kuliner/, /pengelolaan/olahraga/, /pengelolaan/ruang-hijau/, /peta/ |
 | udara-120 | drone tki/Photo/DJI_0120.jpg | / |
 | udara-121 | drone tki/Photo/DJI_0121a.jpg | / |
 | udara-122 | drone tki/Photo/DJI_0122.jpg | / |

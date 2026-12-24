@@ -15,5 +15,11 @@ for(let j=0;j<512;j++){
 }
 const out = 'frontend/public/media/flora/relief.webp';
 const result=await sharp(pixels,{raw:{width:512,height:512,channels:3}})
-  .resize(256,256).linear(1.45,-57).webp({quality:84,smartSubsample:true}).toFile(out);
+  .linear(1.25,-32).webp({quality:90,smartSubsample:true}).toFile(out);
 console.log('Shared surface details',result.size,'bytes');
+const maps=sharp(readFileSync('.astro/site-tests/flora/normals.rgb'),{raw:{width:1024,height:1024,channels:3}});
+for (const side of [512,1024]){
+  const info=await maps.clone().resize(side).webp({quality:91,smartSubsample:true})
+    .toFile('frontend/public/media/flora/surface'+(side===512?'-mobile':'')+'.webp');
+  console.log('Bump atlas',side,info.size);
+}

@@ -17,7 +17,7 @@ const actions = [
 ];
 ---
 <dialog id="flora-tour" aria-labelledby="flora-title" data-lenis-prevent
-  data-time="pagi" data-surroundings="/images/elara.480.webp" data-relief="/media/flora/relief.webp" data-street="/media/flora/jalan.bin" data-ground="/media/flora/jalan.webp" data-small="/media/flora/jalan-mobile.webp" data-leaves="/media/flora/daun.webp"
+  data-time="pagi" data-surface="/media/flora/surface.webp" data-surface-small="/media/flora/surface-mobile.webp" data-relief="/media/flora/relief.webp" data-street="/media/flora/jalan.bin" data-ground="/media/flora/jalan.webp" data-small="/media/flora/jalan-mobile.webp" data-leaves="/media/flora/daun.webp" data-leaves-small="/media/flora/daun-mobile.webp"
   data-sky="/media/flora/langit.webp" data-sky-small="/media/flora/langit-mobile.webp" data-cloud="/media/flora/cloud.webp">
   <div class="sky" aria-hidden="true"></div>
   <div class="framing" aria-hidden="true"></div>
@@ -79,6 +79,13 @@ const actions = [
   <button type="button" class="dismiss" aria-label="Tutup tampilan 3D" autofocus>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
   </button>
+  <div class="walk-drive">
+    <div class="move-stick" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><path d="m45 14 5-5 5 5m-10 72 5 5 5-5M14 45l-5 5 5 5m72-10 5 5-5 5"/></svg>
+      <i></i>
+    </div>
+    <span>Jalan</span>
+  </div>
   <div class="panel">
     <p class="status" role="status">Menyiapkan Flora…</p>
     <div class="controls" role="group" aria-label="Kontrol tampilan rumah" hidden>
@@ -167,7 +174,9 @@ const actions = [
       spots.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
       if(!motion.matches && stage.animate) stage.animate([{opacity:.42,transform:'scale(1.035)'},{opacity:1,transform:'scale(1)'}],{duration:430,easing:'ease-out'});
       look?.(points[index]?.pose);
-      status.textContent=selected===-1?'Geser untuk melihat sekeliling':on?'Ilustrasi interior · Geser untuk melihat sekeliling':'Ilustrasi interior · Geser untuk memutar';
+      status.textContent=selected===-1?'Geser untuk melihat sekeliling':on?
+        (matchMedia('(pointer:coarse)').matches?'Geser layar untuk menoleh':'W A S D untuk berjalan  \u00b7  Geser untuk menoleh'):
+        'Ilustrasi interior  \u00b7  Geser untuk memutar';
       if(!on) (selected===-1?stroll:visit).focus({preventScroll:true});
       else if(!spots.contains(document.activeElement)) leave.focus({preventScroll:true});
     }
@@ -363,11 +372,14 @@ const actions = [
       try {
         const {loadFlora}=await import('../scripts/flora');
         if(signal.aborted || active!==session) return;
+        const row={mesh:dialog.dataset.street!,map:dialog.dataset.ground!,small:dialog.dataset.small!,sky:dialog.dataset.sky!,skySmall:dialog.dataset.skySmall!};
+        const across=types[elara].dataset;
         const camera=await loadFlora(canvas,{
           mesh:assets.mesh!,light:assets.light!,mobile:assets.mobile!,mood:assets.mood!,
-          relief:dialog.dataset.relief!,
-          surroundings:level===1 || level===2 ? dialog.dataset.surroundings : undefined,
-          street:street?{mesh:dialog.dataset.street!,map:dialog.dataset.ground!,small:dialog.dataset.small!,leaves:dialog.dataset.leaves!,sky:dialog.dataset.sky!,skySmall:dialog.dataset.skySmall!}:undefined
+          relief:dialog.dataset.relief!,leaves:dialog.dataset.leaves!,leavesSmall:dialog.dataset.leavesSmall!,
+          surface:dialog.dataset.surface!,surfaceSmall:dialog.dataset.surfaceSmall!,
+          neighborhood:level===1 || level===2 ? {...row,house:across.mesh!,light:across.mobile!,mood:across.mood!}:undefined,
+          street:street?row:undefined
         },signal,framing,level,()=>time);
         await entry;
         if(!camera || signal.aborted || active!==session || !dialog.open) return;
@@ -734,6 +746,30 @@ const actions = [
   .walking .status { text-shadow:0 1px 5px #0009 }
   .walking .stage::after { opacity:1; background:linear-gradient(transparent 72%,#11211fbf) }
   .walking .framing { visibility:hidden }
+  .walk-drive { display:none }
+  #flora-tour.walking:not(.street):not(.fallback) .walk-drive {
+    position:absolute; z-index:3; display:grid; justify-items:center; gap:6px; left:max(var(--edge),env(safe-area-inset-left));
+    bottom:max(24px,env(safe-area-inset-bottom)); pointer-events:none; color:white;
+    font-size:13px; font-weight:600; text-shadow:0 1px 5px #0009; user-select:none;
+  }
+  .move-stick {
+    touch-action:none; pointer-events:auto; position:relative; cursor:grab; width:106px; aspect-ratio:1;
+    border-radius:50%; background:#10261e9c; border:1px solid #ffffff8a; box-shadow:0 4px 18px #16251b24;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none;
+  }
+  .move-stick svg { width:100%; height:100%; opacity:.91; pointer-events:none }
+  .move-stick i { position:absolute; inset:31%; border-radius:50%; background:#fff; pointer-events:none;
+    box-shadow:0 2px 8px #0003; transform:translate(var(--dx,0),var(--dy,0)); transition:transform .16s ease-out }
+  .move-stick.engaged { cursor:grabbing }
+  .move-stick.engaged i { transition:none; background:#d6f6b8 }
+  @media(max-width:650px) and (orientation:portrait){
+    #flora-tour.walking:not(.street) .panel { left:auto; right:14px; transform:none; bottom:max(27px,env(safe-area-inset-bottom)); max-width:calc(100vw - 150px) }
+    #flora-tour.walking:not(.street) .status { white-space:normal; font-size:11px; line-height:1.35 }
+    #flora-tour.walking:not(.street) .controls button:is([data-action="left"],[data-action="right"]) { display:none }
+    #flora-tour.walking:not(.street) .controls button:nth-child(3) { margin-left:0 }
+    #flora-tour.walking:not(.street) .controls button:nth-child(3)::before { display:none }
+  }
+  @media(max-height:450px){ .move-stick { width:88px } .walk-drive span { display:none } }
   @media(max-width:1000px) {
     .views button { padding-inline:13px; font-size:13px }
     .walk-nav :global(button) { padding-inline:12px; font-size:13px }

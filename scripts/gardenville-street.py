@@ -1,7 +1,8 @@
 """Build a single static roadside mesh and shadow map for the eight Elara lots."""
 from pathlib import Path
+from garden_trees import specimen
 from math import sin, cos, pi
-import numpy as np, random, struct, sys
+import numpy as np, random, struct, sys, json
 tmp=Path('.astro/site-tests/flora')
 sys.path.insert(0,str(tmp/'deps'))
 from embreex import rtcore_scene
@@ -22,21 +23,7 @@ def box(x,y,z,X,Y,Z,c,kind=6):
  for face,f in zip(edges,(.62,1,.91,.7,.71,.93)):
   color=[k*f for k in c] if kind!=4 else c
   quad(*(add(pts[i],color,kind) for i in face))
-def limb(p,q,r,R,c):
- p,q=np.array(p),np.array(q)
- n=q-p;n=n/np.linalg.norm(n)
- a=np.cross(n,[1.,0.,0.])
- a=a/np.linalg.norm(a)
- b=np.cross(n,a)
- first=len(verts)
- for j in range(5):
-  d=a*cos(j*2*pi/5)+b*sin(j*2*pi/5)
-  color=np.array(c)*(.8-.18*d[1]-.1*d[0])
-  add(p+d*r,color); add(q+d*R,color)
- for j in range(5):
-  k=first+j*2; h=first+(j+1)%5*2
-  quad(k,k+1,h+1,h)
-def mass(x,y,z,r,c,sides=7):
+def mass(x,y,z,r,c):
  # Intersecting clusters at different pitches, with cut-out leaf silhouettes.
  seed=rnd(0,pi)
  for j in range(4):
@@ -47,28 +34,10 @@ def mass(x,y,z,r,c,sides=7):
   v=np.array([-dy*cos(angle),dx*cos(angle),sin(angle)])
   center=np.array([x,y,z])+np.cross(u,v)*r[2]*rnd(-.28,.28)
   def corner(a,b):
-   off=(u*a+v*b)*r*1.31
-   light=np.clip(.84+.52*off[2]/r[2]-.2*off[0]-.27*off[1],.40,1.47)
-   return add(center+off,np.minimum(np.array(c)*light+[0,3,4],255),8,(a+1)/2,(b+1)/2)
+   off=(u*a+v*b)*r*1.14
+   light=np.clip(.88+.52*off[2]/r[2]-.21*off[0]-.23*off[1],.41,1.32)
+   return add(center+off,np.minimum(np.array(c)*light+[0,3,4],255),8,(a+1)/2,(1-b)/2)
   quad(corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1))
-def tree(x,y,h,s):
- z=-3.44
- bark=[105,85,64]
- p=(x+rnd(-.14,.14),y+.05,z+.47*h)
- limb((x,y,z-.1),p,h*.025,h*.014,bark)
- green=rand.choice([(77,113,48),(101,125,48),(72,108,61),(121,139,58)])
- for j in range(11):
-  t=2.4*j
-  f=s*rnd(.65,1.02)*(1-j*.072)
-  b=(x+cos(t)*f,y+sin(t)*f,z+h*(.60+j*.038))
-  limb(p,b,h*.011,.016,bark)
-  for i in range(3):
-   a=2*i+t
-   tx=b[0]+cos(a)*s*.38;ty=b[1]+sin(a)*s*.36;tz=b[2]+rnd(0,.17)*h
-   limb(b,(tx,ty,tz),.027,.01,bark)
-   size=rnd(.44,.78)*s
-   color=np.array(green)*rnd(.68,1.17)
-   mass(tx,ty,tz,(size,size*.88,size*.75),color,6)
 # Base, footpaths, road, verge and rear planted strip. Units in metres.
 box(-26.4,-18.9,-4.04,26.4,10.2,-3.61,(132,123,109))
 def surface(x,y,X,Y,z):
@@ -95,24 +64,16 @@ for x,y,h,s in [(-25.12,-3,5.43,1.31),(25.02,-1.3,5.96,1.39),(-24.24,7.93,7.9,1.
  (24.21,7.91,7.2,1.89),(-16.6,8.76,6.8,1.63),(-9.14,8.33,8.27,1.68),(1.86,8.74,7.84,1.78),
  (10.4,8.42,7.2,1.74),(17.11,8.72,8.06,1.83),(-19.96,-17.47,4.9,1.43),(-5.75,-17.52,4.72,1.42),
  (7.,-17.63,5.68,1.54),(20.3,-17.77,5.06,1.57)]:
- tree(x,y,h,s)
+ specimen(add,quad,(x,y,-3.473),h,s,int(abs(x*203+y*141)), 'near' if y< -14 else 'far')
 for i in range(222):
  if i<106:x,y=-26+i*.495,-18.41+rnd(-.21,.26)
  elif i<164:x,y=(-24.88 if i%2 else 24.88)+rnd(-.28,.28),-6.79+((i-106)//2)*.53
  else:x,y=-25.58+(i-164)*.885,9.36
  w=rnd(.34,.64)
- mass(x,y,-3.26,(w,.52,rnd(.32,.72)),[(108,131,50),(73,107,51),(116,132,53),(82,111,58)][int(i/11)%4],5)
-# Mix sparse and dense crowns around the existing Elara tree trunks.
-# The planting beds follow each mirrored lot, leaving the driveway clear.
+ mass(x,y,-3.26,(w,.52,rnd(.32,.72)),[(108,131,50),(73,107,51),(116,132,53),(82,111,58)][int(i/11)%4])
+# The small specimen is part of each front garden, including in the opposite row.
 for k in range(8):
  x=(k-3.5)*6+(2.42 if k%2 else -2.42)
- green=np.array(rand.choice([(91,124,56),(94,130,60),(105,138,53),(72,113,49)]))
- height=rnd(-1.04,-.78)
- for i in range(7):
-  t=i*2.4+k
-  spread=.46*(1-i*.12)
-  r=rnd(.42,.56)
-  mass(x+spread*cos(t),-5.9+spread*sin(t),height+.086*i,(r,r*.94,r*.89),green*rnd(.82,1.15))
  for j in range(6):
   mass(x+rnd(-.09,.09),-5.2+.52*j,-3.05,(.29,.39,rnd(.26,.43)),
        np.array([(74,100,34),(113,133,50),(121,139,45)][j//2])*rnd(.84,1.1))
@@ -120,6 +81,42 @@ for x in [-23.7,-14,-8.6,0,11,17,24.74]:
  box(x-.074,-16.95,-3.52,x+.074,-16.8,-2.81,metal)
  box(x-.078,-16.96,-2.86,x+.078,-16.79,-2.74,(255,241,188),4)
  box(x-.09,-16.98,-2.74,x+.09,-16.77,-2.69,metal)
+# Three bevels along each exposed kerb block catch the raking sun.
+for edge,side in [(-8.86,1),(-14.94,-1)]:
+ for k in range(53):
+  x=k-26.4
+  L=min(.993,26.4-x)
+  val=rnd(.91,1.06)
+  section=[(-.006,-3.605,.61),(-.006,-3.507,.77),(.016,-3.478,1.11),(.176,-3.478,.94)]
+  rings=[[add((xx,edge+side*dy,z),np.array([178,173,163])*t*val) for dy,z,t in section] for xx in (x,x+L)]
+  for i in range(3):quad(rings[0][i],rings[1][i],rings[1][i+1],rings[0][i+1])
+# Static parked cars use smooth octahedral normals in the two UV channels.
+# The shared street mesh lets the viewer draw the entire verge at once.
+def car(x,y,flip,paint):
+ for name,points,triangles in json.loads((tmp/'coupe.json').read_text()):
+  p=np.array(points)*[flip,flip,1]
+  p[:,0]+=x
+  p[:,1]+=y
+  p[:,2]+=-3.48+(p[:,1]+7.25)*.05634
+  f=np.array(triangles)
+  t=p[f]
+  normals=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])
+  normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-8)
+  n=np.zeros_like(p)
+  np.add.at(n,f.ravel(),normals.repeat(3,axis=0))
+  n/=np.maximum(np.abs(n).sum(axis=1,keepdims=True),1e-8)
+  st=np.where(n[:,2:]>0,n[:,:2],np.sign(n[:,:2])*(1-np.abs(n[:,1::-1])))*.5+.5
+  shade={'body':paint,'windows':(29,46,52),'chrome':(138,145,147),'wheels':(118,126,133),
+   'brake':(115,33,19),'backlight glass':(147,23,18),'emii':(202,209,213),
+   'plate':(23,24,26),'backlight glass white':(221,209,189)}.get(name,(38,39,41))
+  kind=16 if name=='body' else 17 if name=='windows' else 18 if name in ('wheels','chrome','emii') else 19
+  start=len(verts)
+  for point,(u,v) in zip(p,st):add(point,shade,kind,u,v)
+  faces.extend((f+start).tolist())
+# The lights and foliage use pairs of triangles for tracing, before the car meshes.
+end_quads=len(faces)
+car(-8.83,-4.77,-1,(187,181,163))
+car(9.23,-4.76,1,(55,75,82))
 print(len(verts),'street vertices',len(faces),'triangles',flush=True)
 assert len(verts)<65536
 data=np.asarray(verts)
@@ -134,13 +131,16 @@ buf=(out/'elara.bin').read_bytes()
 count,solid,_=struct.unpack_from('<III',buf)
 points=np.frombuffer(buf,'<i2',count*7,12).reshape(-1,7)[:,:3]*.001
 idx=np.frombuffer(buf,'<u2',solid,12+count*14).reshape(-1,3)
+# As in the verge, trace gaps between the individual garden sprays.
+kind=np.frombuffer(buf,'u1',count*14,12).reshape(-1,14)[:,13]
+idx=idx[(kind[idx[:,0]]<21)|(rng.random(len(idx))<.24)]
 scene=rtcore_scene.EmbreeScene()
 # The leaf geometry uses transparent cards. Blocking sunlight with the whole
 # rectangle bakes solid black patches into the road. Trace small leaf clusters
 # inside each card instead, without adding geometry to the browser mesh.
-quads=np.asarray(faces).reshape(-1,2,3)
-is_leaf=data[quads[:,0,0],-1]==8
-triangles=[data[quads[~is_leaf].reshape(-1,3),:3]]
+quads=np.asarray(faces[:end_quads]).reshape(-1,2,3)
+is_leaf=np.isin(data[quads[:,0,0],-1],[8,21,22])
+triangles=[data[quads[~is_leaf].reshape(-1,3),:3],data[np.asarray(faces[end_quads:]),:3]]
 corners=data[quads[is_leaf,0],:3]
 axis=(corners[:,1]-corners[:,0])*.5
 rise=(corners[:,2]-corners[:,1])*.5

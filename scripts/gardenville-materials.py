@@ -47,3 +47,19 @@ wall=strip('plaster','color')
 mat=np.block([[oak,linen],[stone,wall]])
 np.clip(128+mat*41,0,255).astype('uint8').tofile(stage/'surfaces.gray')
 print('Gardenville: wood / linen / concrete / plaster',mat.shape)
+# R/G encode tangential slopes. B is a pigment / roughness residual.
+# Combine four tiled patches with a periodic gutter for bilinear filtering.
+def normal_patch(key,channel,rotate=False):
+ n=sample(key,'normal')
+ x,y=detail(n[:,:,0]),detail(n[:,:,1])
+ a=detail(sample(key,channel).mean(axis=2))
+ if rotate and np.diff(a,axis=1).std()<np.diff(a,axis=0).std():
+  x,y,a=y.T,x.T,a.T
+ patch=np.stack([x,y,a],axis=2)
+ return np.pad(patch[4:-4,4:-4],((4,4),(4,4),(0,0)),mode='wrap')
+wood=normal_patch('amber-oak','basecolor',True)
+cloth=normal_patch('linen-material','displacement')
+render=normal_patch('plaster','color')
+cement=normal_patch('concrete-material','basecolor')
+finish=np.concatenate([np.concatenate([wood,cloth],1),np.concatenate([render,cement],1)])
+np.clip(128+finish*[43,43,42],0,255).astype('uint8').tofile(stage/'normals.rgb')

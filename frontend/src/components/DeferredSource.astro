@@ -1,0 +1,63 @@
+<source data-preview media="(scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="/>
+<script>
+  // Keep the native srcset fallback. A browser may preload even the pictures
+  // in closed details when loading="lazy" is the only guard.
+  const groups = new Map<Element, HTMLSourceElement[]>();
+  for (const source of document.querySelectorAll<HTMLSourceElement>('source[data-preview]')) {
+    const row = source.closest('details');
+    if (row && !source.closest('summary')) {
+      if (row.open) source.remove();
+      else row.addEventListener('toggle', function reveal() {
+        if (!row.open) return;
+        source.remove();
+        row.removeEventListener('toggle', reveal);
+      });
+      continue;
+    }
+    const target = source.closest('article[id^="tipe-"], .directory details, #daftar-klaster, #foto-klaster, section') ?? source.nextElementSibling!;
+    if (!groups.has(target)) groups.set(target, []);
+    groups.get(target)!.push(source);
+  }
+  // The horizontal rail clips its children. Preload one swipe beyond the
+  // visible cards, but only once the rail itself approaches the viewport.
+  function watchRail(rail: Element, sources: HTMLSourceElement[]) {
+    const slides = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.querySelector('source[data-preview]')?.remove();
+        slides.unobserve(entry.target);
+      }
+    }, {root:rail, rootMargin:'0px 75%'});
+    for (const source of sources) slides.observe(source.closest('a')!);
+  }
+  if (groups.size) {
+    const observer = new IntersectionObserver(entries => {
+      for (const {target,isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        const sources = groups.get(target)!;
+        if (target.id === 'daftar-klaster' || target.id === 'foto-klaster') watchRail(target, sources);
+        else sources.forEach(source => source.remove());
+        observer.unobserve(target);
+        groups.delete(target);
+      }
+    }, {rootMargin:'650px 0px'});
+    const start = () => {
+      for (const group of groups.keys()) observer.observe(group);
+    };
+    // The gallery and cluster rail can fall inside the preload margin.
+    // Give the full-screen hero priority until the visitor starts scrolling.
+    if (document.querySelector('.page-hero')) {
+      window.addEventListener('scroll', start, {once:true, passive:true});
+      const initial = new ResizeObserver(() => {
+        initial.disconnect();
+        if (window.scrollY > 0) {
+          window.removeEventListener('scroll', start);
+          start();
+        }
+      });
+      initial.observe(document.documentElement);
+    } else {
+      start();
+    }
+  }
+</script>

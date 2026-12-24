@@ -76,3 +76,20 @@ a:hover .estate-frame img, a.estate-frame:hover img { transform:scale(1.045) }
 @media (prefers-reduced-motion:reduce) {
   .estate-frame img,.estate-link::after,.estate-chips button,.estate-round { transition:none }
 }
+
+/* Skip layout of distant sections until they approach the viewport.
+   Leave sticky scenes and the immediate hero neighbour in flow.
+   Use the measured height after the first render. */
+@media screen and (max-width: 760px) {
+  .page-hero ~ :is(#pertemuan, #peta-kawasan.embedded, #bacaan, #daftar-unit, #interior, #arsip, #fasilitas, #tujuan, .visit),
+  .tki-footer {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 750px;
+  }
+  .page-hero ~ #pertemuan { contain-intrinsic-block-size: auto 440px }
+  .page-hero ~ #peta-kawasan.embedded { contain-intrinsic-block-size: auto calc(575px + 64vw) }
+  .page-hero ~ #tujuan { contain-intrinsic-block-size: auto 520px }
+  .page-hero ~ #daftar-unit { contain-intrinsic-block-size: auto 970px }
+  .page-hero ~ #fasilitas { contain-intrinsic-block-size: auto 2100px }
+  .page-hero ~ #arsip { contain-intrinsic-block-size: auto 1800px }
+}

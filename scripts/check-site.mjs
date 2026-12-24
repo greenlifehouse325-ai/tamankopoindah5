@@ -90,11 +90,13 @@ assert.match(garden, /class="stroll"[^>]*>Dari jalan</);
 const tour = garden.split('id="flora-tour"')[1].split('</dialog>')[0];
 assert.deepEqual([...tour.matchAll(/data-step="(-?1)"/g)].map(m=>m[1]),['-1','1']);
 for (const time of ['pagi','sore','malam']) assert(tour.includes('data-time="'+time+'"'));
-for(const texture of ['relief','langit','langit-mobile']){
+for(const texture of ['relief','langit','langit-mobile','surface','surface-mobile','daun-mobile']){
   const file='/media/flora/'+texture+'.webp';
   assert(tour.includes(file+'?v=') && existsSync(join(root,file)),file+' belum tersedia');
 }
 const houses=['flora','elara','calista','edelweiss','peony'];
+const walkable=JSON.parse(readFileSync(join(root,'../src/data/walkable.json'),'utf8'));
+assert.match(tour,/class="move-stick"/);
 const floors=['floor1','floor2','elara-1',...houses.slice(2).flatMap(key=>[key+'-1',key+'-2'])];
 const sections=houses.filter(key=>key!=='elara').map(key=>key+'-open');
 for(const model of [...houses,...floors,...sections,'jalan']){
@@ -115,21 +117,44 @@ for(const model of [...houses,...floors,...sections,'jalan']){
   const validHull = model==='jalan' ? hull===0 : hull>0 && hull%6===0;
   assert(vertices>0 && vertices<65536 && indices>0 && indices%3===0 && validHull,'Format model salah untuk '+model);
   for(let i=0;i<indices;i++) assert(mesh.readUInt16LE(start+2*i)<vertices,'Indeks segitiga di luar batas untuk '+model);
+  if(model==='jalan' || houses.includes(model)){
+    const totals=new Map();
+    for(let i=0;i<vertices;i++){
+      const flag=mesh[12+i*14+13];
+      totals.set(flag,(totals.get(flag)??0)+1);
+    }
+    for(const kind of [20,21,22]) assert(totals.get(kind)>0,model+' kehilangan bagian pohon '+kind);
+    if(model==='jalan')assert(totals.has(8) && totals.has(5),'Jalan dan semak harus tetap terlihat');
+  }
   if(floors.includes(model) || sections.includes(model)){
     const kinds=new Set(Array.from({length:vertices},(_,i)=>mesh[12+i*14+13]));
+    assert(Array.from({length:vertices},(_,i)=>12+14*i).some(i=>mesh[i+13]===0 && mesh[i+10]===11),model+' tanpa material lantai');
     assert(kinds.has(14),model+' tanpa perabot berlapis kain');
     // UVs on upholstery must retain both daylight factors after packing the two floors.
-    const sun = [false,false];
+    const sun = [false,false],normals=new Set();
     for(let i=0;i<vertices;i++){
       const offset=12+i*14;
       if(mesh[offset+13]!==14)continue;
-      if(mesh.readUInt16LE(offset+6)>0)sun[0]=true;
-      if(mesh.readUInt16LE(offset+8)>0)sun[1]=true;
+      // Low bytes are direct light. The high bytes encode a fabric normal.
+      normals.add(mesh[offset+7]*256+mesh[offset+9]);
+      if(mesh[offset+6]>0)sun[0]=true;
+      if(mesh[offset+8]>0)sun[1]=true;
     }
+    assert(normals.size>32,model+' kehilangan detail permukaan kain');
     assert(sun.every(Boolean),model+' tidak memiliki pencahayaan pagi atau sore pada kain');
     assert.equal([11,12,13].some(kind=>kinds.has(kind)),floors.includes(model),model+' salah potongan interior');
   }
   if(floors.includes(model)){
+    const plan=walkable[model];
+    assert(plan && plan.depth>0 && plan.width>0 && plan.height===Math.round(plan.depth*40),model+' kisi jalan tidak sesuai');
+    assert(plan.walls?.length && plan.walls.every(([x,y,X,Y])=>x<X && y<Y),model+' data dinding perlu diperiksa');
+    let rows=0,area=0;
+    for(const [lines,...edges] of plan.rows){
+      assert(lines>0 && !(edges.length%2) && edges.every((x,j)=>x>=0 && x<=plan.width && (!j || edges[j-1]<x)),model+' interval jalan rusak');
+      rows+=lines;
+      for(let j=1;j<edges.length;j+=2)area+=lines*(edges[j]-edges[j-1]);
+    }
+    assert(rows===plan.height && area>1600,model+' area jalan tidak sesuai');
     // Room camera positions use the floor plan centre as the local origin.
     for(const axis of [0,2]){
       const points=Array.from({length:vertices},(_,i)=>mesh.readInt16LE(12+i*14+axis));

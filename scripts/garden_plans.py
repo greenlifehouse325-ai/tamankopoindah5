@@ -1,9 +1,10 @@
 """Illustrative rooms traced from the four Gardenville plan images, in metres."""
 from pathlib import Path
 import json
+from interior_details import throw
 DEPTH={'elara-1':9.,'calista-1':6.,'calista-2':7.,'edelweiss-1':7.,'edelweiss-2':8.,'peony-1':7.,'peony-2':7.5}
 WIDTH={'elara':6,'calista':6,'edelweiss':5,'peony':7}
-def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,media,bath,stairs,pendant,panels,prints,cabinets,faucet,burner,basin):
+def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,media,bath,stairs,pendant,panels,prints,cabinets,faucet,burner,basin,shape):
  d=DEPTH[f'{home}-{level}']
  def slab(x,y,X,Y):
   box('Slab','grout',x,y,-.23,X,Y,-.014)
@@ -11,11 +12,24 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
  def across(x,X,y):wall(x,y,X,y+.113)
  def along(x,y,Y):wall(x,y,x+.113,Y)
  def sofa(x,y,side=1):
-  if home!='edelweiss':
-   if home in ('calista','elara'):
-    box('Loft','oaklight',x,y,0,x+.056,y+1.858,2.7)
-   panels(x,y,side);panels(x,y+1.431,side)
-   prints(x,y+.93,side)
+  if home=='calista':
+   # The back of this sofa faces the stairs, not a wall. The shelves
+   # and print are fixed to a timber screen with a visible reverse.
+   box('Loft','walnut',x+.012,y+.021,.015,x+.094,y+1.846,2.67)
+   box('Loft','plaster',x+.004,y+.041,.08,x+.017,y+1.826,2.621)
+   for j in range(23):
+    b=y+.031+j*.08
+    box('Loft','oaklight',x+.094,b,.02,x+.12,b+.042,2.669)
+   prints(x+.006,y+.93,side)
+  elif home=='elara':
+   # Recessed backboard extends only to the end of the sofa.
+   box('Loft','walnut',x+.01,y+.047,.012,2.923,y+1.84,2.536)
+   box('Loft','plaster',x+.004,y+.068,.09,x+.014,y+1.818,2.513)
+   prints(x+.006,y+.93,side)
+  elif home=='peony':
+   prints(.113,y+.93,side)
+  # Leave clearance for the deepest inward fold along the upholstered front.
+  throw(x+.054*side,y+1.458,side,.501,.63,shape)
   def pad(mat,a,b,z,A,B,Z):
    x1,x2=sorted([x+side*a,x+side*A])
    soft('Pillow' if mat in ('olive','clay') else 'Sofa',mat,x1,y+b,z,x2,y+B,Z,.066)
@@ -192,6 +206,27 @@ if __name__=='__main__':
    shape(name,mat,[(a,b,c) for c in(z,Z) for b in(y,Y) for a in(x,X)],
       [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(1,3,7,5),(0,4,6,2)])
   furnish(int(level),box,shape,home)
+  # Integrate simplified Blender objects into the floor mesh, including contact shadows.
+  def dressing(asset,x,y,z,scale=1):
+   for group,points,faces in json.loads((tmp/(asset+'.json')).read_text()):
+    material={'chrome':'metal','black alu':'iron','black plastic':'screen','ceramic':'porcelain',
+       'glass':'slate','brushed  aluminium':'metal','latteart':'leather','plastic red':'sage',
+       'vase':'ceramic','vase soil':'soil','leaves_mat':'leaf4','needle_3_mat':'leaf3','needle_4_mat':'leaf1'}.get(group,'slate')
+    shape('Dressing',material,[(x+a*scale,y+b*scale,z+c*scale) for a,b,c in points],faces)
+  if level=='1':
+   kitchen={'elara':(.958,7.339,.91),'calista':(1.106,5.55,.91),'peony':(.936,5.06,.91),'edelweiss':(1.005,6.54,.91),'flora':(.907,6.66,.907)}
+   dressing('espresso',*kitchen[home])
+   if home=='flora':
+    dressing('vase',.587,3.788,0,1.27)
+   elif home=='peony':dressing('vase',.448,2.906,0,.95)
+  width=WIDTH.get(home,7)
+  # The capital and the small shadow gap run along the top of each full wall.
+  for name,mat,v,f in list(objects):
+   if name!='Walls':continue
+   x,y,z=v[0];X,Y,Z=v[-1]
+   if Z<1.21 or max(X-x,Y-y)<.52:continue
+   box('Loft','plaster',max(.005,x-.087),max(.005,y-.087),2.565,min(width-.005,X+.087),Y+.087,2.61)
+   box('Loft','light',max(.005,x-.071),max(.005,y-.071),2.613,min(width-.005,X+.071),Y+.071,2.628)
   if home=='flora': key='floor'+level
   (tmp/(key+'.json')).write_text(json.dumps([palette,objects]))
 
