@@ -35,11 +35,11 @@ const { page, totalPages, items } = Astro.props;
       <span class="estate-meta">{articles.length} artikel total</span>
     </div>
     <div class="archive-grid">
-      {items.map((item) => (
+      {items.map((item,i) => (
         <article>
           <a href={articleUrl(item)}>
             <div class="estate-frame">
-              <Photo file={item.image} alt="" sizes="(max-width:600px) 92vw, (max-width:930px) 45vw, 30vw" />
+              <Photo file={item.image} eager={i===0} card alt="" sizes="(max-width:600px) 92vw, (max-width:930px) 45vw, 30vw" />
             </div>
             <div class="byline">
               <span>{item.category}</span>

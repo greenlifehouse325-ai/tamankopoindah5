@@ -91,3 +91,13 @@ Kedua transisi awan menunggu hingga model selesai digambar dan WebGL lolos pemer
 Pengguna dapat menarik model, mencubit atau memakai roda tetikus untuk memperbesar, dan menggeser posisi dengan Shift sambil menarik saat model diperbesar. Tombol Home mengembalikan kamera ke posisi awal.
 
 Format geometri little-endian berisi tiga bilangan uint32 untuk jumlah verteks, indeks bidang padat, dan indeks bidang kaca. Setiap verteks berisi XYZ int16 dalam milimeter, UV uint16 ternormalisasi, RGB uint8, dan satu byte jenis permukaan. Setelah itu ada indeks uint16 dan titik selubung cembung XYZ int16 untuk membingkai model. Berkas lanskap `jalan.bin` tidak memerlukan selubung tersendiri. `scripts/check-site.mjs` memeriksa aset hasil build, indeks geometri dan tombol peta.
+
+## Data tur saat build
+
+Tur di peta mengikuti pin dengan slug `gardenville` dan penanda `is_3d_entry`. Kunci model mengikuti slug unit. Peony C memakai model `peony`. Mengganti foto atau mengurutkan ulang daftar pin tidak mengganti rumah yang ditampilkan.
+
+Bila `API_URL` tersedia, Astro membaca daftar publik `/api/v1/models3d` dan rincian tiap lantai yang dikenal. Kamera dari Rust sudah berpusat pada titik asal model. Grid memakai 40 sel per meter. Build memeriksa kesesuaian koordinat, dimensi dan format sebelum memakai data tersebut. Posisi kamera masuk ke HTML dan grid dimuat bersama modul tur saat dibuka. Perubahan dari dashboard baru tampil setelah build berikutnya.
+
+Model, tekstur, dan lingkungan tetap berasal dari `frontend/public/media/flora`. ID unggahan media dari dashboard tidak otomatis mengganti geometri. Lantai tanpa rincian publik yang cocok menggunakan kamera serta grid lokal. Layanan yang tidak tersedia juga memakai cadangan lokal. Menonaktifkan pin peta dilakukan melalui `is_3d_entry`.
+
+Uji setelah build dengan `node scripts/check-tour.mjs`. Untuk ikut memeriksa API lokal, atur `$env:API_URL='http://127.0.0.1:3000'` saat menjalankan pengujian. Pemeriksaan ini hanya membaca data.

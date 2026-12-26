@@ -2,6 +2,7 @@
 import http from 'node:http';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import { tourData } from './tour-data.mjs';
 import { versionMedia } from './version-media.mjs';
 
 const apiProxyTarget = new URL(process.env.DEV_API_ORIGIN || 'http://127.0.0.1:3000');
@@ -58,7 +59,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   server: { host: '127.0.0.1', port: 4321 },
   vite: {
-    plugins: [localApiProxy()],
+    plugins: [localApiProxy(), tourData()],
     server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
   },
 });

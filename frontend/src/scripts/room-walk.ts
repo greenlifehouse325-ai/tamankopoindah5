@@ -1,4 +1,4 @@
-import floors from '../data/walkable.json';
+import floors from 'virtual:tki-grids';
 
 type Point = {x:number; y:number};
 type Plan = (typeof floors)[keyof typeof floors];

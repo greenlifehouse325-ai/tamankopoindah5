@@ -9,6 +9,7 @@ export const GET: APIRoute = ({ site }) => {
     '/komersial/',
     '/pengelolaan/',
     '/berita/',
+    ...Array.from({length:Math.max(1,Math.ceil(articles.length / 12))}, (_,i) => '/berita/hal/'+(i+1)+'/'),
     '/kontak/',
     '/brosur/',
     '/peta/',

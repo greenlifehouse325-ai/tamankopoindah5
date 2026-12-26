@@ -1,13 +1,20 @@
 ---
+import { existsSync } from 'node:fs';
 import DeferredSource from './DeferredSource.astro';
 import { photo } from '../data/estate';
 
-interface Props { file: string; alt: string; sizes?: string; autoSize?: boolean; eager?: boolean; thumbnail?: boolean; }
-const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', autoSize = true, eager, thumbnail } = Astro.props;
+interface Props { file: string; alt: string; sizes?: string; autoSize?: boolean; eager?: boolean; thumbnail?: boolean; card?: boolean; reuseCover?: boolean; }
+const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', autoSize = true, eager, thumbnail, card, reuseCover } = Astro.props;
 const widths = thumbnail ? [480] : [480,960,1600];
+const cover = '/images/'+file+'.768.avif';
+const largeCover = '/images/'+file+'.1600.avif';
+const hasCover = (eager || card || reuseCover) && /^[\w-]+$/.test(file) && existsSync('public'+cover);
+const hasLargeCover = eager && hasCover && existsSync('public'+largeCover);
 ---
 <picture>
   {!eager && <DeferredSource/>}
+  {hasCover && <source type="image/avif" media={card ? undefined : '(max-width: 760px)'} srcset={cover}/>}
+  {hasLargeCover && <source type="image/avif" srcset={largeCover}/>}
   <img src={photo(file,thumbnail?480:960)} srcset={widths.map(w => photo(file,w) + ' ' + w + 'w').join(', ')}
     sizes={eager || !autoSize ? sizes : 'auto, '+sizes} width="960" height="640" alt={alt}
     loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} draggable="false"/>

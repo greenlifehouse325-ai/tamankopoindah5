@@ -46,7 +46,7 @@ for (const [path, html] of pages) {
   for(const {phone} of catalog.site.marketing) assert(contacts.includes('https://wa.me/'+phone+'?'),path+' tanpa kontak '+phone);
   const base = new URL(path, 'https://tki.test');
   // Long-lived browser caching is safe only when the URL changes with the file.
-  for (const [asset] of html.matchAll(/(?<![\w.:/])\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png|pdf|bin)(?:\?v=[\da-f]+)?/g)) {
+  for (const [asset] of html.matchAll(/(?<![\w.:/])\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png|pdf|bin|avif|webm|jpe?g)(?:\?v=[\da-f]+)?/g)) {
     files.add(asset.split('?')[0]);
     assert.match(asset, /\?v=[\da-f]{16}$/, path+' tanpa versi media '+asset);
   }
@@ -84,10 +84,15 @@ assert.match(garden, /id="tipe-flora"(?:(?!<\/article>)[\s\S])*data-flora="detai
 assert.match(pages.get('/brosur/'), /class="area-map"[^]*?data-flora="area"/);
 assert.match(garden, /class="block-map"[^]*?data-flora="block"/);
 assert.match(pages.get('/hunian/'), /id="klaster"[^]*?id="peta-kawasan"[^]*?class="atlas"[^]*?id="daftar-unit"/);
-const buttons = [...pages.get('/peta/').matchAll(/<button\b[^>]* data-index="(\d+)"/g)];
-const options = buttons.map(match=>Number(match[1]));
-assert.equal(new Set(options).size,10,'Jumlah lokasi pada peta kawasan');
-assert.deepEqual(options.slice(1,10),options.slice(10),'Nama dan tombol lokasi pada peta harus berpasangan');
+const [catalogue,atlas] = pages.get('/peta/').split('class="atlas"');
+const buttons = section => [...section.matchAll(/<button\b[^>]* data-index="(\d+)"[^>]*>/g)];
+const options = buttons(catalogue);
+assert.equal(new Set(options.map(match=>match[1])).size,10,'Jumlah lokasi pada peta kawasan');
+const regular = options.filter(match=>!match[0].includes('data-flora="area"'));
+assert.deepEqual(regular.map(match=>match[1]),buttons(atlas).map(match=>match[1]),
+  'Nama dan tombol lokasi pada peta harus berpasangan');
+assert.equal(options.length-regular.length,Number(atlas.includes('data-flora="area"')),
+  'Tombol 3D harus cocok dengan pin Gardenville');
 assert.match(garden, /class="enter"[^>]*>Lihat tipe rumah/);
 assert.match(pages.get('/'), /href="\/hunian\/#peta-kawasan"[^>]*>Model Rumah</);
 assert.match(garden, /class="stroll"[^>]*>Dari jalan</);

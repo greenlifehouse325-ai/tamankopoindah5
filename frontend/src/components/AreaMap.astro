@@ -20,16 +20,17 @@ const fallbackLocations = [
   {name:'Springville Avenue',x:785,y:523,info:'Di sisi tenggara kawasan, di antara Springville dan Pinewood.'},
   {name:'Pinewood',x:660,y:590,info:'Di sisi selatan kawasan, dekat kantor pemasaran Taman Kopo Indah V.',url:'/cluster/pinewood-soho/',title:'S.O.H.O. Pinewood'}
 ];
+// The CMS can reorder pins. Only Gardenville has a street scene in this build.
 const locations = catalogData.mapPins?.length
   ? catalogData.mapPins.map(p => ({
-      name: p.name,
-      x: p.pos_x,
-      y: p.pos_y,
-      info: p.info,
-      url: p.target_url ?? undefined,
-      title: p.target_label ?? undefined,
+      name: p.name, slug: p.slug, x: p.pos_x, y: p.pos_y, info: p.info,
+      url: p.target_url ?? undefined, title: p.target_label ?? undefined,
+      tour: p.slug === 'gardenville' && p.is_3d_entry !== false,
     }))
-  : fallbackLocations;
+  : fallbackLocations.map(p => ({
+      ...p, slug:p.name.toLowerCase().replaceAll(' ','-'), tour:p.name === 'Gardenville',
+    }));
+const entry = locations.find(item => item.tour);
 ---
   <section class:list={['explorer',{embedded}]} id="peta-kawasan" aria-label="Peta interaktif Taman Kopo Indah V">
     <div class="catalog">
@@ -39,11 +40,11 @@ const locations = catalogData.mapPins?.length
       </div>
       <div class="places" role="group" aria-label="Pilih lokasi">
         {locations.map((item,i)=>
-          <button type="button" data-index={i} aria-pressed="false" data-flora={i===0?'area':undefined}
-            aria-haspopup={i===0?'dialog':undefined}>
-            {item.name}{i===0 && <small>Jelajahi 3D</small>}
+          <button type="button" data-index={i} aria-pressed="false" data-flora={item.tour?'area':undefined}
+            aria-haspopup={item.tour?'dialog':undefined}>
+            {item.name}{item.tour && <small>Jelajahi 3D</small>}
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.6" fill="none">
-              <path d={i===0?'M6 18 18 6M6 6h12v12':'M4 12h16m-7-7 7 7-7 7'}/>
+              <path d={item.tour?'M6 18 18 6M6 6h12v12':'M4 12h16m-7-7 7 7-7 7'}/>
             </svg>
           </button>)}
       </div>
@@ -59,8 +60,8 @@ const locations = catalogData.mapPins?.length
               width="960" height="678" alt="Peta Taman Kopo Indah V dengan akses Tol Soroja dan kantor pemasaran"
               loading={embedded?'lazy':'eager'} fetchpriority={embedded?'low':'high'} draggable="false"/>
           </picture>
-          <FloraButton map="area" />
-          {locations.map(({name,x,y},i)=>i>0 && <button type="button" class="marker" data-index={i} aria-pressed="false"
+          {entry && <FloraButton map="area" x={entry.x} y={entry.y} />}
+          {locations.map(({name,x,y,tour,slug},i)=>!tour && <button type="button" class="marker" data-pin={slug} data-index={i} aria-pressed="false"
             style={'left:'+x/9.6+'%;top:'+y/6.78+'%'}>{name}</button>)}
         </div>
       </div>
@@ -135,7 +136,6 @@ const locations = catalogData.mapPins?.length
     back.hidden=scale===1;
   }
   function select(i:number) {
-    if(i===0) i=-1; // Gardenville opens the tour, without retaining a previous zoom.
     controls.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.index)===i)));
     panels.forEach((panel,n)=>panel.hidden=n!==i+1);
     if(i<0) { scale=1; cx=cy=.5 }
@@ -153,13 +153,13 @@ const locations = catalogData.mapPins?.length
     render();
   }
   controls.forEach(item=>item.onclick=()=>{
-    const i=Number(item.dataset.index);
+    const i=item.dataset.flora ? -1 : Number(item.dataset.index);
     select(i);
-    if(i && !atlas.contains(item) && matchMedia('(max-width:950px)').matches && frame.getBoundingClientRect().top<75){
+    if(i>=0 && !atlas.contains(item) && matchMedia('(max-width:950px)').matches && frame.getBoundingClientRect().top<75){
       frame.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
     }
   });
-  atlas.querySelector<HTMLButtonElement>('[data-flora]')!.addEventListener('click',()=>select(0));
+  atlas.querySelector<HTMLButtonElement>('[data-flora]')?.addEventListener('click',()=>select(-1));
   plus.onclick=()=>zoom(.45);
   minus.onclick=()=>zoom(-.45);
   reset.onclick=()=>select(-1);
@@ -209,8 +209,8 @@ const locations = catalogData.mapPins?.length
   .places button { display:flex; align-items:center; gap:12px; width:100%; border-top:1px solid var(--rule); text-align:left; font-weight:500; font-size:clamp(16px,1.22vw,24px); letter-spacing:-.03em; padding:0 10px 0 3px; min-height:clamp(43px,3.34vw,68px); transition:background .22s,padding .22s }
   .places button svg { margin-left:auto }
   .places button:hover,.places [aria-pressed=true] { background:#e7efe4; padding-left:14px }
-  .places button:first-child { border:none; background:var(--forest); color:white; border-radius:12px; padding:0 15px; margin-bottom:8px; min-height:clamp(54px,4.6vw,88px) }
-  .places button:first-child:hover { background:#305541 }
+  .places button[data-flora] { border:none; background:var(--forest); color:white; border-radius:12px; padding:0 15px; margin-bottom:8px; min-height:clamp(54px,4.6vw,88px) }
+  .places button[data-flora]:hover { background:#305541 }
   small { font-size:12px; font-weight:620; color:#c3fa94; letter-spacing:0 }
   .library { display:inline-flex; gap:20px; margin-top:24px; padding:8px 0; border-bottom:1px solid }
   .viewer { min-width:0; position:relative; container-type:inline-size }
@@ -231,8 +231,8 @@ const locations = catalogData.mapPins?.length
   .zoom button:hover { background:#e4eedf }
   .zoom button:disabled { color:#87958c; cursor:default }
   .marker { position:absolute; display:grid; place-items:center; transform:translate(-50%,-50%); background:#12271efa; color:white; border:1px solid #ffffffc2; width:13.5%; height:4.8%; border-radius:.7cqw; font-size:clamp(11px,1.34cqw,21px); padding:0; font-weight:540; letter-spacing:-.025em; transition:color .25s,background .25s }
-  .marker[data-index="8"] { height:6.2%; line-height:1.05; font-size:clamp(10px,1.17cqw,19px) }
-  .marker[data-index="7"] { width:14.2% }
+  .marker[data-pin="springville-avenue"] { height:6.2%; line-height:1.05; font-size:clamp(10px,1.17cqw,19px) }
+  .marker[data-pin="amanta"] { width:14.2% }
   .marker:hover,.marker[aria-pressed=true] { background:#d0faa9; color:#0b2416 }
   .marker:focus-visible { outline-color:white; outline-offset:2px }
   .atlas :global(.pin) { transform:translate(-50%,-50%) scale(var(--pin-scale,1)); background:#c3fa94; color:#132b21; font-weight:680; font-size:clamp(12px,1.54cqw,22px); border-color:white; height:max(35px,5.8%); min-width:18%; padding:0 1.8cqw }
@@ -256,14 +256,14 @@ const locations = catalogData.mapPins?.length
     .heading { order:0 }
     .viewer { order:1; width:100% }
     .places { width:100%; order:2; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 14px }
-    .places button:first-child,.places button:last-child { grid-column:1/-1 }
+    .places button[data-flora],.places button:last-child { grid-column:1/-1 }
     .places button { font-size:clamp(13px,3.9vw,16px); gap:3px; padding-right:3px }
     .library { order:3; margin:0 }
     .map-title { margin:8px 0 0 }
     .legend { flex-direction:column; font-size:14px; padding-top:12px; gap:7px }
     .zoom { left:auto; right:7px; top:calc(70.647cqw - 46px) }
     .marker { padding:0; line-height:1; font-size:1.68cqw }
-    .marker[data-index="8"] { padding:0 .5cqw; font-size:1.59cqw }
+    .marker[data-pin="springville-avenue"] { padding:0 .5cqw; font-size:1.59cqw }
     .zoom button { width:33px; height:33px; font-size:20px }
     .window { border-radius:14px }
     .atlas :global(.pin) { height:max(30px,8%); font-size:clamp(11px,2cqw,13px); gap:3px; padding:0 6px }
@@ -286,10 +286,10 @@ const locations = catalogData.mapPins?.length
     .embedded .library { grid-column:2; grid-row:1; margin:0 0 8px }
     .embedded .places { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px }
     .embedded .places button { width:auto; min-height:42px; padding:0 12px; font-size:clamp(13px,.96vw,18px); border-radius:25px; border:1px solid var(--rule); margin:0 }
-    .embedded .places button:first-child { padding:0 18px }
+    .embedded .places button[data-flora] { padding:0 18px }
     .embedded .places svg { display:none }
     .embedded .map-title { margin:10px 0; font-size:clamp(42px,4.35vw,80px) }
     .embedded .viewer { width:100%; min-width:0 }
   }
-  @media(max-width:950px) { .places button:first-child { gap:10px } }
+  @media(max-width:950px) { .places button[data-flora] { gap:10px } }
 </style>

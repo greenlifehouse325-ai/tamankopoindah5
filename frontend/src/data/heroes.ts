@@ -1,11 +1,12 @@
 import { catalogData } from './source';
 
 const hero = (page: string, alt: string, imageOverride?: string, portraitOverride?: string | null) => {
-  if (imageOverride && /^https?:\/\/|\/api\//.test(imageOverride)) {
+  if (imageOverride && imageOverride !== `/heroes/${page}.1920.webp`) {
+    const custom = /^(?:https?:\/\/|\/)/.test(imageOverride) ? imageOverride : '/images/'+imageOverride+'.1600.webp';
     return {
-      image: imageOverride,
+      image: custom,
       imageSet: undefined,
-      portrait: portraitOverride ?? imageOverride,
+      portrait: portraitOverride ?? custom,
       sizes: '100vw',
       alt,
     };

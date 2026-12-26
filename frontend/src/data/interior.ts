@@ -1,3 +1,5 @@
+import cameras from 'virtual:tki-rooms';
+
 // Camera locations and their targets in the local coordinates of each floor (metres).
 type Spot = [string, number, number, number, number, number];
 type Plan = [number,number,...Spot[]];
@@ -19,7 +21,7 @@ export function interiors(key:string) {
     const base='/media/flora/'+file;
     return {
       level, mesh:base+'.bin',light:base+'.webp',mobile:base+'-mobile.webp',mood:base+'-mood.webp',
-      rooms:places.map(([label,x,y,u,v,pitch])=>({label,pose:[x-w/2,y-d/2,u-w/2,v-d/2,pitch]}))
+      rooms:cameras[file] ?? places.map(([label,x,y,u,v,pitch])=>({label,pose:[x-w/2,y-d/2,u-w/2,v-d/2,pitch]}))
     };
   });
 }

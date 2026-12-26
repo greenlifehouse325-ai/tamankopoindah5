@@ -81,11 +81,12 @@ a:hover .estate-frame img, a.estate-frame:hover img { transform:scale(1.045) }
    Leave sticky scenes and the immediate hero neighbour in flow.
    Use the measured height after the first render. */
 @media screen and (max-width: 760px) {
-  .page-hero ~ :is(#pertemuan, #peta-kawasan.embedded, #bacaan, #daftar-unit, #interior, #arsip, #fasilitas, #tujuan, .visit),
+  .page-hero ~ :is(#pertemuan, #faq, #peta-kawasan.embedded, #bacaan, #daftar-unit, #interior, #arsip, #fasilitas, #tujuan, .visit),
   .tki-footer {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 750px;
   }
+  .page-hero ~ #faq { contain-intrinsic-block-size: auto 480px }
   .page-hero ~ #pertemuan { contain-intrinsic-block-size: auto 440px }
   .page-hero ~ #peta-kawasan.embedded { contain-intrinsic-block-size: auto calc(575px + 64vw) }
   .page-hero ~ #tujuan { contain-intrinsic-block-size: auto 520px }

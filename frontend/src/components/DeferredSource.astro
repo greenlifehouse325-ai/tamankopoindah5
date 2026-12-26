@@ -14,7 +14,7 @@
       });
       continue;
     }
-    const target = source.closest('article[id^="tipe-"], .directory details, #daftar-klaster, #foto-klaster, section') ?? source.nextElementSibling!;
+    const target = source.closest('article[id^="tipe-"], .directory details, .archive-grid article, .facility-detail .estate-frame, #daftar-klaster, #foto-klaster, section') ?? source.nextElementSibling!;
     if (!groups.has(target)) groups.set(target, []);
     groups.get(target)!.push(source);
   }
@@ -40,7 +40,7 @@
         observer.unobserve(target);
         groups.delete(target);
       }
-    }, {rootMargin:'650px 0px'});
+    }, {rootMargin:document.querySelector('.paged-news,.facility-detail') ? '100px 0px' : '650px 0px'});
     const start = () => {
       for (const group of groups.keys()) observer.observe(group);
     };

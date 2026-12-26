@@ -197,7 +197,8 @@ async function fetchCatalog(): Promise<{ data: ExportCatalog; mode: 'api' | 'fal
       });
       if (res.ok) {
         const json = (await res.json()) as ExportCatalog;
-        if (json?.site && Array.isArray(json.clusters) && Array.isArray(json.articles)) {
+        if (json?.site?.phoneHref && Array.isArray(json.site.marketing) && Array.isArray(json.site.hours) &&
+            Array.isArray(json.facilities) && Array.isArray(json.clusters) && Array.isArray(json.articles)) {
           return { data: json, mode: 'api' };
         }
       }

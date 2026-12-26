@@ -1,8 +1,9 @@
 ---
-interface Props { map?: 'area' | 'block'; compact?:boolean }
-const {map,compact} = Astro.props;
+interface Props { map?: 'area' | 'block'; compact?:boolean; x?:number; y?:number }
+const {map,compact,x,y} = Astro.props;
 ---
 <button type="button" class:list={['flora-entry',{pin:map,compact}]} data-flora={map || 'detail'}
+  style={x!=null && y!=null ? {left:x/9.6+'%',top:y/6.78+'%'} : undefined}
   aria-label={map?'Gardenville 3D':compact?'Flora 3D':'Lihat 3D tipe Flora'}
   aria-haspopup="dialog" aria-controls="flora-tour" hidden>
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true">

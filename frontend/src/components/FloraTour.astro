@@ -1,7 +1,10 @@
 ---
 import { homes, clusterUrl, photo } from '../data/estate';
-const garden=homes.find(place=>place.slug==='gardenville')!;
+const garden=homes.find(place=>place.slug==='gardenville');
 const dimensions:Record<string,string>={flora:'7 × 12 m',elara:'6 × 13 m',edelweiss:'5 × 12 m',calista:'6 × 11 m','peony-c':'7 × 12 m'};
+// Model keys are independent of the photo selected by the editor.
+const types3d=(garden?.units ?? []).filter(unit=>Object.hasOwn(dimensions,unit.slug))
+  .map(unit=>({unit,key:unit.slug==='peony-c'?'peony':unit.slug}));
 import { interiors } from '../data/interior';
 const views = ['Tampak luar','Lantai 1','Lantai 2','Rumah terbuka'];
 const rooms=[
@@ -35,11 +38,11 @@ const actions = [
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
   </button>
   <div class="types" role="group" aria-label="Pilih tipe rumah">
-    {garden.units.map(unit=><button type="button" aria-pressed="false" data-key={unit.image} data-plan-image={photo(unit.image+'-denah')} data-interiors={JSON.stringify(interiors(unit.image))}
+    {types3d.map(({unit,key})=><button type="button" aria-pressed="false" data-key={key} data-plan-image={photo(unit.floorplan || key+'-denah')} data-interiors={JSON.stringify(interiors(key))}
         data-label={unit.name} data-spec={dimensions[unit.slug]+' · '+unit.floors+' lantai'}
-        data-url={clusterUrl(garden,unit.slug)} data-image={photo(unit.image)}
-        data-mood={'/media/flora/'+unit.image+'-mood.webp'} data-mesh={'/media/flora/'+unit.image+'.bin'} data-light={'/media/flora/'+(unit.image==='flora'?'light':unit.image)+'.webp'}
-        data-mobile={'/media/flora/'+(unit.image==='flora'?'light':unit.image)+'-mobile.webp'}>{unit.name}</button>)}
+        data-url={clusterUrl(garden!,unit.slug)} data-image={photo(unit.image)}
+        data-mood={'/media/flora/'+key+'-mood.webp'} data-mesh={'/media/flora/'+key+'.bin'} data-light={'/media/flora/'+(key==='flora'?'light':key)+'.webp'}
+        data-mobile={'/media/flora/'+(key==='flora'?'light':key)+'-mobile.webp'}>{unit.name}</button>)}
   </div>
   {[-1,1].map(step=><button type="button" class="change" data-step={step} aria-label={step<0?'Tipe sebelumnya':'Tipe berikutnya'}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -127,8 +130,11 @@ const actions = [
     const name=dialog.querySelector<HTMLElement>('#flora-title')!;
     const label=dialog.querySelector<HTMLElement>('.identity span')!;
     const info=dialog.querySelector<HTMLElement>('.identity p')!;
-    const flora=types.findIndex(b=>b.dataset.key==='flora');
-    const elara=types.findIndex(b=>b.dataset.key==='elara');
+    if(!types.length) return;
+    if(types.length===1) steps.forEach(button=>button.hidden=true);
+    const floraIndex=types.findIndex(b=>b.dataset.key==='flora');
+    const flora=Math.max(0,floraIndex);
+    const elara=Math.max(0,types.findIndex(b=>b.dataset.key==='elara'));
     const framing=dialog.querySelector<HTMLElement>('.framing')!;
     const wide=dialog.querySelector<HTMLButtonElement>('.fullscreen')!;
     const times=[...dialog.querySelectorAll<HTMLButtonElement>('.time button')];
@@ -215,8 +221,11 @@ const actions = [
     function flyFromPlan(map:HTMLImageElement,area:boolean) {
       const rect=map.getBoundingClientRect();
       const scale=Math.max(1.22,Math.max(innerWidth/rect.width,innerHeight/rect.height)*3.6);
-      const x=innerWidth*.5-rect.width*(area ? .4325 : .576)*scale;
-      const y=innerHeight*.5-rect.height*(area ? .235 : .364)*scale;
+      const pin=map.closest('.atlas')?.querySelector<HTMLElement>('[data-flora="area"]');
+      const px=pin?.style.left ? parseFloat(pin.style.left)/100 : .4325;
+      const py=pin?.style.top ? parseFloat(pin.style.top)/100 : .149;
+      const x=innerWidth*.5-rect.width*(area ? px : .576)*scale;
+      const y=innerHeight*.5-rect.height*(area ? py+.086 : .364)*scale;
       const img=new Image();
       img.src=map.currentSrc || map.src;
       Object.assign(img.style,{width:rect.width+'px',height:rect.height+'px',maxWidth:'none',transformOrigin:'0 0'});
@@ -254,7 +263,7 @@ const actions = [
       dialog.classList.toggle('backwards',changingType && previous?.dataset.slide==='left');
       label.textContent=street?'Taman Kopo Indah V':'Gardenville';
       name.textContent=title;
-      info.textContent=street?'Deretan rumah tipe Elara':unit.spec!;
+      info.textContent=street?'Deretan rumah tipe '+unit.label:unit.spec!;
       details.href=street?'/cluster/gardenville/':unit.url!;
       details.textContent=street?'Detail klaster ↗':'Detail '+title+' ↗';
       types.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
@@ -287,7 +296,7 @@ const actions = [
         b.onclick=()=>walk(i);
         return b;
       }));
-      const withPhotos=index===flora && (level===1 || level===2);
+      const withPhotos=index===floraIndex && (level===1 || level===2);
       dialog.classList.toggle('inside',withPhotos);
       dialog.classList.toggle('sectioned',level>0);
       gallery.hidden=!withPhotos;
@@ -402,6 +411,7 @@ const actions = [
     }
 
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-flora]')) {
+      if(button.dataset.flora==='detail' && floraIndex<0) continue;
       if(!button.closest('.plan-sheet')) button.hidden=false;
       button.addEventListener('click',()=>start(button,0,button.dataset.flora==='detail'?flora:-1));
     }

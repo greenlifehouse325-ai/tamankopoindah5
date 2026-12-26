@@ -61,6 +61,16 @@ export default function ContactForm({ contact, clusters }: Props) {
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasPreview = useRef(false);
+  const plane = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const icon = plane.current;
+    if (!icon) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      icon.toggleAttribute('data-visible', entry.isIntersecting);
+    });
+    observer.observe(icon);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -131,6 +141,9 @@ export default function ContactForm({ contact, clusters }: Props) {
           website,
         }),
       });
+      if (res.status === 404 || res.status === 405 || (res.ok && !res.headers.get('Content-Type')?.includes('application/json'))) {
+        throw new Error('Pesan belum terkirim. Kirim draf di bawah ini melalui WhatsApp atau email.');
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.message || 'Pesan belum dapat dikirim saat ini.');
@@ -149,7 +162,7 @@ export default function ContactForm({ contact, clusters }: Props) {
   return <div className="contact-layout">
     <div className="contact-hello">
       <h2 id="contact-title" className="contact-greeting">Kirim <em>pesan</em>
-        <svg className="contact-plane" viewBox="0 0 200 164" fill="none" aria-hidden="true">
+        <svg ref={plane} className="contact-plane" viewBox="0 0 200 164" fill="none" aria-hidden="true">
           <path className="contact-route" d="M4 151C70 150 110 77 67 79C16 81 84 155 139 64" stroke="currentColor" strokeWidth="1.9" strokeDasharray="5 6" />
           <g className="contact-jet"><path d="M89 31L190 4L152 98L137 58Z" fill="#63874f" /><path d="M137 58L190 4L124 50L119 78Z" fill="#b9d0a4" /><path d="M119 78L137 58L143 72Z" fill="#344e2b" /></g>
         </svg>

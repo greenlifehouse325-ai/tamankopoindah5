@@ -14,6 +14,9 @@ interface Props {
 }
 const { title, description, image, imageSet, portrait: portraitProp, sizes = '100vw', alt, label, action, href } = Astro.props;
 const portrait = portraitProp || image.replace('.1920.webp','.portrait.webp');
+// Only the two local originals have an AVIF portrait. Respect CMS overrides.
+const avif = /^\/heroes\/(hunian|kontak)\.portrait\.webp$/.test(portrait) ? portrait.replace(/webp$/, 'avif') : undefined;
+const portraitHeight = portrait === '/heroes/hunian.portrait.webp' ? 941 : 1280;
 const external = href?.startsWith('https://');
 ---
 <section class="page-hero" aria-labelledby="hero-title">
@@ -30,7 +33,8 @@ const external = href?.startsWith('https://');
   </div>
   <div class="page-hero-visual">
     <picture>
-      <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait} width="800" height="1280"/>
+      {avif && <source type="image/avif" media="(max-width:700px) and (orientation:portrait)" srcset={avif} width="800" height={portraitHeight}/>}
+      <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait} width="800" height={portraitHeight}/>
       <img src={image} srcset={imageSet} sizes={sizes} width="1920" height="960" alt={alt} fetchpriority="high" decoding="async" />
     </picture>
   </div>

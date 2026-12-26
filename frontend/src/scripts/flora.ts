@@ -1,3 +1,4 @@
+import { readMesh } from './mesh';
 import { roomWalk } from './room-walk';
 
 // Keep the lighting and furniture baked. The street and room cameras share the same buffers.
@@ -843,39 +844,17 @@ export async function loadFlora(canvas:HTMLCanvasElement, assets:Assets, signal:
     if (!response.ok) throw new Error('Gagal memuat model Flora');
     return response;
   };
-  const mesh=async(url:string)=>{
+  const mesh=async(url:string,streetGeometry=false)=>{
     if(import.meta.env.PROD && typeof DecompressionStream!=='undefined'){
       try {
         const res=await request(url.replace(/\.bin(?=\?|$)/,'.packed.bin'));
-        if(res.body){
-          // Guard against unbounded decompression (gzip bomb) on the client (L7).
-          const maxBytes=32*1024*1024;
-          const reader=res.body.pipeThrough(new DecompressionStream('gzip')).getReader();
-          const chunks:Uint8Array[]=[];
-          let total=0;
-          for(;;){
-            const {done,value}=await reader.read();
-            if(done) break;
-            if(!value) continue;
-            total+=value.byteLength;
-            if(total>maxBytes){
-              await reader.cancel();
-              throw new Error('Ukuran mesh terdekompresi melebihi batas aman');
-            }
-            chunks.push(value);
-          }
-          if(total<12) throw new Error('Header mesh 3D tidak lengkap');
-          const out=new Uint8Array(total);
-          let offset=0;
-          for(const chunk of chunks){ out.set(chunk,offset); offset+=chunk.byteLength; }
-          return out.buffer;
-        }
+        return await readMesh(res,true,streetGeometry);
       } catch(error) {
         if(signal.aborted) throw error;
         // A stale CDN entry should never prevent opening the original model.
       }
     }
-    return (await request(url)).arrayBuffer();
+    return readMesh(await request(url),false,streetGeometry);
   };
   const decode=async(url:string)=>{
     const image=new Image();
@@ -900,7 +879,7 @@ export async function loadFlora(canvas:HTMLCanvasElement, assets:Assets, signal:
     mesh(assets.mesh),
     decode(compact ? assets.mobile : assets.light),
     decode(assets.mood),
-    assets.street && mesh(assets.street.mesh),
+    assets.street && mesh(assets.street.mesh,true),
     assets.street && decode(compact?assets.street.small:assets.street.map),
     level===0 && decode(compact?assets.leavesSmall:assets.leaves)
   ]);
@@ -1543,7 +1522,7 @@ export async function loadFlora(canvas:HTMLCanvasElement, assets:Assets, signal:
   if(neighborhood){
     // Load the view independently of the interior. Use the same URLs as the
     // map and the smaller textures at this distance, even on desktop.
-    void Promise.all([mesh(neighborhood.house),mesh(neighborhood.mesh),
+    void Promise.all([mesh(neighborhood.house),mesh(neighborhood.mesh,true),
       decode(neighborhood.light),decode(neighborhood.mood),decode(neighborhood.small),
       decode(compact?assets.leavesSmall:assets.leaves)]).then(([unit,land,bake,lights,ground,trees])=>{
       if(signal.aborted || gl.isContextLost())return;

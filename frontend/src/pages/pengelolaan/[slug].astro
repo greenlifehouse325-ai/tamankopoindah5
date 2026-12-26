@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
-import PlanViewer from '../../components/PlanViewer.astro';
+import ImageViewer from '../../components/ImageViewer.astro';
 import { facilities, facilityUrl, mapsSearch, photo } from '../../data/estate';
 import FacilityDirectory from '../../components/FacilityDirectory.astro';
 import { landmarks } from '../../data/places';
@@ -24,7 +24,7 @@ const detail=landmarks[item.slug];
     </div>
     <div class="estate-frame cover"><Photo file={item.image} alt="" sizes="91vw" eager/></div>
   </div>
-  {detail ? <section class="estate-block estate-twocol">
+  {detail ? <section class="estate-block estate-twocol facility-detail">
     <div data-scroll-reveal>
       <h2 class="estate-title">Petunjuk arah</h2>
       <p class="estate-copy">Pilih tujuan untuk melihat lokasi dan petunjuk arah di Google Maps.</p>
@@ -40,7 +40,7 @@ const detail=landmarks[item.slug];
     <a class="estate-link" href="/pengelolaan/#peta">Peta Gardenville</a>
     <a class="estate-link" href={facilityUrl(next)}>{next.label}</a>
   </nav>
-  <PlanViewer/>
+  {detail && <ImageViewer/>}
 </SiteLayout>
 <style>
   .parks { display:grid; grid-template-columns:1fr 1fr; gap:2vw; padding:0 var(--side) var(--space) }

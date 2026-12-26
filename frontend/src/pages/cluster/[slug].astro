@@ -75,7 +75,7 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
         </div>
         <div class="pair">
           <a class="estate-frame" href={photo(unit.image,1600)} data-plan={unit.name+' · '+name}>
-            <Photo file={unit.image} alt={'Tampak depan '+unit.name} sizes="(max-width:760px) 52vw, 30vw"/>
+            <Photo file={unit.image} reuseCover={unit.image === cover} alt={'Tampak depan '+unit.name} sizes="(max-width:760px) 52vw, 30vw"/>
           </a>
           {plan && <a class="drawing" data-plan={'Denah '+unit.name} href={photo(plan,1600)}>
             <Photo file={plan} alt={'Denah lengkap '+unit.name} sizes="(max-width:760px) 38vw, 23vw"/>
@@ -185,6 +185,8 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
     nav a { font-size:13px }
     .cover { height:clamp(290px,72vw,440px) }
     .units nav { max-width:none }
+    article + article, #galeri, .amenities, .siteplan { content-visibility:auto; contain-intrinsic-block-size:auto 540px }
+    .amenities, .siteplan { contain-intrinsic-block-size:auto 375px }
     article,.amenities { grid-template-columns:minmax(0,1fr); gap:25px }
     .pair { min-height:60vw; gap:8px }
     dl { margin:22px 0; gap:15px }

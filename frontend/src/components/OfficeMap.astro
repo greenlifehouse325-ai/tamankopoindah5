@@ -41,21 +41,25 @@ const embed = 'https://maps.google.com/maps?' + new URLSearchParams({
       </a>
     </div>
     <div class="canvas">
-      <iframe title="Google Maps kantor Taman Kopo Indah III Blok G1 No. 2A" data-map-src={embed}
-        loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      <template data-map-src={embed}>
+        <iframe title="Google Maps kantor Taman Kopo Indah III Blok G1 No. 2A"
+          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </template>
       <noscript><a href={directions}>Buka lokasi di Google Maps</a></noscript>
     </div>
   </div>
   <a class="external" href={mapsExternal} target="_blank" rel="noopener noreferrer">Buka di Google Maps <span aria-hidden="true">↗</span></a>
 </section>
 <script>
-  const map = document.querySelector<HTMLIFrameElement>('[data-map-src]')!;
+  const template = document.querySelector<HTMLTemplateElement>('template[data-map-src]')!;
+  const map = template.content.querySelector('iframe')!;
   const modes = document.querySelector<HTMLElement>('.office-map .modes')!;
   const buttons = modes.querySelectorAll('button');
-  const url = new URL(map.dataset.mapSrc!);
+  const url = new URL(template.dataset.mapSrc!);
   function show(layer: string) {
     url.searchParams.set('t',layer);
     if (map.src !== url.href) map.src = url.href;
+    if (!map.isConnected) template.replaceWith(map);
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===layer)));
   }
   const observer = new IntersectionObserver(([entry])=>{
@@ -63,7 +67,7 @@ const embed = 'https://maps.google.com/maps?' + new URLSearchParams({
     observer.disconnect();
     if (!map.hasAttribute('src')) show('m');
   },{rootMargin:'250px'});
-  observer.observe(map);
+  observer.observe(template.parentElement!);
   modes.hidden=false;
   buttons.forEach(b=>b.onclick=()=>show(b.dataset.layer!));
 </script>

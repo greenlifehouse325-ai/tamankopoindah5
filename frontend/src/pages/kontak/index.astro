@@ -26,7 +26,7 @@ const clusters = [...homes, ...shops].map(place => ({
 ---
 <SiteLayout title="Kontak" description="Hubungi Taman Kopo Indah untuk informasi rumah dan jadwal kunjungan.">
   <PageHero {...heroAssets.kontak} title="Hubungi kami" description="Tanyakan ketersediaan unit atau jadwalkan kunjungan bersama tim pemasaran." action="Tulis pesan" href="#tulis-pesan" />
-  <section class="contact-page" id="tulis-pesan" aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:visible={{rootMargin:"-1px"}} /></section>
+  <section class="contact-page" id="tulis-pesan" data-scroll-reveal aria-labelledby="contact-title"><ContactForm contact={contact} clusters={clusters} client:visible={{rootMargin:"-1px"}} /></section>
   <OfficeMap />
   <section class="estate-block estate-twocol visit" aria-labelledby="visit-heading">
     <div data-scroll-reveal>
