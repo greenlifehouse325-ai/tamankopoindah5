@@ -5,15 +5,39 @@
 }
 .tki-team-row h2 { margin:0; font-size:clamp(29px,2.55vw,46px); line-height:1.08; letter-spacing:-.055em; font-weight:550 }
 .tki-team-row a {
+  position:relative;
   display:flex; justify-content:space-between; align-items:center; gap:10px;
   border-bottom:1px solid #c4d2c9; min-height:58px; padding-inline:4px;
   font-size:clamp(17px,1.5vw,26px); font-weight:550; letter-spacing:-.035em;
-  transition:border-color .24s;
+  transition:color .28s var(--ease);
 }
-.tki-team-row a>span { display:inline-flex; align-items:center; gap:8px; font-size:clamp(14px,1vw,18px); color:#106844; letter-spacing:-.02em }
-.tki-team-row a span span { display:inline-block; font-size:1.18em; transition:transform .25s var(--ease) }
-.tki-team-row a:hover { border-color:currentColor }
-.tki-team-row a:hover span span { transform:translate(2px,-2px) }
+.tki-team-row a::before {
+  content:''; position:absolute; left:0; right:0; bottom:-1px; height:1.5px;
+  pointer-events:none; background:var(--forest);
+  transform:scaleX(0); transform-origin:left center;
+  transition:transform .46s var(--ease);
+}
+.tki-team-row a::after {
+  content:''; position:absolute; left:0; right:0; top:0; height:1px;
+  pointer-events:none; background:var(--forest); opacity:.3;
+  transform:scaleX(0); transform-origin:right center;
+  transition:transform .46s var(--ease);
+}
+.tki-team-row a>span {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:clamp(14px,1vw,18px); color:#106844; letter-spacing:-.02em;
+  transition:color .28s var(--ease);
+}
+.tki-team-row a span span { display:inline-block; font-size:1.18em; transition:transform .34s var(--ease) }
+@media(hover:hover) {
+  .tki-team-row a:hover::before,
+  .tki-team-row a:hover::after { transform:scaleX(1) }
+  .tki-team-row a:hover>span { color:var(--forest) }
+  .tki-team-row a:hover span span { transform:translate(3px,-3px) }
+}
+.tki-team-row a:is(:focus-visible,:active)::before,
+.tki-team-row a:is(:focus-visible,:active)::after { transform:scaleX(1) }
+.tki-team-row a:is(:focus-visible,:active)>span { color:var(--forest) }
 .tki-footer {
   --accent:#65e6a1;
   padding:0 var(--side) clamp(16px,2.7vw,52px);
@@ -32,7 +56,25 @@
 .tki-footer-card a:hover,.tki-footer-office a { color:var(--accent) }
 .tki-footer-hours { margin-top:20px }
 .tki-footer-office p { max-width:28ch }
-.tki-footer-contact a { margin-bottom:14px; overflow-wrap:anywhere }
+.tki-footer-contact a {
+  position:relative;
+  margin-bottom:14px; padding:4px 0 8px; overflow-wrap:anywhere;
+  transition:color .26s var(--ease);
+}
+.tki-footer-contact a::before {
+  content:''; position:absolute; left:0; right:0; bottom:0; height:1px;
+  pointer-events:none; background:#ffffff24;
+  transform:scaleX(0); transform-origin:right center;
+  transition:transform .38s var(--ease);
+}
+.tki-footer-contact a::after {
+  content:''; position:absolute; left:0; right:0; bottom:0; height:1px;
+  pointer-events:none; background:var(--accent);
+  transform:scaleX(0); transform-origin:left center;
+  transition:transform .46s var(--ease);
+}
+.tki-footer-contact a:is(:hover,:focus-visible)::before,
+.tki-footer-contact a:is(:hover,:focus-visible)::after { transform:scaleX(1) }
 .tki-footer-contact svg {
   padding:10px; flex:none; fill:none; stroke:white; stroke-width:1.65;
   border-radius:50%; background:var(--whatsapp-green); transition:transform .3s var(--ease);
@@ -71,4 +113,14 @@
   .tki-footer-bottom { padding-right:42px }
   .tki-footer-brand { font-size:16px }
   .tki-footer-brand img { width:30px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .tki-team-row a,
+  .tki-team-row a::before,
+  .tki-team-row a::after,
+  .tki-team-row a>span,
+  .tki-team-row a span span,
+  .tki-footer-contact a,
+  .tki-footer-contact a::before,
+  .tki-footer-contact a::after { transition:none }
 }

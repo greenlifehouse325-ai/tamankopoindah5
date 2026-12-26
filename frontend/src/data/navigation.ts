@@ -1,3 +1,5 @@
+import { whatsapp } from './estate';
+
 export const navigation = [
   { title: 'Beranda', href: '/' },
   { title: 'Hunian', href: '/hunian/' },
@@ -7,4 +9,4 @@ export const navigation = [
   { title: 'Kontak', href: '/kontak/' },
 ];
 
-export const booking = 'https://wa.me/628112290809?text=Halo%2C%20saya%20ingin%20menjadwalkan%20kunjungan%20ke%20Taman%20Kopo%20Indah.';
+export const booking = whatsapp('saya ingin menjadwalkan kunjungan ke Taman Kopo Indah.');

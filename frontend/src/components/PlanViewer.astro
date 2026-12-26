@@ -52,8 +52,8 @@ const { flora } = Astro.props;
       e.preventDefault();
       dialog.querySelector('h2')!.textContent = img.alt = link.dataset.plan!;
       img.src = link.href;
-      const map = link.pathname.includes('/peta-kawasan-') ? 'area'
-        : link.pathname.includes('/peta-gardenville.') ? 'block' : '';
+      const map = link.dataset.floraMap || (link.pathname.includes('/peta-kawasan-') ? 'area'
+        : link.pathname.includes('/peta-gardenville.') ? 'block' : '');
       sheet.querySelectorAll<HTMLElement>('[data-flora]').forEach(pin => pin.hidden=pin.dataset.flora!==map);
       dialog.showModal();
       magnify(false);

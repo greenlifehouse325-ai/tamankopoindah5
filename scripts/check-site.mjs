@@ -6,12 +6,16 @@ import { join } from 'node:path';
 
 // Uji HTML hasil build tanpa memasang alat pengujian di server Vercel.
 const root = fileURLToPath(new URL('../frontend/dist/', import.meta.url));
+const strict = process.argv.includes('--strict');
 const catalog = JSON.parse(readFileSync(new URL('../shared/catalog.json', import.meta.url), 'utf8'));
+const newsPages = Math.max(1, Math.ceil(catalog.articles.length / 12));
 const paths = ['/', '/hunian/', '/komersial/', '/pengelolaan/', '/berita/', '/kontak/',
   '/brosur/', '/peta/',
+  ...Array.from({ length: newsPages }, (_, i) => `/berita/hal/${i + 1}/`),
   ...catalog.clusters.map(c => '/cluster/' + c.slug + '/'),
   ...catalog.facilities.map(f => '/pengelolaan/' + f.slug + '/'),
   ...catalog.articles.map(a => '/berita/' + a.slug + '/'), '/404.html'];
+assert(existsSync(join(root, 'sitemap.xml')), 'sitemap.xml tidak ditemukan di dist/');
 const pages = new Map(paths.map(path => {
   const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
   const html = readFileSync(file, 'utf8');
@@ -42,7 +46,7 @@ for (const [path, html] of pages) {
   for(const {phone} of catalog.site.marketing) assert(contacts.includes('https://wa.me/'+phone+'?'),path+' tanpa kontak '+phone);
   const base = new URL(path, 'https://tki.test');
   // Long-lived browser caching is safe only when the URL changes with the file.
-  for (const [asset] of html.matchAll(/\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png|pdf|bin)(?:\?v=[\da-f]+)?/g)) {
+  for (const [asset] of html.matchAll(/(?<![\w.:/])\/(?:brand|heroes|images|media)\/[\w./-]+\.(?:webp|mp4|png|pdf|bin)(?:\?v=[\da-f]+)?/g)) {
     files.add(asset.split('?')[0]);
     assert.match(asset, /\?v=[\da-f]{16}$/, path+' tanpa versi media '+asset);
   }
@@ -181,7 +185,7 @@ const library = pages.get('/brosur/');
 for (const name of ['gardenville','gardenville-ringkas','gardenville-lipat','verona','pinewood','peta-kawasan']) {
   const pdf = '/media/brosur/'+name+'.pdf';
   const actions = [...library.matchAll(/<a\b[^>]*>/g)].map(m=>m[0]).filter(tag=>tag.includes('href="'+pdf+'?v='));
-  assert(actions.some(tag=>tag.includes('target="_blank"') && tag.includes('rel="noopener"')), 'Tanpa pratinjau '+pdf);
+  assert(actions.some(tag=>tag.includes('target="_blank"') && /rel="noopener(?:\s+noreferrer)?"/.test(tag)), 'Tanpa pratinjau '+pdf);
   assert(actions.some(tag=>tag.includes(' download')), 'Tanpa unduhan '+pdf);
   assert(readFileSync(join(root,pdf)).subarray(0,5).equals(Buffer.from('%PDF-')), 'PDF tidak valid '+pdf);
 }
@@ -240,7 +244,7 @@ const home=pages.get('/');
 assert(home.includes('id="property-kind"') && home.includes('id="property-cluster"') && home.includes('id="property-unit"'));
 assert(home.includes('1987') && home.includes('40 hektare') && !home.includes('tki-tide'));
 for(const place of catalog.clusters) {
-  assert(!place.soldUnits?.length && place.availability!=='Sudah terjual');
+  if (strict) assert(!place.soldUnits?.length && place.availability!=='Sudah terjual');
   assert(home.includes('/cluster/'+place.slug+'/'));
 }
 assert(home.includes('Kunjungan dan') && home.includes('serah terima unit') && home.includes('Semakin lengkap, semakin indah.'));

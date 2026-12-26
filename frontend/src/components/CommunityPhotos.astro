@@ -2,7 +2,8 @@
 import DeferredSource from './DeferredSource.astro';
 import RailControls from './RailControls.astro';
 import { photo } from '../data/estate';
-const items = [
+import { catalogData } from '../data/source';
+const fallbackItems = [
   {title:'Pemeriksaan unit', start:0, file:''},
   {title:'Penandatanganan dokumen', start:9, file:'pengunjung-mengisi-formulir'},
   {title:'Penyerahan kunci', start:13, file:'konsultasi-pengunjung'},
@@ -10,6 +11,13 @@ const items = [
   {title:'Konsultasi dengan tim pemasaran', file:'konsultasi-marketing'},
   {title:'Pertemuan dengan pengunjung', file:'acara-pengunjung-01'},
 ];
+const items = catalogData.handoverChapters?.length
+  ? catalogData.handoverChapters.map(c => ({
+      title: c.title,
+      start: c.video_slug ? (c.start_seconds ?? 0) : undefined,
+      file: c.image_key,
+    }))
+  : fallbackItems;
 ---
 <section class="estate-dark" id="pertemuan" aria-labelledby="community-heading">
   <div class="estate-head" data-scroll-reveal>
@@ -18,13 +26,15 @@ const items = [
   </div>
   <div id="serah-terima" class="chapters" data-lenis-prevent-horizontal data-scroll-reveal>
     {items.map(({title,start,file})=>{
-      const pic='beranda/galeri-kegiatan/'+file;
+      const isDirect = !file || file.startsWith('/') || file.startsWith('http');
+      const pic = isDirect ? file : (file.includes('/') ? file : 'beranda/galeri-kegiatan/'+file);
+      const src480 = file ? (isDirect ? file : photo(pic,480)) : '/media/tradepoint-unit.webp';
       return <figure>
         <picture>
           <DeferredSource/>
-          <img src={file?photo(pic,480):'/media/tradepoint-unit.webp'}
-          srcset={file?photo(pic,480)+' 480w, '+photo(pic,960)+' 960w':undefined}
-          sizes={file?'(max-width:760px) 80vw, (max-width:940px) 42vw, 30vw':undefined}
+          <img src={src480}
+          srcset={file && !isDirect ? photo(pic,480)+' 480w, '+photo(pic,960)+' 960w' : undefined}
+          sizes={file && !isDirect ? '(max-width:760px) 80vw, (max-width:940px) 42vw, 30vw' : undefined}
           alt="" loading="lazy" decoding="async" width="480" height="720" />
         </picture>
         <figcaption>{title}</figcaption>

@@ -1,18 +1,20 @@
 # Taman Kopo Indah V
 
-Astro menghasilkan 28 halaman statis yang terdiri dari enam halaman utama, tiga proyek, enam kategori fasilitas, 12 artikel, dan halaman 404. Navigasi menggunakan HTML dan JavaScript. React menangani formulir Kontak saat dibutuhkan. Data halaman berasal dari `shared/catalog.json`. Frontend statis dapat berjalan sendiri. API NestJS di `backend/` memakai server dan penyimpanan terpisah.
+Astro menghasilkan 30 halaman statis yang terdiri dari delapan halaman utama, tiga proyek, enam kategori fasilitas, 12 artikel, dan halaman 404. Navigasi menggunakan HTML dan JavaScript. React menangani formulir Kontak saat dibutuhkan. Data halaman berasal dari `shared/catalog.json`. Frontend statis dapat berjalan sendiri. Backend **Rust Modular Monolith** (`Axum 0.8 + PostgreSQL 17 + Object Storage S3/Local`) berada di `backend/`, dan **Dashboard Admin** (`Vite + React 19 + Tailwind CSS 4`) berada di `dashboard/`.
 
 ## Pengembangan
 
-Gunakan Node.js sesuai `.node-version` dan jalankan dari akar repositori.
+Gunakan Node.js sesuai `.node-version` (serta Rust 1.89+ untuk backend) dan jalankan dari akar repositori.
 
 ```powershell
 npm ci
 npm exec --workspace frontend -- astro dev --background
 npm run dev:backend
+# Dashboard Admin (opsional, port 5173)
+npm --prefix dashboard run dev
 ```
 
-Frontend tersedia di [localhost port 4321](http://127.0.0.1:4321/). API lokal memakai port 3000. Untuk fokus pada tampilan saja, cukup jalankan dua perintah pertama.
+Frontend publik tersedia di [localhost port 4321](http://127.0.0.1:4321/), Dashboard Admin di [localhost port 5173](http://127.0.0.1:5173/), dan API lokal di port 3000 (`http://127.0.0.1:3000/api/docs` untuk dokumentasi OpenAPI Scalar). Untuk fokus pada tampilan publik saja, cukup jalankan dua perintah pertama. Lihat [panduan backend](backend/README.md) dan [panduan lokal & server kantor](backend/docs/LOCAL_AND_ONPREM.md).
 
 ## Pengujian
 
@@ -33,6 +35,6 @@ Impor repositori dengan Root Directory di akar proyek. Konfigurasi [vercel.json]
 
 Atur `SITE_URL` jika domain kanonis berbeda dari `https://tamankopoindah.co.id`. Peta memerlukan koneksi ke Google Maps. MP4 berasal dari server situs dan baru diminta ketika pengunjung memilih putar.
 
-Kontak menyiapkan draf di perangkat pengunjung untuk dikirim lewat WhatsApp atau email. Situs statis tidak menulis ke database. Jalankan API NestJS di server dengan penyimpanan persisten jika diperlukan. Jangan sertakan direktori data, kredensial, atau berkas .env di Git.
+Kontak menyiapkan draf di perangkat pengunjung untuk dikirim lewat WhatsApp atau email. Situs statis tidak menulis ke database. Jalankan backend Rust di server lokal/kantor atau cloud dengan PostgreSQL 17 & penyimpanan persisten jika diperlukan. Jangan sertakan direktori data, kredensial, atau berkas .env di Git.
 
 Lihat [panduan frontend](frontend/README.md) dan [sumber video](docs/VIDEO.md).

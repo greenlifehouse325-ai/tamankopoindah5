@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  /* 60-30-10 Architectural 3-Color Palette: Warm Stone Paper + Slate Ink + Emerald & Terracotta */
+  --tki-canvas: #ece9e1;
+  --tki-surface: #f9f8f4;
+  --tki-shell: #1d242c;
+  --tki-shell-elevated: #27303a;
+  --tki-primary: #1b7f52;
+  --tki-accent: #1b7f52;
+  --tki-accent-soft: #e6f4ed;
+  --tki-warm: #c4713b;
+  --tki-warm-soft: #faefe6;
+  --tki-ink: #1d242c;
+  --tki-muted: #5b646f;
+}
+
+.dark {
+  --tki-canvas: #111316;
+  --tki-surface: #181b20;
+  --tki-shell: #15191f;
+  --tki-shell-elevated: #1f252e;
+  --tki-primary: #34d399;
+  --tki-accent: #34d399;
+  --tki-warm: #e39a62;
+  --tki-ink: #eceae4;
+  --tki-muted: #98a2ad;
+}
+
+/* Graceful silk-paper botanical & flowing hill-line artwork (refined, calm, zero glare) */
+.tki-canvas-bg {
+  background-color: var(--tki-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 55% at 88% 8%, rgba(196, 113, 59, 0.085), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 14% 92%, rgba(27, 127, 82, 0.075), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(249, 248, 244, 0.65), transparent 75%),
+    url("data:image/svg+xml,%3Csvg width='720' height='540' viewBox='0 0 720 540' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M-40 430 C 120 340, 260 470, 430 365 S 640 280, 770 355' stroke='%231d242c' stroke-opacity='0.065' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M-40 458 C 135 372, 275 496, 445 394 S 655 314, 770 388' stroke='%23c4713b' stroke-opacity='0.07' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M-40 486 C 150 404, 290 522, 460 422 S 670 346, 770 420' stroke='%231b7f52' stroke-opacity='0.055' stroke-width='0.95' stroke-linecap='round'/%3E%3Cpath d='M520 150 C 570 90, 645 62, 692 22' stroke='%231b7f52' stroke-opacity='0.09' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M598 90 C 585 60, 594 36, 618 22 C 625 50, 618 76, 598 90 Z' stroke='%231b7f52' stroke-opacity='0.085' stroke-width='1' fill='%231b7f52' fill-opacity='0.025'/%3E%3Cpath d='M638 66 C 652 94, 676 102, 700 96 C 686 70, 662 60, 638 66 Z' stroke='%23c4713b' stroke-opacity='0.085' stroke-width='1' fill='%23c4713b' fill-opacity='0.025'/%3E%3Cpath d='M560 120 C 540 100, 520 96, 502 104 C 518 124, 540 130, 560 120 Z' stroke='%231d242c' stroke-opacity='0.07' stroke-width='0.95' fill='%231d242c' fill-opacity='0.015'/%3E%3Ccircle cx='128' cy='116' r='82' stroke='%23c4713b' stroke-opacity='0.05' stroke-width='1'/%3E%3Ccircle cx='128' cy='116' r='118' stroke='%231d242c' stroke-opacity='0.038' stroke-width='0.9'/%3E%3Cpath d='M68 188 C 122 142, 162 110, 214 54' stroke='%231d242c' stroke-opacity='0.05' stroke-width='0.95' stroke-linecap='round'/%3E%3Cpath d='M132 130 C 122 102, 130 82, 150 70 C 156 94, 148 116, 132 130 Z' stroke='%231b7f52' stroke-opacity='0.065' stroke-width='0.9'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 820px 615px;
+  background-position: center, center, center, right bottom;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+
+.dark .tki-canvas-bg {
+  background-color: var(--tki-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 55% at 88% 8%, rgba(227, 154, 98, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 14% 92%, rgba(52, 211, 153, 0.065), transparent 70%),
+    url("data:image/svg+xml,%3Csvg width='720' height='540' viewBox='0 0 720 540' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M-40 430 C 120 340, 260 470, 430 365 S 640 280, 770 355' stroke='%23eceae4' stroke-opacity='0.055' stroke-width='1.15' stroke-linecap='round'/%3E%3Cpath d='M-40 458 C 135 372, 275 496, 445 394 S 655 314, 770 388' stroke='%23e39a62' stroke-opacity='0.065' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M-40 486 C 150 404, 290 522, 460 422 S 670 346, 770 420' stroke='%2334d399' stroke-opacity='0.05' stroke-width='0.95' stroke-linecap='round'/%3E%3Cpath d='M520 150 C 570 90, 645 62, 692 22' stroke='%2334d399' stroke-opacity='0.085' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M598 90 C 585 60, 594 36, 618 22 C 625 50, 618 76, 598 90 Z' stroke='%2334d399' stroke-opacity='0.08' stroke-width='1' fill='%2334d399' fill-opacity='0.025'/%3E%3Cpath d='M638 66 C 652 94, 676 102, 700 96 C 686 70, 662 60, 638 66 Z' stroke='%23e39a62' stroke-opacity='0.08' stroke-width='1' fill='%23e39a62' fill-opacity='0.025'/%3E%3Ccircle cx='128' cy='116' r='82' stroke='%23e39a62' stroke-opacity='0.05' stroke-width='1'/%3E%3Ccircle cx='128' cy='116' r='118' stroke='%23eceae4' stroke-opacity='0.035' stroke-width='0.9'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 820px 615px;
+  background-position: center, center, right bottom;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--tki-canvas);
+  color: var(--tki-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 114, 128, 0.3) transparent;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}

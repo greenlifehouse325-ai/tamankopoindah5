@@ -5,9 +5,10 @@ interface Props { embedded?:boolean }
 const {embedded=false}=Astro.props;
 const Heading=embedded?'h2':'h1';
 import '../styles/estate.css';
+import { catalogData } from '../data/source';
 
 // Centres of the printed cluster labels in the supplied 960 × 678 master plan.
-const locations=[
+const fallbackLocations = [
   {name:'Gardenville',x:415,y:101,info:'Elara, Edelweiss, Calista, Flora, dan Peony C.',url:'/cluster/gardenville/',title:'Tipe rumah'},
   {name:'Sherwood',x:499,y:254,info:'Di antara Gardenville dan jalur hijau yang mengarah ke Walnut.'},
   {name:'Sommerville',x:353,y:320,info:'Di sisi barat kawasan, di seberang jalur hijau dari Gardenville.',url:'/cluster/grand-sommerville/',title:'Grand Sommerville'},
@@ -19,6 +20,16 @@ const locations=[
   {name:'Springville Avenue',x:785,y:523,info:'Di sisi tenggara kawasan, di antara Springville dan Pinewood.'},
   {name:'Pinewood',x:660,y:590,info:'Di sisi selatan kawasan, dekat kantor pemasaran Taman Kopo Indah V.',url:'/cluster/pinewood-soho/',title:'S.O.H.O. Pinewood'}
 ];
+const locations = catalogData.mapPins?.length
+  ? catalogData.mapPins.map(p => ({
+      name: p.name,
+      x: p.pos_x,
+      y: p.pos_y,
+      info: p.info,
+      url: p.target_url ?? undefined,
+      title: p.target_label ?? undefined,
+    }))
+  : fallbackLocations;
 ---
   <section class:list={['explorer',{embedded}]} id="peta-kawasan" aria-label="Peta interaktif Taman Kopo Indah V">
     <div class="catalog">

@@ -2,6 +2,7 @@
 import FilmRoom from './FilmRoom.astro';
 import Photo from './Photo.astro';
 import { photo } from '../data/estate';
+import { catalogData } from '../data/source';
 import GalleryControls from './GalleryControls.astro';
 const views = [
   ['Lingkungan hunian', [143,144,142,145,146,147,150,149,148]],
@@ -10,9 +11,18 @@ const views = [
   ['Panorama kawasan', [120,121,122,123,124,130,131,132,133]],
   ['Perkembangan kawasan', [190,188,189,139,140,141]],
 ] as const;
-const album = views.flatMap(([label,numbers])=>numbers.map((id,i)=>({
+const fallbackAlbum = views.flatMap(([label,numbers])=>numbers.map((id,i)=>({
   label, index:i, file:'udara-'+id, src:photo('udara-'+id,1600), small:photo('udara-'+id,960)
 }))).sort((a,b)=>a.index-b.index);
+const album = catalogData.estateGallery?.length
+  ? catalogData.estateGallery.map((g, i) => ({
+      label: g.caption || g.group_label,
+      index: i,
+      file: g.image_key,
+      src: photo(g.image_key, 1600),
+      small: photo(g.image_key, 960),
+    }))
+  : fallbackAlbum;
 ---
 <section class="estate-block area" id="kawasan" aria-labelledby="area-heading">
   <div data-scroll-reveal>

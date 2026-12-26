@@ -848,8 +848,27 @@ export async function loadFlora(canvas:HTMLCanvasElement, assets:Assets, signal:
       try {
         const res=await request(url.replace(/\.bin(?=\?|$)/,'.packed.bin'));
         if(res.body){
-          const decoded=res.body.pipeThrough(new DecompressionStream('gzip'));
-          return await new Response(decoded).arrayBuffer();
+          // Guard against unbounded decompression (gzip bomb) on the client (L7).
+          const maxBytes=32*1024*1024;
+          const reader=res.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+          const chunks:Uint8Array[]=[];
+          let total=0;
+          for(;;){
+            const {done,value}=await reader.read();
+            if(done) break;
+            if(!value) continue;
+            total+=value.byteLength;
+            if(total>maxBytes){
+              await reader.cancel();
+              throw new Error('Ukuran mesh terdekompresi melebihi batas aman');
+            }
+            chunks.push(value);
+          }
+          if(total<12) throw new Error('Header mesh 3D tidak lengkap');
+          const out=new Uint8Array(total);
+          let offset=0;
+          for(const chunk of chunks){ out.set(chunk,offset); offset+=chunk.byteLength; }
+          return out.buffer;
         }
       } catch(error) {
         if(signal.aborted) throw error;

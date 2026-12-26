@@ -1,0 +1,796 @@
+//! Composition root for the Taman Kopo Indah unified Rust backend.
+
+pub mod openapi;
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use async_trait::async_trait;
+use axum::extract::{ConnectInfo, Query, Request, State};
+use axum::http::header::{
+    AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, COOKIE, IF_NONE_MATCH, ORIGIN, RANGE,
+};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use tki_audit::{AuditLogEntry, AuditService};
+use tki_config::AppConfig;
+use tki_content::{ContentService, ContentState, SyncStateRecord};
+use tki_http_common::{
+    client_ip_key_with_header, is_valid_request_id, AppError, CursorPage, CursorQuery, RateLimiter,
+};
+use tki_iam::domain::UserBrief;
+use tki_iam::presentation::{authenticate_request, require_permission};
+use tki_iam::{AuthState, IamService};
+use tki_inquiries::{
+    ClusterLookup, InquiriesService, InquiriesState, InquiryAnalytics, InquiryRecord,
+    UserExistsLookup,
+};
+use tki_media::{MediaService, MediaState};
+use tki_models3d::{AssetExistsLookup, Models3dService, Models3dState};
+use tki_storage::ObjectStorage;
+use tower::ServiceBuilder;
+use tower_http::compression::CompressionLayer;
+use tower_http::cors::CorsLayer;
+use tower_http::limit::RequestBodyLimitLayer;
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
+use tower_http::set_header::SetResponseHeaderLayer;
+use tower_http::timeout::TimeoutLayer;
+use tower_http::trace::TraceLayer;
+use utoipa::{OpenApi, ToSchema};
+use utoipa_scalar::{Scalar, Servable};
+
+use crate::openapi::ApiDoc;
+
+#[async_trait]
+pub trait ReadinessProbe: Send + Sync {
+    async fn check_db(&self) -> Result<(), String>;
+}
+
+pub struct ContentClusterLookup(pub ContentService);
+
+#[async_trait]
+impl ClusterLookup for ContentClusterLookup {
+    async fn has_cluster(&self, slug: &str) -> Result<bool, String> {
+        Ok(self.0.has_cluster_slug(slug))
+    }
+}
+
+pub struct IamUserLookup(pub IamService);
+
+#[async_trait]
+impl UserExistsLookup for IamUserLookup {
+    async fn is_active_user(&self, id: uuid::Uuid) -> Result<bool, String> {
+        self.0.user_exists_active(id).await
+    }
+}
+
+pub struct MediaAssetLookup(pub MediaService);
+
+#[async_trait]
+impl AssetExistsLookup for MediaAssetLookup {
+    async fn is_active_asset(&self, id: uuid::Uuid) -> Result<bool, String> {
+        self.0.exists_active(id).await
+    }
+    async fn is_active_asset_with_kind(
+        &self,
+        id: uuid::Uuid,
+        allowed_kinds: &[&str],
+    ) -> Result<bool, String> {
+        self.0.exists_active_with_kind(id, allowed_kinds).await
+    }
+}
+
+#[derive(Clone)]
+pub struct AppDeps {
+    pub config: AppConfig,
+    pub probe: Arc<dyn ReadinessProbe>,
+    pub storage: Arc<dyn ObjectStorage>,
+    pub audit: AuditService,
+    pub iam: IamService,
+    pub content: ContentService,
+    pub inquiries: InquiriesService,
+    pub media: MediaService,
+    pub models3d: Models3dService,
+}
+
+#[derive(Clone)]
+struct CoreState {
+    probe: Arc<dyn ReadinessProbe>,
+    storage: Arc<dyn ObjectStorage>,
+    audit: AuditService,
+    iam: IamService,
+    content: ContentService,
+    inquiries: InquiriesService,
+    media: MediaService,
+    models3d: Models3dService,
+    deploy_webhook_url: Option<String>,
+    local_build_command: Option<String>,
+}
+
+#[derive(Clone)]
+struct RateLimitState {
+    limiter: RateLimiter,
+    trust_proxy: bool,
+    trust_proxy_header: Arc<str>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+struct AuditListQuery {
+    q: Option<String>,
+    limit: Option<i64>,
+    cursor: Option<String>,
+}
+
+#[derive(Clone)]
+struct CsrfState {
+    allowed_origins: Arc<Vec<String>>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InfoResponse {
+    pub service: &'static str,
+    pub version: &'static str,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct HealthResponse {
+    pub status: &'static str,
+    pub service: &'static str,
+    pub check: &'static str,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardStatsResponse {
+    pub clusters_count: usize,
+    pub units_count: usize,
+    pub sold_units_count: usize,
+    pub facilities_count: usize,
+    pub articles_count: usize,
+    pub brochures_count: usize,
+    pub videos_count: usize,
+    pub models3d_count: usize,
+    pub assets_count: usize,
+    pub inquiries_new_count: usize,
+    pub inquiries_total_count: usize,
+    pub inquiry_analytics: InquiryAnalytics,
+    pub sync_state: SyncStateRecord,
+    pub storage_backend: String,
+    pub recent_inquiries: Vec<InquiryRecord>,
+    pub recent_audit_logs: Vec<AuditLogEntry>,
+}
+
+/// Assemble the complete Axum router with OWASP API security headers, strict CORS,
+/// CSRF origin guard for cookie sessions, per-route body limits, and OpenAPI Scalar docs.
+pub fn build_app(deps: AppDeps) -> Router {
+    let is_prod = deps.config.env.is_production();
+    let core_state = CoreState {
+        probe: Arc::clone(&deps.probe),
+        storage: Arc::clone(&deps.storage),
+        audit: deps.audit.clone(),
+        iam: deps.iam.clone(),
+        content: deps.content.clone(),
+        inquiries: deps.inquiries.clone(),
+        media: deps.media.clone(),
+        models3d: deps.models3d.clone(),
+        deploy_webhook_url: deps.config.deploy_webhook_url.clone(),
+        local_build_command: deps.config.local_build_command.clone(),
+    };
+
+    let content_state = ContentState {
+        service: deps.content.clone(),
+        iam: deps.iam.clone(),
+    };
+    let inquiries_state = InquiriesState {
+        service: deps.inquiries.clone(),
+        iam: deps.iam.clone(),
+        submit_limiter: RateLimiter::new(5, Duration::from_secs(60)),
+        trust_proxy: deps.config.trust_proxy,
+    };
+    let auth_state = AuthState {
+        iam: deps.iam.clone(),
+        login_limiter: RateLimiter::new(10, Duration::from_secs(60)),
+        session_limiter: RateLimiter::new(30, Duration::from_secs(60)),
+        trust_proxy: deps.config.trust_proxy,
+        secure_cookies: is_prod,
+    };
+    let max_upload_bytes =
+        usize::try_from(deps.config.storage.max_upload_bytes).unwrap_or(250 * 1024 * 1024);
+    let media_state = MediaState {
+        service: deps.media.clone(),
+        iam: deps.iam.clone(),
+        max_upload_bytes,
+    };
+    let models3d_state = Models3dState {
+        service: deps.models3d.clone(),
+        iam: deps.iam.clone(),
+    };
+
+    let admin_extra = Router::new()
+        .route("/audit-logs", get(list_audit_logs_handler))
+        .route("/dashboard/stats", get(dashboard_stats_handler))
+        .route("/users", get(list_users_brief_handler))
+        .route("/sync/publish", post(trigger_sync_publish_handler))
+        .with_state(core_state.clone());
+
+    let admin_v1 = Router::new()
+        .merge(tki_content::admin_router(content_state.clone()))
+        .merge(tki_inquiries::admin_router(inquiries_state.clone()))
+        .merge(tki_media::admin_router(media_state.clone()))
+        .merge(tki_models3d::admin_router(models3d_state.clone()))
+        .merge(admin_extra)
+        .layer(SetResponseHeaderLayer::overriding(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ));
+
+    let v1_json = Router::new()
+        .nest("/auth", tki_iam::presentation::router(auth_state))
+        .nest("/admin", admin_v1)
+        .merge(tki_models3d::public_router(models3d_state));
+
+    let proxy_header: Arc<str> = Arc::from(deps.config.trust_proxy_header.as_str());
+    let global_limiter = RateLimitState {
+        limiter: RateLimiter::new(120, Duration::from_secs(60)),
+        trust_proxy: deps.config.trust_proxy,
+        trust_proxy_header: Arc::clone(&proxy_header),
+    };
+    let asset_limiter = RateLimitState {
+        limiter: RateLimiter::new(600, Duration::from_secs(60)),
+        trust_proxy: deps.config.trust_proxy,
+        trust_proxy_header: proxy_header,
+    };
+    let csrf_state = CsrfState {
+        allowed_origins: Arc::new(deps.config.frontend_origins.clone()),
+    };
+
+    // Strict JSON payload limit (default 2 MiB), 30s timeout, and gzip/br compression (#58, #94).
+    let api_json_router = Router::new()
+        .route("/", get(get_info_handler))
+        .route("/health", get(get_health_handler))
+        .route("/ready", get(get_ready_handler))
+        .with_state(core_state)
+        .merge(tki_content::public_router(content_state))
+        .merge(tki_inquiries::public_router(inquiries_state))
+        .nest("/v1", v1_json)
+        .fallback(json_not_found_handler)
+        .method_not_allowed_fallback(json_not_found_handler)
+        .layer(
+            ServiceBuilder::new()
+                .layer(CompressionLayer::new())
+                .layer(middleware::from_fn_with_state(
+                    csrf_state,
+                    cookie_csrf_origin_mw,
+                ))
+                .layer(middleware::from_fn_with_state(
+                    global_limiter.clone(),
+                    global_rate_limit_mw,
+                ))
+                .layer(SetResponseHeaderLayer::if_not_present(
+                    http::header::CONTENT_SECURITY_POLICY,
+                    HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'"),
+                ))
+                .layer(middleware::from_fn(normalize_timeout_mw))
+                .layer(TimeoutLayer::with_status_code(
+                    StatusCode::REQUEST_TIMEOUT,
+                    Duration::from_secs(30),
+                ))
+                .layer(middleware::from_fn(normalize_json_error_mw))
+                .layer(RequestBodyLimitLayer::new(deps.config.max_json_body_bytes)),
+        );
+
+    // Local disk storage router keeps generous asset rate limit, 10-minute upload timeout, and CSP sandbox (#32, #58, #80).
+    let local_storage_api = tki_media::local_storage_router(media_state).layer(
+        ServiceBuilder::new()
+            .layer(middleware::from_fn_with_state(
+                asset_limiter,
+                global_rate_limit_mw,
+            ))
+            .layer(SetResponseHeaderLayer::if_not_present(
+                http::header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'; sandbox"),
+            ))
+            .layer(middleware::from_fn(normalize_timeout_mw))
+            .layer(TimeoutLayer::with_status_code(
+                StatusCode::REQUEST_TIMEOUT,
+                Duration::from_secs(600),
+            )),
+    );
+
+    let cors = build_cors(&deps.config.frontend_origins);
+    let x_request_id = HeaderName::from_static("x-request-id");
+
+    let mut router = Router::new()
+        .nest("/api/v1/storage/local", local_storage_api)
+        .nest("/api", api_json_router);
+
+    // Expose interactive API docs and OpenAPI schema only when explicitly enabled
+    // (on by default in development, disabled by default in production).
+    if deps.config.enable_api_docs {
+        let docs_router = Router::new()
+            .merge(Scalar::with_url("/api/docs", ApiDoc::openapi()))
+            .route("/api-docs/openapi.json", get(openapi_json_handler))
+            .layer(middleware::from_fn_with_state(
+                global_limiter,
+                global_rate_limit_mw,
+            ));
+        router = router.merge(docs_router);
+    }
+
+    router = router.fallback(json_not_found_handler).layer(
+        ServiceBuilder::new()
+            .layer(middleware::from_fn(sanitize_request_id_mw))
+            .layer(SetRequestIdLayer::new(
+                x_request_id.clone(),
+                MakeRequestUuid,
+            ))
+            .layer(PropagateRequestIdLayer::new(x_request_id))
+            .layer(TraceLayer::new_for_http().make_span_with(|req: &Request| {
+                tracing::info_span!(
+                    "http_request",
+                    method = %req.method(),
+                    path = %req.uri().path()
+                )
+            }))
+            .layer(cors)
+            .layer(SetResponseHeaderLayer::overriding(
+                http::header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            ))
+            .layer(SetResponseHeaderLayer::overriding(
+                http::header::X_FRAME_OPTIONS,
+                HeaderValue::from_static("DENY"),
+            ))
+            .layer(SetResponseHeaderLayer::overriding(
+                HeaderName::from_static("x-xss-protection"),
+                HeaderValue::from_static("0"),
+            ))
+            .layer(SetResponseHeaderLayer::overriding(
+                HeaderName::from_static("permissions-policy"),
+                HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
+            ))
+            .layer(SetResponseHeaderLayer::overriding(
+                http::header::REFERRER_POLICY,
+                HeaderValue::from_static("strict-origin-when-cross-origin"),
+            )),
+    );
+
+    if is_prod {
+        router = router.layer(SetResponseHeaderLayer::overriding(
+            http::header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=63072000; includeSubDomains; preload"),
+        ));
+    }
+
+    router
+}
+
+fn build_cors(origins: &[String]) -> CorsLayer {
+    let allowed: Vec<HeaderValue> = origins
+        .iter()
+        .filter_map(|origin| origin.parse::<HeaderValue>().ok())
+        .collect();
+    CorsLayer::new()
+        .allow_origin(allowed)
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([
+            AUTHORIZATION,
+            CONTENT_TYPE,
+            RANGE,
+            IF_NONE_MATCH,
+            HeaderName::from_static("x-api-key"),
+            HeaderName::from_static("x-request-id"),
+        ])
+        .expose_headers([
+            http::header::ACCEPT_RANGES,
+            http::header::CONTENT_RANGE,
+            http::header::ETAG,
+            HeaderName::from_static("x-request-id"),
+        ])
+}
+
+async fn cookie_csrf_origin_mw(
+    State(state): State<CsrfState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let is_mutating = matches!(
+        *req.method(),
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    );
+    let has_explicit_auth =
+        req.headers().contains_key(AUTHORIZATION) || req.headers().contains_key("x-api-key");
+    let has_auth_cookie = req
+        .headers()
+        .get(COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|raw| raw.contains("tki_access=") || raw.contains("tki_refresh="));
+
+    // Defense-in-depth CSRF check for browser cookie sessions on state-changing requests.
+    if is_mutating && !has_explicit_auth && has_auth_cookie {
+        let origin_ok = req
+            .headers()
+            .get(ORIGIN)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|origin| {
+                state
+                    .allowed_origins
+                    .iter()
+                    .any(|allowed| allowed == origin)
+            });
+        if !origin_ok {
+            return AppError::Forbidden(
+                "Origin permintaan tidak diizinkan (CSRF check).".to_owned(),
+            )
+            .into_response();
+        }
+    }
+
+    next.run(req).await
+}
+
+async fn sanitize_request_id_mw(mut req: Request, next: Next) -> Response {
+    let header_name = HeaderName::from_static("x-request-id");
+    let invalid = req.headers().get(&header_name).is_some_and(|val| {
+        val.to_str()
+            .ok()
+            .is_none_or(|raw| !is_valid_request_id(raw.trim()))
+    });
+    if invalid {
+        req.headers_mut().remove(&header_name);
+    }
+    next.run(req).await
+}
+
+async fn global_rate_limit_mw(
+    State(state): State<RateLimitState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let key = client_ip_key_with_header(
+        req.headers(),
+        req.extensions().get::<ConnectInfo<SocketAddr>>(),
+        state.trust_proxy,
+        &state.trust_proxy_header,
+    );
+    if !state.limiter.check(&key) {
+        return AppError::TooManyRequests(
+            "Terlalu banyak permintaan. Coba lagi sebentar.".to_owned(),
+        )
+        .into_response();
+    }
+    next.run(req).await
+}
+
+async fn normalize_timeout_mw(req: Request, next: Next) -> Response {
+    let res = next.run(req).await;
+    if res.status() != StatusCode::REQUEST_TIMEOUT {
+        return res;
+    }
+    let is_json = res
+        .headers()
+        .get(CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|ct| ct.to_ascii_lowercase().starts_with("application/json"));
+    if is_json {
+        return res;
+    }
+    Response::builder()
+        .status(StatusCode::REQUEST_TIMEOUT)
+        .header(
+            CONTENT_TYPE,
+            HeaderValue::from_static("application/json; charset=utf-8"),
+        )
+        .body(axum::body::Body::from(
+            serde_json::json!({
+                "statusCode": 408,
+                "error": "Request Timeout",
+                "message": "Waktu permintaan habis. Silakan coba lagi."
+            })
+            .to_string(),
+        ))
+        .unwrap_or(res)
+}
+
+async fn normalize_json_error_mw(req: Request, next: Next) -> Response {
+    let res = next.run(req).await;
+    let is_json = res
+        .headers()
+        .get(CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|ct| ct.to_ascii_lowercase().starts_with("application/json"));
+    if is_json {
+        return res;
+    }
+
+    match res.status() {
+        StatusCode::BAD_REQUEST => {
+            AppError::BadRequest("Format JSON tidak valid.".to_owned()).into_response()
+        }
+        StatusCode::PAYLOAD_TOO_LARGE => {
+            AppError::PayloadTooLarge("Ukuran permintaan melebihi batas maksimum.".to_owned())
+                .into_response()
+        }
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => Response::builder()
+            .status(StatusCode::UNSUPPORTED_MEDIA_TYPE)
+            .header(
+                CONTENT_TYPE,
+                HeaderValue::from_static("application/json; charset=utf-8"),
+            )
+            .body(axum::body::Body::from(
+                serde_json::json!({
+                    "statusCode": 415,
+                    "error": "Unsupported Media Type",
+                    "message": "Content-Type harus application/json."
+                })
+                .to_string(),
+            ))
+            .unwrap_or(res),
+        StatusCode::UNPROCESSABLE_ENTITY => Response::builder()
+            .status(StatusCode::UNPROCESSABLE_ENTITY)
+            .header(
+                CONTENT_TYPE,
+                HeaderValue::from_static("application/json; charset=utf-8"),
+            )
+            .body(axum::body::Body::from(
+                serde_json::json!({
+                    "statusCode": 422,
+                    "error": "Unprocessable Entity",
+                    "message": "Data permintaan tidak sesuai format yang diharapkan."
+                })
+                .to_string(),
+            ))
+            .unwrap_or(res),
+        _ => res,
+    }
+}
+
+#[utoipa::path(get, path = "/api", responses((status = 200, body = InfoResponse)), tag = "system")]
+async fn get_info_handler() -> Json<InfoResponse> {
+    Json(InfoResponse {
+        service: "taman-kopo-indah-api",
+        version: "0.1.0",
+    })
+}
+
+#[utoipa::path(get, path = "/api/health", responses((status = 200, body = HealthResponse)), tag = "system")]
+async fn get_health_handler() -> Json<HealthResponse> {
+    Json(HealthResponse {
+        status: "ok",
+        service: "taman-kopo-indah-api",
+        check: "liveness",
+    })
+}
+
+#[utoipa::path(get, path = "/api/ready", responses((status = 200), (status = 503)), tag = "system")]
+async fn get_ready_handler(State(state): State<CoreState>) -> impl IntoResponse {
+    let db_ok = state.probe.check_db().await;
+    let storage_ok = state.storage.health_check().await;
+    let cache_ok = state.content.is_cache_ready();
+    let ready = db_ok.is_ok() && storage_ok.is_ok() && cache_ok;
+    let status = if ready {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    (
+        status,
+        Json(json!({
+            "status": if ready { "ready" } else { "degraded" },
+            "database": if db_ok.is_ok() { "ok" } else { "error" },
+            "storage": if storage_ok.is_ok() { "ok" } else { "error" },
+            "cache": if cache_ok { "ok" } else { "warming" },
+            "storageBackend": state.storage.backend_name(),
+        })),
+    )
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/dashboard/stats",
+    responses((status = 200, body = DashboardStatsResponse)),
+    security(("bearer_auth" = [])),
+    tag = "admin-dashboard"
+)]
+async fn dashboard_stats_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+) -> Result<Json<DashboardStatsResponse>, AppError> {
+    // Allow any authenticated dashboard operator; return fields scoped to permissions (#84).
+    let principal = authenticate_request(&state.iam, &headers).await?;
+    let can_content = principal.has_permission("content:read");
+    let can_models = principal.has_permission("models3d:read");
+    let can_media = principal.has_permission("media:read");
+    let can_inquiries = principal.has_permission("inquiries:read");
+    let can_audit = principal.has_permission("audit:read");
+
+    let counts = if can_content {
+        state.content.count_all().await?
+    } else {
+        tki_content::ContentCounts::default()
+    };
+    let sync_state = if can_content {
+        state.content.get_sync_state().await?
+    } else {
+        SyncStateRecord {
+            dirty: false,
+            pending_changes: 0,
+            last_change_at: None,
+            last_publish_at: None,
+            last_publish_status: "idle".to_owned(),
+            last_publish_error: None,
+        }
+    };
+    let models3d_count = if can_models {
+        state.models3d.count_all().await?
+    } else {
+        0
+    };
+    let assets_count = if can_media {
+        state.media.count_active().await?
+    } else {
+        0
+    };
+    let (recent_inquiries, inquiry_analytics) = if can_inquiries {
+        let analytics = state.inquiries.analytics().await?;
+        let recent = state.inquiries.list_admin(None, 6, None).await?.items;
+        (recent, analytics)
+    } else {
+        (Vec::new(), InquiryAnalytics::default())
+    };
+    let recent_audit_logs = if can_audit {
+        state.audit.list_recent(8, None).await?.items
+    } else {
+        Vec::new()
+    };
+
+    Ok(Json(DashboardStatsResponse {
+        clusters_count: counts.clusters_count,
+        units_count: counts.units_count,
+        sold_units_count: counts.sold_units_count,
+        facilities_count: counts.facilities_count,
+        articles_count: counts.articles_count,
+        brochures_count: counts.brochures_count,
+        videos_count: counts.videos_count,
+        models3d_count,
+        assets_count,
+        inquiries_new_count: inquiry_analytics.new_count,
+        inquiries_total_count: inquiry_analytics.total,
+        inquiry_analytics,
+        sync_state,
+        storage_backend: state.storage.backend_name().to_owned(),
+        recent_inquiries,
+        recent_audit_logs,
+    }))
+}
+
+async fn list_users_brief_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<UserBrief>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "inquiries:read").await?;
+    Ok(Json(state.iam.list_active_users().await?))
+}
+
+async fn trigger_sync_publish_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+) -> Result<Json<SyncStateRecord>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:write").await?;
+    state.content.refresh_cache().await?;
+
+    if let Some(webhook) = state.deploy_webhook_url.clone() {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        let res = client
+            .post(&webhook)
+            .header(CONTENT_TYPE, "application/json")
+            .body(r#"{"source":"tki-dashboard"}"#)
+            .send()
+            .await;
+        return match res {
+            Ok(resp) if resp.status().is_success() => {
+                Ok(Json(state.content.mark_sync_published("ok", None).await?))
+            }
+            Ok(resp) => Ok(Json(
+                state
+                    .content
+                    .mark_sync_published("error", Some(&format!("HTTP {}", resp.status())))
+                    .await?,
+            )),
+            Err(err) => Ok(Json(
+                state
+                    .content
+                    .mark_sync_published("error", Some(&err.to_string()))
+                    .await?,
+            )),
+        };
+    }
+
+    if let Some(cmd_line) = state.local_build_command.clone() {
+        tracing::info!(cmd = %cmd_line, "menjalankan perintah rebuild lokal");
+        #[cfg(target_os = "windows")]
+        let output = tokio::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &cmd_line])
+            .output()
+            .await;
+        #[cfg(not(target_os = "windows"))]
+        let output = tokio::process::Command::new("sh")
+            .args(["-c", &cmd_line])
+            .output()
+            .await;
+        return match output {
+            Ok(out) if out.status.success() => {
+                Ok(Json(state.content.mark_sync_published("ok", None).await?))
+            }
+            Ok(out) => Ok(Json(
+                state
+                    .content
+                    .mark_sync_published("error", Some(&format!("Exit {}", out.status)))
+                    .await?,
+            )),
+            Err(err) => Ok(Json(
+                state
+                    .content
+                    .mark_sync_published("error", Some(&err.to_string()))
+                    .await?,
+            )),
+        };
+    }
+
+    // 100% local mode without configured rebuild hook: cache refreshed and snapshot ready.
+    Ok(Json(state.content.mark_sync_published("ok", None).await?))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/audit-logs",
+    params(AuditListQuery),
+    responses((status = 200, body = CursorPage<AuditLogEntry>)),
+    security(("bearer_auth" = [])),
+    tag = "admin-audit"
+)]
+async fn list_audit_logs_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+    Query(query): Query<AuditListQuery>,
+) -> Result<Json<CursorPage<AuditLogEntry>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "audit:read").await?;
+    let page_q = CursorQuery {
+        limit: query.limit,
+        cursor: query.cursor,
+    };
+    let page = state
+        .audit
+        .list_recent_filtered(
+            query.q.as_deref(),
+            page_q.resolved_limit(25, 100),
+            page_q.cursor.as_deref(),
+        )
+        .await?;
+    Ok(Json(page))
+}
+
+async fn openapi_json_handler() -> Json<utoipa::openapi::OpenApi> {
+    Json(ApiDoc::openapi())
+}
+
+async fn json_not_found_handler() -> impl IntoResponse {
+    AppError::NotFound("Rute tidak ditemukan.".to_owned())
+}

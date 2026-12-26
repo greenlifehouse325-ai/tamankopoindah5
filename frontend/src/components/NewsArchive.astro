@@ -1,12 +1,11 @@
 ---
 import Photo from './Photo.astro';
 import { articles, articleUrl, dateText } from '../data/estate';
-const entries = [
-  ...articles.map(item=>({...item,href:articleUrl(item)})),
-];
-const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
+const entries = articles.map(item => ({ ...item, href: articleUrl(item) }));
+const groups = ['Semua', ...new Set(entries.map(a => a.category))];
+const INITIAL_VISIBLE = 12;
 ---
-<section class="estate-block archive" id="arsip" aria-labelledby="archive-title">
+<section class="estate-block archive" id="arsip" aria-labelledby="archive-title" data-page-size={INITIAL_VISIBLE}>
   <div class="estate-head" data-scroll-reveal>
     <h2 class="estate-title" id="archive-title">Arsip berita</h2>
     <label hidden>
@@ -16,14 +15,14 @@ const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
   </div>
   <div class="tools" hidden>
     <div class="estate-chips" role="group" aria-label="Kategori berita">
-      {groups.map((group,i)=><button type="button" data-group={group} aria-pressed={i===0}>{group}</button>)}
+      {groups.map((group,i)=><button type="button" data-group={group.toLocaleLowerCase('id-ID')} aria-pressed={i===0}>{group}</button>)}
     </div>
     <span role="status" aria-live="polite">{entries.length} hasil</span>
   </div>
   <div class="archive-grid">
-    {entries.map(item =>
-      <article data-kind={item.category} data-scroll-reveal>
-        <a href={item.href} target={item.href.startsWith("https:")?"_blank":undefined} rel="noopener">
+    {entries.map((item, idx) =>
+      <article data-kind={item.category.toLocaleLowerCase('id-ID')} hidden={idx >= INITIAL_VISIBLE} data-scroll-reveal>
+        <a href={item.href} target={item.href.startsWith("https:")?"_blank":undefined} rel={item.href.startsWith("https:")?"noopener noreferrer":undefined}>
           <div class="estate-frame">
             <Photo file={item.image} alt="" sizes="(max-width:600px) 28vw, (max-width:930px) 45vw, 30vw"/>
             <span aria-hidden="true">↗</span>
@@ -33,44 +32,70 @@ const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
         </a>
       </article>)}
   </div>
+  <div class="load-more-wrap" hidden={entries.length <= INITIAL_VISIBLE}>
+    <button type="button" class="estate-link load-more">Muat berita lainnya</button>
+    <a class="estate-link" href="/berita/hal/1/">Halaman arsip lengkap</a>
+  </div>
   <div class="empty" hidden>
     <p>Judul belum ditemukan. Coba kata lain atau ubah kategori.</p>
     <button class="estate-link" type="button">Tampilkan semua</button>
   </div>
 </section>
 <script>
-  // Filter Recognition di Portofolio, ditambah pencarian judul.
   const archive = document.querySelector<HTMLElement>('#arsip')!;
   const rows = [...archive.querySelectorAll('article')];
   const controls = archive.querySelector<HTMLElement>('.tools')!;
   const filters = [...controls.querySelectorAll('button')];
   const search = archive.querySelector('input')!;
   const empty = archive.querySelector<HTMLElement>('.empty')!;
+  const moreWrap = archive.querySelector<HTMLElement>('.load-more-wrap')!;
+  const moreBtn = moreWrap.querySelector<HTMLButtonElement>('button')!;
+  const pageSize = Number(archive.dataset.pageSize) || 12;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   let active = filters[0];
-  controls.hidden=false;
-  search.closest('label')!.hidden=false;
-  function filter(button:HTMLButtonElement) {
-    active=button;
-    filters.forEach(f=>f.setAttribute('aria-pressed',String(f===button)));
-    const query=search.value.toLocaleLowerCase('id-ID').trim();
-    let count=0;
+  let visibleLimit = pageSize;
+  controls.hidden = false;
+  search.closest('label')!.hidden = false;
+
+  function filter(button: HTMLButtonElement, resetLimit = true) {
+    active = button;
+    if (resetLimit) visibleLimit = pageSize;
+    filters.forEach(f => f.setAttribute('aria-pressed', String(f === button)));
+    const query = search.value.toLocaleLowerCase('id-ID').trim();
+    const targetGroup = button.dataset.group || '';
+    let matched = 0;
+    let shown = 0;
     for (const row of rows) {
-      const title=row.querySelector('h3')!.textContent!.toLocaleLowerCase('id-ID');
-      row.hidden=(button!==filters[0] && row.dataset.kind!==button.dataset.group) || !title.includes(query);
-      if (row.hidden) continue;
-      const card=row.querySelector('a')!;
-      card.getAnimations().forEach(a=>a.cancel());
-      if (!reduced.matches) card.animate([{opacity:.35,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:350,delay:Math.min(5,count)*35,easing:'ease-out',fill:'backwards'});
-      count++;
+      const title = row.querySelector('h3')!.textContent!.toLocaleLowerCase('id-ID');
+      const matches = (button === filters[0] || row.dataset.kind === targetGroup) && title.includes(query);
+      if (!matches) {
+        row.hidden = true;
+        continue;
+      }
+      matched++;
+      const shouldShow = matched <= visibleLimit;
+      const wasHidden = row.hidden;
+      row.hidden = !shouldShow;
+      if (shouldShow) {
+        shown++;
+        if (wasHidden && !reduced.matches) {
+          const card = row.querySelector('a')!;
+          card.getAnimations().forEach(a => a.cancel());
+          card.animate([{ opacity: .35, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: Math.min(5, shown) * 25, easing: 'ease-out', fill: 'backwards' });
+        }
+      }
     }
-    controls.querySelector('[role=status]')!.textContent=count+' hasil';
-    empty.hidden=count!==0;
+    controls.querySelector('[role=status]')!.textContent = matched + ' hasil';
+    empty.hidden = matched !== 0;
+    moreWrap.hidden = matched <= visibleLimit;
+    moreBtn.textContent = `Muat berita lainnya (${Math.max(0, matched - visibleLimit)} tersisa)`;
   }
-  filters.forEach(button=>button.onclick=()=>filter(button));
-  search.oninput=()=>filter(active);
-  empty.querySelector('button')!.onclick=()=>{ search.value=''; filter(filters[0]); search.focus(); };
-  if (search.value) filter(active);
+
+  filters.forEach(button => button.onclick = () => filter(button, true));
+  search.oninput = () => filter(active, true);
+  moreBtn.onclick = () => { visibleLimit += pageSize; filter(active, false); };
+  empty.querySelector('button')!.onclick = () => { search.value = ''; filter(filters[0], true); search.focus(); };
+  filter(active, true);
 </script>
 <style>
   .archive { background:var(--wash) }
@@ -90,6 +115,7 @@ const groups = ['Semua', ...new Set(entries.map(a=>a.category))];
   .byline { margin:20px 0 12px; color:var(--quiet); font-size:clamp(12px,.93vw,17px); gap:8px; flex-wrap:wrap }
   .byline span { color:var(--fern); font-weight:620 }
   h3 { font-weight:500; margin:0; font-size:clamp(22px,1.9vw,38px); letter-spacing:-.042em; line-height:1.24; text-wrap:pretty }
+  .load-more-wrap { margin-top:36px; display:flex; justify-content:center }
   .empty { padding:40px 0; line-height:1.7 }
   .empty button { margin-top:10px }
   @media(max-width:930px) { .archive-grid { grid-template-columns:1fr 1fr; gap:32px 20px } }

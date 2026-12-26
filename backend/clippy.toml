@@ -1,0 +1,4 @@
+# Allow expect/unwrap/panic inside #[cfg(test)] while strictly denying them in production code.
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+allow-panic-in-tests = true

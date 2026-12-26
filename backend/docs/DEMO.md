@@ -1,0 +1,54 @@
+# Panduan Demo PoC ke Atasan
+
+Dokumen ini memuat alur demo singkat menggunakan **Scalar OpenAPI UI** (`http://127.0.0.1:3000/api/docs` — otomatis nonaktif pada `APP_ENV=production`) atau `curl`/PowerShell untuk mempresentasikan kemampuan backend Rust baru.
+
+## Persiapan Sebelum Demo
+1. Pastikan PostgreSQL 17 (dan MinIO bila memakai `STORAGE_BACKEND=s3`) berjalan.
+2. Jalankan `cargo run --bin tki-seed` (dengan `BOOTSTRAP_ADMIN_PASSWORD` diisi di `.env`).
+3. Jalankan `cargo run --bin tki-api`.
+4. Buka `http://127.0.0.1:3000/api/docs`.
+
+## Skenario Demo (10 Menit)
+
+### 1. Kecepatan & Kesehatan Server
+- `GET /api/health` — liveness check (`< 1 ms` CPU).
+- `GET /api/ready` — mengecek koneksi nyata ke PostgreSQL + Object Storage.
+- `GET /api/clusters?category=residential` — respons JSON langsung dari cache RAM (`< 1 ms` CPU).
+
+### 2. Autentikasi RBAC & Keamanan
+- Coba `POST /api/v1/admin/clusters` tanpa token → **`401 Unauthorized`**.
+- `POST /api/v1/auth/login` dengan email & password admin → dapat `access_token` (JWT pendek) dan `refresh_token` (disimpan sebagai hash di DB).
+- Klik **Authorize** di Scalar UI dan masukkan Bearer `access_token`.
+
+### 3. CRUD Konten Properti
+- Tambah klaster baru via `POST /api/v1/admin/clusters`.
+- Cek `GET /api/clusters` publik → langsung muncul (cache otomatis ter-invalidasi).
+- Tambah unit dengan luas tanah desimal (mis. `82.5 m²`) via `POST /api/v1/admin/clusters/{id}/units`.
+- Perbarui status atau hapus klaster demo.
+
+### 4. Upload Foto / PDF / Model 3D (Presigned Direct Upload)
+1. Minta URL upload:
+   ```powershell
+   $res = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:3000/api/v1/admin/media/presign-upload" `
+     -Headers @{ Authorization = "Bearer $token" } `
+     -ContentType "application/json" `
+     -Body '{"kind":"model3d_mesh","filename":"flora-demo.bin","mime_type":"application/octet-stream","size_bytes":247246}'
+   ```
+2. Upload file biner **langsung** ke `$res.upload_url` (disk lokal / MinIO / Cloudflare R2):
+   ```powershell
+   Invoke-RestMethod -Method Put -Uri $res.upload_url `
+     -ContentType "application/octet-stream" `
+     -InFile "../frontend/public/media/flora/flora.bin"
+   ```
+3. Konfirmasi & validasi integritas biner:
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:3000/api/v1/admin/media/$($res.asset.id)/complete" `
+     -Headers @{ Authorization = "Bearer $token" } `
+     -ContentType "application/json" -Body '{}'
+   ```
+   Backend memverifikasi header biner 3D (`tki_bin_v1`: jumlah vertex `< 65536`, panjang file tepat, indeks segitiga valid) sebelum mengaktifkan aset!
+4. Daftarkan model 3D ke katalog lewat `POST /api/v1/admin/models3d` dan publish lewat `POST /api/v1/admin/models3d/{id}/publish`.
+
+### 5. Audit Trail & Kesiapan Ekspansi
+- `GET /api/v1/admin/audit-logs` → seluruh login, CRUD, dan upload terekam append-only (siap untuk kepatuhan kantor & kontrol CCTV nanti).
+- Jelaskan arsitektur Modular Monolith: modul `office`, `mobile`, dan `cctv` (+ MediaMTX) cukup ditambahkan sebagai crate baru tanpa membongkar kode yang sudah berjalan.

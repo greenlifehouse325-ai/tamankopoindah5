@@ -1,10 +1,16 @@
 ---
 import Photo from './Photo.astro';
-const stops = [
+import { catalogData } from '../data/source';
+type Stop = { title: string; file: string; label: string; text: string };
+const fallbackStops: Stop[] = [
   {title:'Taman bermain anak',file:'bermain',label:'Taman bermain',text:'Anak-anak bisa bermain bersama teman sebaya tanpa harus keluar dari Gardenville.'},
   {title:'Lapangan basket',file:'lapangan',label:'Lapangan dan taman',text:'Ajak keluarga atau tetangga bermain basket di lapangan dekat taman.'},
   {title:'Jogging track',file:'taman',label:'Jalan di tepi taman',text:'Nikmati udara pagi sambil berolahraga di sepanjang taman Gardenville.'},
 ];
+const sectionRec = catalogData.pageSections?.find(s => s.section_key === 'park_walk');
+const stops: Stop[] = Array.isArray(sectionRec?.items) && sectionRec.items.length
+  ? (sectionRec.items as Stop[])
+  : fallbackStops;
 ---
 <section id="ruang-bersama" class="walk estate-dark" aria-label="Ruang bersama di Gardenville">
   <div class="viewport">

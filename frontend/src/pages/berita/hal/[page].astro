@@ -1,0 +1,73 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import Photo from '../../../components/Photo.astro';
+import { articles, articleUrl, dateText, type Article } from '../../../data/estate';
+import '../../../styles/estate.css';
+
+export function getStaticPaths() {
+  const pageSize = 12;
+  const totalPages = Math.max(1, Math.ceil(articles.length / pageSize));
+  return Array.from({ length: totalPages }, (_, idx) => {
+    const page = idx + 1;
+    const slice = articles.slice(idx * pageSize, (idx + 1) * pageSize);
+    return {
+      params: { page: String(page) },
+      props: { page, totalPages, items: slice },
+    };
+  });
+}
+
+interface Props {
+  page: number;
+  totalPages: number;
+  items: Article[];
+}
+
+const { page, totalPages, items } = Astro.props;
+---
+<SiteLayout title={`Berita Halaman ${page}`} description={`Daftar berita Taman Kopo Indah halaman ${page} dari ${totalPages}.`}>
+  <section class="estate-block paged-news" aria-labelledby="paged-title">
+    <div class="estate-head">
+      <div>
+        <a href="/berita/#arsip" class="estate-link">Kembali ke berita utama</a>
+        <h1 class="estate-title" id="paged-title">Arsip Berita · Hal {page}</h1>
+      </div>
+      <span class="estate-meta">{articles.length} artikel total</span>
+    </div>
+    <div class="archive-grid">
+      {items.map((item) => (
+        <article>
+          <a href={articleUrl(item)}>
+            <div class="estate-frame">
+              <Photo file={item.image} alt="" sizes="(max-width:600px) 92vw, (max-width:930px) 45vw, 30vw" />
+            </div>
+            <div class="byline">
+              <span>{item.category}</span>
+              <time datetime={item.date}>{dateText(item.date)}</time>
+            </div>
+            <h2>{item.title}</h2>
+          </a>
+        </article>
+      ))}
+    </div>
+    {totalPages > 1 && (
+      <nav class="pager-nav" aria-label="Halaman arsip berita">
+        {page > 1 && <a class="estate-link" href={`/berita/hal/${page - 1}/`}>Sebelumnya</a>}
+        <span>Halaman {page} dari {totalPages}</span>
+        {page < totalPages && <a class="estate-link" href={`/berita/hal/${page + 1}/`}>Berikutnya</a>}
+      </nav>
+    )}
+  </section>
+</SiteLayout>
+<style>
+  .paged-news { padding-top: calc(var(--nav-height) + 40px); background: var(--wash) }
+  h1 { margin-top: 16px }
+  .archive-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 2.2vw; margin-top: 32px }
+  .estate-frame { aspect-ratio: 1.64 }
+  .byline { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 10px; font-size: 13px; color: var(--quiet) }
+  .byline span { color: var(--fern); font-weight: 600 }
+  h2 { font-size: clamp(20px, 1.7vw, 28px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.25 }
+  .pager-nav { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 48px; font-size: 14px }
+  @media(max-width:930px) { .archive-grid { grid-template-columns: 1fr 1fr } }
+  @media(max-width:600px) { .archive-grid { grid-template-columns: 1fr } }
+</style>

@@ -10,10 +10,12 @@ import '../styles/scrollbar.css';
 import 'lenis/dist/lenis.css';
 import fontUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 
-interface Props { title: string; description: string; footer?: boolean; noindex?:boolean; place?:Cluster }
-const { title, description, footer = true, noindex = false, place } = Astro.props;
-const activePath = place ? (place.category==='commercial'?'/komersial/':'/hunian/') : Astro.url.pathname.replace(/\/?$/, '/');
-const canonical = new URL(Astro.url.pathname, Astro.site);
+interface Props { title: string; description: string; footer?: boolean; noindex?:boolean; place?:Cluster; ogImage?:string }
+const { title, description, footer = true, noindex = false, place, ogImage = '/heroes/beranda.1920.webp' } = Astro.props;
+const normalizedPath = Astro.url.pathname === '/404.html' ? '/404.html' : Astro.url.pathname.replace(/\/?$/, '/');
+const activePath = place ? (place.category==='commercial'?'/komersial/':'/hunian/') : normalizedPath;
+const canonical = new URL(normalizedPath, Astro.site);
+const ogImageUrl = new URL(ogImage, Astro.site);
 ---
 <!doctype html>
 <html lang="id">
@@ -22,6 +24,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={`${title} - Taman Kopo Indah V`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/brand/tki-mark-small.webp" type="image/webp" />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin="anonymous" />

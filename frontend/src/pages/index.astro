@@ -4,6 +4,7 @@ import PropertyHero from '../components/PropertyHero.astro';
 import AreaGallery from '../components/AreaGallery.astro';
 import ClusterRail from '../components/ClusterRail.astro';
 import CommunityPhotos from '../components/CommunityPhotos.astro';
+import FaqSection from '../components/FaqSection.astro';
 import ReadingList from '../components/ReadingList.astro';
 import { picks } from '../data/estate';
 import '../styles/estate.css';
@@ -13,5 +14,6 @@ import '../styles/estate.css';
   <AreaGallery />
   <ClusterRail home />
   <CommunityPhotos />
+  <FaqSection />
   <ReadingList title="Berita Terkini" items={[picks.festival,picks.interior,picks.survey]} />
 </SiteLayout>

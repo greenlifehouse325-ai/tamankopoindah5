@@ -5,7 +5,7 @@ import { films } from '../data/films';
   <video controls playsinline preload="none" aria-label="Video Taman Kopo Indah"></video>
   <button class="close" type="button" aria-label="Kembali ke foto">✕</button>
   <div class="playlist" aria-label="Pilihan video" role="group">
-    {Object.entries(films).map(([id,film])=><button type="button" data-file={'/media/'+id+'.mp4'} data-image={film.poster}>
+    {Object.entries(films).map(([id,film])=><button type="button" data-file={film.video || '/media/'+id+'.mp4'} data-image={film.poster}>
       <span>{film.title}</span><small>{film.duration}</small>
     </button>)}
   </div>
@@ -51,7 +51,7 @@ import { films } from '../data/films';
   video { display:block; width:100%; aspect-ratio:1.52; object-fit:cover }
   video:fullscreen { width:100%; height:100%; object-fit:cover; max-height:none }
   .close { position:absolute; top:10px; right:10px; background:#0009; width:42px; height:42px; border-radius:50% }
-  .playlist { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .playlist { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)) }
   .playlist button { color:#d6dfd8; display:flex; align-items:center; font-size:13px; padding:14px 4px; flex-direction:column; gap:4px; border-top:2px solid transparent }
   .playlist button[aria-pressed=true] { background:#ffffff0c; color:#e0f2c9; border-color:currentColor }
   .cinema :focus-visible { outline-color:white; outline-offset:-4px }

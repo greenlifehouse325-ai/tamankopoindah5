@@ -1,0 +1,379 @@
+---
+import { catalogData } from '../data/source';
+
+interface FaqItem {
+  question: string;
+  answer: string;
+  link?: { label: string; href: string };
+}
+
+const fallbackItems: FaqItem[] = [
+  {
+    question: 'Bagaimana cara menjadwalkan kunjungan ke rumah contoh?',
+    answer:
+      'Anda dapat menghubungi Novi, Ella, atau Neli melalui WhatsApp atau telepon kantor di 022 85449079 untuk menentukan jadwal yang sesuai. Kantor pemasaran berlokasi di Taman Kopo Indah III, Blok G1 No. 2A, dengan jam layanan Senin–Jumat pukul 08.30–16.00 dan Sabtu pukul 08.30–14.00.',
+    link: { label: 'Lihat lokasi kantor', href: '/kontak/#lokasi' },
+  },
+  {
+    question: 'Apa saja tahapan dalam proses serah terima unit?',
+    answer:
+      'Proses serah terima meliputi pemeriksaan kondisi unit bersama, penandatanganan dokumen, serta penyerahan kunci. Untuk kepastian jadwal dan kelengkapan dokumen sesuai tipe unit Anda, silakan mengonfirmasi langsung kepada tim pemasaran.',
+    link: { label: 'Lihat dokumentasi di atas', href: '#pertemuan' },
+  },
+  {
+    question: 'Apakah brosur dan gambaran unit dapat dilihat sebelum berkunjung?',
+    answer:
+      'Ya. Brosur setiap klaster dan peta kawasan tersedia di halaman brosur. Khusus tipe rumah di Gardenville, tersedia pula tampilan 3D yang dapat diakses melalui ponsel maupun komputer.',
+    link: { label: 'Buka brosur dan peta', href: '/brosur/' },
+  },
+  {
+    question: 'Pilihan hunian dan ruang usaha apa saja yang tersedia?',
+    answer:
+      'Untuk hunian, tersedia klaster Gardenville dengan lima tipe rumah satu dan dua lantai (Elara, Edelweiss, Calista, Flora, dan Peony C) serta Grand Sommerville tipe Alpine. Untuk kebutuhan usaha sekaligus tempat tinggal, tersedia S.O.H.O. Pinewood.',
+    link: { label: 'Lihat pilihan hunian', href: '/hunian/' },
+  },
+  {
+    question: 'Bagaimana cara mengetahui ketersediaan unit dan informasi harga terbaru?',
+    answer:
+      'Ketersediaan unit dan ketentuan penawaran dapat berubah sewaktu-waktu. Silakan menghubungi tim pemasaran melalui WhatsApp atau halaman kontak untuk memperoleh informasi terbaru sesuai tipe yang Anda minati.',
+    link: { label: 'Hubungi tim pemasaran', href: '#tim' },
+  },
+  {
+    question: 'Fasilitas apa saja yang tersedia di dalam dan sekitar kawasan?',
+    answer:
+      'Di dalam klaster tersedia taman bermain, lapangan basket, jogging track, sistem satu gerbang, serta keamanan 24 jam. Di sekitar kawasan terdapat akses tol, sekolah, fasilitas kesehatan, pusat kuliner, dan sarana kebutuhan harian.',
+    link: { label: 'Jelajahi fasilitas sekitar', href: '/pengelolaan/' },
+  },
+  {
+    question: 'Sudah berapa lama kawasan Taman Kopo Indah dikembangkan?',
+    answer:
+      'Taman Kopo Indah mulai dikembangkan sejak 1987 di lahan seluas 40 hektare di Bandung Selatan. Akses jalan utama, klaster hunian, dan area komersial telah saling terhubung serta aktif digunakan penghuni.',
+    link: { label: 'Buka peta kawasan', href: '/peta/' },
+  },
+];
+
+const items: FaqItem[] = catalogData.faqs?.length
+  ? catalogData.faqs.map((f) => ({
+      question: f.question,
+      answer: f.answer,
+      link: f.link_label && f.link_href ? { label: f.link_label, href: f.link_href } : undefined,
+    }))
+  : fallbackItems;
+---
+
+<section class="estate-block faq" id="faq" aria-labelledby="faq-heading">
+  <div class="faq-grid">
+    <div class="faq-intro" data-scroll-reveal>
+      <h2 class="estate-title" id="faq-heading">Tanya jawab</h2>
+      <p class="estate-copy">
+        Ringkasan informasi bagi calon penghuni sebelum berkunjung ke Taman Kopo Indah V.
+      </p>
+      <a class="estate-link" href="/kontak/#tulis-pesan">Kirim pesan</a>
+    </div>
+
+    <div class="faq-list" data-scroll-reveal style="--reveal-delay:70ms">
+      {items.map((item, idx) => {
+        const panelId = `faq-panel-${idx + 1}`;
+        const triggerId = `faq-trigger-${idx + 1}`;
+        return (
+          <div class="faq-row">
+            <h3 class="faq-heading">
+              <button
+                type="button"
+                id={triggerId}
+                class="faq-trigger"
+                aria-expanded="false"
+                aria-controls={panelId}
+              >
+                <span>{item.question}</span>
+                <i class="faq-cross" aria-hidden="true"></i>
+              </button>
+            </h3>
+            <div
+              id={panelId}
+              class="faq-panel"
+              role="region"
+              aria-labelledby={triggerId}
+              aria-hidden="true"
+              inert
+            >
+              <div class="faq-panel-clip">
+                <div class="faq-content">
+                  <p class="faq-answer">{item.answer}</p>
+                  {item.link && (
+                    <a class="estate-link faq-link" href={item.link.href}>
+                      {item.link.label}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<script>
+  const faq = document.querySelector<HTMLElement>('#faq');
+  if (faq) {
+    const rows = [...faq.querySelectorAll<HTMLElement>('.faq-row')];
+    const triggers = rows.map(row => row.querySelector<HTMLButtonElement>('.faq-trigger')!);
+
+    const setOpen = (row: HTMLElement, open: boolean) => {
+      const btn = row.querySelector<HTMLButtonElement>('.faq-trigger')!;
+      const panel = row.querySelector<HTMLElement>('.faq-panel')!;
+      row.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      panel.setAttribute('aria-hidden', String(!open));
+      if (open) panel.removeAttribute('inert');
+      else panel.setAttribute('inert', '');
+    };
+
+    rows.forEach((row, index) => {
+      const btn = triggers[index];
+      btn.addEventListener('click', () => {
+        const willOpen = !row.classList.contains('is-open');
+        rows.forEach(other => {
+          if (other !== row && other.classList.contains('is-open')) setOpen(other, false);
+        });
+        setOpen(row, willOpen);
+      });
+
+      btn.addEventListener('keydown', event => {
+        let targetIndex = -1;
+        if (event.key === 'ArrowDown') targetIndex = (index + 1) % triggers.length;
+        else if (event.key === 'ArrowUp') targetIndex = (index - 1 + triggers.length) % triggers.length;
+        else if (event.key === 'Home') targetIndex = 0;
+        else if (event.key === 'End') targetIndex = triggers.length - 1;
+        if (targetIndex === -1) return;
+        event.preventDefault();
+        triggers[targetIndex].focus();
+      });
+    });
+  }
+</script>
+
+<style>
+  .faq {
+    padding-bottom: clamp(20px, 2.6vw, 48px);
+  }
+
+  .faq-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: clamp(32px, 6vw, 110px);
+    align-items: start;
+  }
+
+  .faq-intro {
+    position: sticky;
+    top: calc(var(--nav-height) + 32px);
+  }
+
+  .faq-intro .estate-copy {
+    margin: 22px 0 26px;
+    max-width: 30ch;
+  }
+
+  .faq-intro .estate-link {
+    color: var(--forest);
+  }
+
+  /* Pure hairline rows — matching FacilityDirectory.astro */
+  .faq-list {
+    border-top: 1px solid var(--rule);
+  }
+
+  .faq-row {
+    position: relative;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* Subtle top ink line that draws smoothly on hover or open */
+  .faq-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 1px;
+    background: var(--forest);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.6s var(--ease);
+    pointer-events: none;
+  }
+
+  .faq-row.is-open::before {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .faq-row:hover::before {
+      transform: scaleX(1);
+    }
+  }
+
+  .faq-heading {
+    margin: 0;
+  }
+
+  .faq-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(22px, 1.85vw, 30px) 0;
+    text-align: left;
+    font-size: clamp(18px, 1.48vw, 26px);
+    font-weight: 490;
+    letter-spacing: -0.036em;
+    line-height: 1.3;
+    color: var(--ink);
+    transition: color 0.35s var(--ease);
+  }
+
+  .faq-trigger span {
+    text-wrap: pretty;
+  }
+
+  .faq-row.is-open .faq-trigger {
+    color: var(--fern);
+  }
+
+  @media (hover: hover) {
+    .faq-trigger:hover {
+      color: var(--fern);
+    }
+  }
+
+  .faq-trigger:focus-visible {
+    outline: 2px solid var(--forest);
+    outline-offset: 4px;
+  }
+
+  /* Minimalist hairline crosshair (+ → −) matching FacilityDirectory */
+  .faq-cross {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: currentColor;
+  }
+
+  .faq-cross::before,
+  .faq-cross::after {
+    content: '';
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 0.52s var(--ease), opacity 0.38s var(--ease);
+  }
+
+  .faq-cross::after {
+    transform: rotate(90deg);
+  }
+
+  .faq-row.is-open .faq-cross::after {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+
+  /* Fluid CSS Grid 0fr → 1fr expansion */
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.56s var(--ease);
+  }
+
+  .faq-row.is-open .faq-panel {
+    grid-template-rows: 1fr;
+  }
+
+  .faq-panel-clip {
+    overflow: hidden;
+  }
+
+  .faq-content {
+    padding: 0 clamp(24px, 4vw, 64px) clamp(24px, 2vw, 34px) 0;
+    transform: translateY(-8px);
+    opacity: 0;
+    transition:
+      transform 0.42s var(--ease),
+      opacity 0.24s var(--ease);
+  }
+
+  .faq-row.is-open .faq-content {
+    transform: translateY(0);
+    opacity: 1;
+    transition:
+      transform 0.58s var(--ease) 0.06s,
+      opacity 0.46s var(--ease) 0.09s;
+  }
+
+  .faq-answer {
+    font-size: clamp(15px, 1.1vw, 18px);
+    font-weight: 440;
+    line-height: 1.68;
+    letter-spacing: -0.012em;
+    color: var(--quiet);
+    max-width: 54ch;
+    text-wrap: pretty;
+    margin: 0;
+  }
+
+  .faq-link {
+    margin-top: 16px;
+    color: var(--forest);
+    min-height: 36px;
+  }
+
+  @media (max-width: 860px) {
+    .faq-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .faq-intro {
+      position: static;
+    }
+
+    .faq-intro .estate-copy {
+      margin: 14px 0 18px;
+      max-width: 40ch;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .faq-trigger {
+      padding: 20px 0;
+      font-size: 17.5px;
+      gap: 18px;
+    }
+
+    .faq-content {
+      padding: 0 0 22px;
+    }
+
+    .faq-answer {
+      font-size: 15px;
+      line-height: 1.62;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-row::before,
+    .faq-trigger,
+    .faq-cross::before,
+    .faq-cross::after,
+    .faq-panel,
+    .faq-content {
+      transition: none !important;
+    }
+  }
+</style>

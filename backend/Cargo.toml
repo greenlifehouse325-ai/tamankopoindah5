@@ -1,0 +1,114 @@
+[workspace]
+resolver = "2"
+members = [
+    "bins/api",
+    "bins/seed",
+    "crates/platform/config",
+    "crates/platform/database",
+    "crates/platform/storage",
+    "crates/platform/telemetry",
+    "crates/platform/http_common",
+    "crates/modules/audit",
+    "crates/modules/iam",
+    "crates/modules/media",
+    "crates/modules/models3d",
+    "crates/modules/content",
+    "crates/modules/inquiries",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "UNLICENSED"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+clone_on_ref_ptr = "deny"
+inefficient_to_string = "deny"
+let_underscore_must_use = "deny"
+uninlined_format_args = "warn"
+
+[workspace.dependencies]
+# Web & Async
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "fs", "net", "io-util", "process"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "timeout", "limit", "request-id", "util", "set-header", "compression-gzip", "compression-br"] }
+async-trait = "0.1"
+http = "1"
+http-body-util = "0.1"
+bytes = "1"
+arc-swap = "1"
+
+# Serialization & Validation
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+rust_decimal = { version = "1", features = ["serde-with-float", "serde-float", "db-postgres"] }
+regex = "1"
+
+# Database (runtime parameterized queries, no live DB required at compile time)
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "tls-native-tls",
+    "postgres",
+    "uuid",
+    "chrono",
+    "json",
+    "migrate",
+    "macros",
+    "rust_decimal",
+] }
+
+# Storage (S3-compatible: MinIO local/on-prem & Cloudflare R2 cloud — pure Rust, zero CMake/NASM)
+rusty-s3 = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "http2"] }
+
+# Security & Auth
+argon2 = "0.5"
+jsonwebtoken = "9"
+rand = "0.8"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+
+# OpenAPI Docs
+utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
+utoipa-scalar = { version = "0.3", features = ["axum"] }
+
+# Config, Errors, Observability
+dotenvy = "0.15"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+
+# Internal workspace crates
+tki-config = { path = "crates/platform/config" }
+tki-database = { path = "crates/platform/database" }
+tki-storage = { path = "crates/platform/storage" }
+tki-telemetry = { path = "crates/platform/telemetry" }
+tki-http-common = { path = "crates/platform/http_common" }
+tki-audit = { path = "crates/modules/audit" }
+tki-iam = { path = "crates/modules/iam" }
+tki-media = { path = "crates/modules/media" }
+tki-models3d = { path = "crates/modules/models3d" }
+tki-content = { path = "crates/modules/content" }
+tki-inquiries = { path = "crates/modules/inquiries" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

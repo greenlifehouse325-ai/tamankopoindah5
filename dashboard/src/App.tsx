@@ -1,0 +1,123 @@
+import { Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminShell, type RouteKey } from './components/AdminShell';
+import { AdminProvider, useAdmin } from './lib/admin-context';
+import { ArticlesPage } from './pages/ArticlesPage';
+import { AuditPage } from './pages/AuditPage';
+import { ClustersPage } from './pages/ClustersPage';
+import { FacilitiesPage } from './pages/FacilitiesPage';
+import { InquiriesPage } from './pages/InquiriesPage';
+import { LoginPage } from './pages/LoginPage';
+import { MediaPage } from './pages/MediaPage';
+import { Models3dPage } from './pages/Models3dPage';
+import { OverviewPage } from './pages/OverviewPage';
+import { ResourcesPage } from './pages/ResourcesPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { SiteContentPage } from './pages/SiteContentPage';
+
+const ROUTE_PERMISSION: Partial<Record<RouteKey, string>> = {
+  clusters: 'content:read',
+  facilities: 'content:read',
+  articles: 'content:read',
+  resources: 'content:read',
+  'site-content': 'content:read',
+  media: 'media:read',
+  models3d: 'models3d:read',
+  inquiries: 'inquiries:read',
+  audit: 'audit:read',
+};
+
+const VALID_ROUTES = new Set<RouteKey>([
+  'overview',
+  'clusters',
+  'facilities',
+  'articles',
+  'resources',
+  'site-content',
+  'media',
+  'models3d',
+  'inquiries',
+  'audit',
+  'settings',
+]);
+
+function readHashRoute(): RouteKey {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim() as RouteKey;
+  return VALID_ROUTES.has(raw) ? raw : 'overview';
+}
+
+function DashboardRouter() {
+  const { user, authReady, hasPermission, onSessionCleared } = useAdmin();
+  const [route, setRouteState] = useState<RouteKey>(() => readHashRoute());
+
+  const setRoute = useCallback((next: RouteKey) => {
+    setRouteState(next);
+    const targetHash = next === 'overview' ? '#/' : `#/${next}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setRouteState(readHashRoute());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    onSessionCleared(() => {
+      setRouteState('overview');
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    });
+    return () => onSessionCleared(null);
+  }, [onSessionCleared]);
+
+  const effectiveRoute = useMemo<RouteKey>(() => {
+    const needed = ROUTE_PERMISSION[route];
+    if (needed && !hasPermission(needed)) return 'overview';
+    return route;
+  }, [route, hasPermission]);
+
+  if (!authReady) {
+    return (
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#ece9e1] text-[#1d242c] dark:bg-[#111316] dark:text-[#eceae4]">
+        <Loader2 className="h-7 w-7 animate-spin text-[#1b7f52] dark:text-[#34d399]" />
+        <p className="text-xs font-medium text-[#5b646f] dark:text-zinc-400">
+          Memverifikasi sesi admin...
+        </p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  return (
+    <AdminShell activeRoute={effectiveRoute} onNavigate={setRoute}>
+      {effectiveRoute === 'overview' && <OverviewPage onNavigate={setRoute} />}
+      {effectiveRoute === 'clusters' && <ClustersPage />}
+      {effectiveRoute === 'facilities' && <FacilitiesPage />}
+      {effectiveRoute === 'articles' && <ArticlesPage />}
+      {effectiveRoute === 'resources' && <ResourcesPage />}
+      {effectiveRoute === 'site-content' && <SiteContentPage />}
+      {effectiveRoute === 'media' && <MediaPage />}
+      {effectiveRoute === 'models3d' && <Models3dPage />}
+      {effectiveRoute === 'inquiries' && <InquiriesPage />}
+      {effectiveRoute === 'audit' && <AuditPage />}
+      {effectiveRoute === 'settings' && <SettingsPage />}
+    </AdminShell>
+  );
+}
+
+export function App() {
+  return (
+    <AdminProvider>
+      <DashboardRouter />
+    </AdminProvider>
+  );
+}
+
+export default App;

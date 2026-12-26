@@ -1,0 +1,524 @@
+import { Edit3, FileText, Film, HelpCircle, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AdminModal } from '../components/AdminModal';
+import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { AssetPickerModal } from '../components/AssetPickerModal';
+import { useAdmin } from '../lib/admin-context';
+import { apiFetch, formatBytes, slugify } from '../lib/api';
+import type { BrochureRecord, FaqRecord, VideoRecord } from '../lib/types';
+
+type TabKey = 'brochures' | 'videos' | 'faqs';
+
+export function ResourcesPage() {
+  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { card, input, label } = useAdminTheme();
+  const canWrite = hasPermission('content:write');
+  const canReadMedia = hasPermission('media:read');
+
+  const [tab, setTab] = useState<TabKey>('brochures');
+  const [brochures, setBrochures] = useState<BrochureRecord[]>([]);
+  const [videos, setVideos] = useState<VideoRecord[]>([]);
+  const [faqs, setFaqs] = useState<FaqRecord[]>([]);
+  const [search, setSearch] = useState('');
+
+  // Brochure modal
+  const [bModal, setBModal] = useState(false);
+  const [bId, setBId] = useState<string | null>(null);
+  const [bTitle, setBTitle] = useState('');
+  const [bSlug, setBSlug] = useState('');
+  const [bCluster, setBCluster] = useState('');
+  const [bSub, setBSub] = useState('');
+  const [bPath, setBPath] = useState('');
+  const [bAssetId, setBAssetId] = useState<string | null>(null);
+  const [bPages, setBPages] = useState('1');
+  const [bSize, setBSize] = useState('');
+  const [bEdition, setBEdition] = useState<'main' | 'print' | 'map'>('main');
+  const [bSort, setBSort] = useState('0');
+  const [bPub, setBPub] = useState(true);
+
+  // Video modal
+  const [vModal, setVModal] = useState(false);
+  const [vId, setVId] = useState<string | null>(null);
+  const [vTitle, setVTitle] = useState('');
+  const [vSlug, setVSlug] = useState('');
+  const [vDuration, setVDuration] = useState('00:30');
+  const [vPoster, setVPoster] = useState('');
+  const [vPath, setVPath] = useState('');
+  const [vPosterId, setVPosterId] = useState<string | null>(null);
+  const [vVideoId, setVVideoId] = useState<string | null>(null);
+  const [vSort, setVSort] = useState('0');
+  const [vPub, setVPub] = useState(true);
+
+  // FAQ modal
+  const [fModal, setFModal] = useState(false);
+  const [fId, setFId] = useState<string | null>(null);
+  const [fQuestion, setFQuestion] = useState('');
+  const [fAnswer, setFAnswer] = useState('');
+  const [fLinkLabel, setFLinkLabel] = useState('');
+  const [fLinkHref, setFLinkHref] = useState('');
+  const [fSort, setFSort] = useState('0');
+  const [fPub, setFPub] = useState(true);
+
+  const [picker, setPicker] = useState<null | 'brochure' | 'poster' | 'video'>(null);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [b, v, f] = await Promise.all([
+        apiFetch<BrochureRecord[]>('/api/v1/admin/brochures'),
+        apiFetch<VideoRecord[]>('/api/v1/admin/videos'),
+        apiFetch<FaqRecord[]>('/api/v1/admin/faqs'),
+      ]);
+      setBrochures(b);
+      setVideos(v);
+      setFaqs(f);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal memuat pustaka konten.', 'error');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  const openBrochure = (item: BrochureRecord | null) => {
+    setBId(item?.id ?? null);
+    setBTitle(item?.title ?? '');
+    setBSlug(item?.slug ?? '');
+    setBCluster(item?.cluster_slug ?? '');
+    setBSub(item?.subtitle ?? '');
+    setBPath(item?.file_path ?? '');
+    setBAssetId(item?.asset_id ?? null);
+    setBPages(String(item?.pages ?? 1));
+    setBSize(item?.size_label ?? '1,0 MB');
+    setBEdition(item?.edition ?? 'main');
+    setBSort(String(item?.sort_order ?? brochures.length));
+    setBPub(item?.is_published ?? true);
+    setBModal(true);
+  };
+
+  const saveBrochure = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/v1/admin/brochures', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: bId,
+          slug: bSlug.trim() || slugify(bTitle),
+          cluster_slug: bCluster.trim() || null,
+          title: bTitle.trim(),
+          subtitle: bSub.trim() || null,
+          file_path: bPath.trim(),
+          asset_id: bAssetId,
+          pages: Math.max(1, Number(bPages) || 1),
+          size_label: bSize.trim() || '1,0 MB',
+          edition: bEdition,
+          sort_order: Number(bSort) || 0,
+          is_published: bPub,
+        }),
+      });
+      showToast('Brosur tersimpan.');
+      setBModal(false);
+      await loadAll();
+      void refreshStats();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan brosur.', 'error');
+    }
+  };
+
+  const deleteBrochure = async (item: BrochureRecord) => {
+    const ok = await confirmAction({
+      badgeText: 'Hapus Brosur',
+      title: `Hapus "${item.title}"?`,
+      description: 'Entri brosur akan dihapus dari halaman brosur publik.',
+      confirmLabel: 'Hapus',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await apiFetch(`/api/v1/admin/brochures/${item.id}`, { method: 'DELETE' });
+      showToast('Brosur dihapus.');
+      await loadAll();
+      void refreshStats();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus brosur.', 'error');
+    }
+  };
+
+  const openVideo = (item: VideoRecord | null) => {
+    setVId(item?.id ?? null);
+    setVTitle(item?.title ?? '');
+    setVSlug(item?.slug ?? '');
+    setVDuration(item?.duration ?? '00:30');
+    setVPoster(item?.poster_path ?? '');
+    setVPath(item?.video_path ?? '');
+    setVPosterId(item?.poster_asset_id ?? null);
+    setVVideoId(item?.video_asset_id ?? null);
+    setVSort(String(item?.sort_order ?? videos.length));
+    setVPub(item?.is_published ?? true);
+    setVModal(true);
+  };
+
+  const saveVideo = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/v1/admin/videos', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: vId,
+          slug: vSlug.trim() || slugify(vTitle),
+          title: vTitle.trim(),
+          duration: vDuration.trim() || '00:30',
+          poster_path: vPoster.trim(),
+          video_path: vPath.trim(),
+          poster_asset_id: vPosterId,
+          video_asset_id: vVideoId,
+          sort_order: Number(vSort) || 0,
+          is_published: vPub,
+        }),
+      });
+      showToast('Video tersimpan.');
+      setVModal(false);
+      await loadAll();
+      void refreshStats();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan video.', 'error');
+    }
+  };
+
+  const deleteVideo = async (item: VideoRecord) => {
+    const ok = await confirmAction({
+      badgeText: 'Hapus Video',
+      title: `Hapus "${item.title}"?`,
+      description: 'Video akan dihapus dari daftar tayang website.',
+      confirmLabel: 'Hapus',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await apiFetch(`/api/v1/admin/videos/${item.id}`, { method: 'DELETE' });
+      showToast('Video dihapus.');
+      await loadAll();
+      void refreshStats();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus video.', 'error');
+    }
+  };
+
+  const openFaq = (item: FaqRecord | null) => {
+    setFId(item?.id ?? null);
+    setFQuestion(item?.question ?? '');
+    setFAnswer(item?.answer ?? '');
+    setFLinkLabel(item?.link_label ?? '');
+    setFLinkHref(item?.link_href ?? '');
+    setFSort(String(item?.sort_order ?? faqs.length));
+    setFPub(item?.is_published ?? true);
+    setFModal(true);
+  };
+
+  const saveFaq = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/v1/admin/faqs', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: fId,
+          question: fQuestion.trim(),
+          answer: fAnswer.trim(),
+          link_label: fLinkLabel.trim() || null,
+          link_href: fLinkHref.trim() || null,
+          sort_order: Number(fSort) || 0,
+          is_published: fPub,
+        }),
+      });
+      showToast('Tanya jawab tersimpan.');
+      setFModal(false);
+      await loadAll();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan tanya jawab.', 'error');
+    }
+  };
+
+  const deleteFaq = async (item: FaqRecord) => {
+    const ok = await confirmAction({
+      badgeText: 'Hapus FAQ',
+      title: 'Hapus pertanyaan ini?',
+      description: item.question,
+      confirmLabel: 'Hapus',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await apiFetch(`/api/v1/admin/faqs/${item.id}`, { method: 'DELETE' });
+      showToast('Pertanyaan dihapus.');
+      await loadAll();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus.', 'error');
+    }
+  };
+
+  const q = search.trim().toLowerCase();
+  const actionLabel =
+    !canWrite
+      ? undefined
+      : tab === 'brochures'
+        ? 'Tambah Brosur'
+        : tab === 'videos'
+          ? 'Tambah Video'
+          : 'Tambah Tanya Jawab';
+
+  const onAction = () => {
+    if (tab === 'brochures') openBrochure(null);
+    else if (tab === 'videos') openVideo(null);
+    else openFaq(null);
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Brosur, Video & FAQ"
+        description="Atur dokumen brosur PDF, video kawasan, serta daftar tanya jawab halaman utama."
+        countLabel={
+          tab === 'brochures'
+            ? `${brochures.length} brosur`
+            : tab === 'videos'
+              ? `${videos.length} video`
+              : `${faqs.length} FAQ`
+        }
+        actionLabel={actionLabel}
+        onAction={canWrite ? onAction : undefined}
+      />
+
+      <SearchFilterBar
+        activeTab={tab}
+        onTabChange={(k) => setTab(k as TabKey)}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari judul atau pertanyaan..."
+        tabs={[
+          { key: 'brochures', label: 'Brosur PDF' },
+          { key: 'videos', label: 'Video' },
+          { key: 'faqs', label: 'Tanya Jawab' },
+        ]}
+      />
+
+      {tab === 'brochures' && (
+        <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
+          {brochures.filter((b) => !q || b.title.toLowerCase().includes(q)).map((b) => (
+            <div key={b.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#faefe6] text-[#c4713b] dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold">{b.title}</h3>
+                    <StatusPill label={b.edition === 'main' ? 'Utama' : b.edition === 'print' ? 'Cetak' : 'Peta'} tone="neutral" />
+                    <StatusPill label={b.is_published ? 'Publik' : 'Draf'} tone={b.is_published ? 'green' : 'amber'} />
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#5b646f]">
+                    {b.pages} hlm · {b.size_label} · {b.file_path}
+                  </p>
+                </div>
+              </div>
+              {canWrite && (
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => openBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#1d242c] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit brosur">
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" onClick={() => void deleteBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus brosur">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'videos' && (
+        <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
+          {videos.filter((v) => !q || v.title.toLowerCase().includes(q)).map((v) => (
+            <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                  <Film className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold">{v.title}</h3>
+                    <StatusPill label={v.duration} tone="neutral" />
+                    <StatusPill label={v.is_published ? 'Publik' : 'Draf'} tone={v.is_published ? 'green' : 'amber'} />
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#5b646f]">{v.video_path}</p>
+                </div>
+              </div>
+              {canWrite && (
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => openVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#1d242c] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit video">
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" onClick={() => void deleteVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus video">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'faqs' && (
+        <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
+          {faqs.filter((f) => !q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q)).map((f) => (
+            <div key={f.id} className="flex flex-wrap items-start justify-between gap-4 p-5">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edeae2] text-[#1d242c] dark:bg-white/[0.08] dark:text-[#eceae4]">
+                  <HelpCircle className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold">{f.question}</h3>
+                    <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
+                  </div>
+                  <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/75">
+                    {f.answer}
+                  </p>
+                </div>
+              </div>
+              {canWrite && (
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={() => openFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#1d242c] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit FAQ">
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" onClick={() => void deleteFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus FAQ">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Brochure Modal */}
+      <AdminModal open={bModal} title={bId ? 'Edit Brosur' : 'Tambah Brosur'} onClose={() => setBModal(false)}>
+        <form onSubmit={(e) => void saveBrochure(e)} className="space-y-3.5">
+          <div><label className={label}>Judul Brosur</label><input className={input} required value={bTitle} onChange={(e) => { setBTitle(e.target.value); if (!bId) setBSlug(slugify(e.target.value)); }} /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={label}>Slug</label><input className={input} required value={bSlug} onChange={(e) => setBSlug(e.target.value)} /></div>
+            <div><label className={label}>Klaster (opsional)</label><input className={input} value={bCluster} onChange={(e) => setBCluster(e.target.value)} placeholder="gardenville" /></div>
+          </div>
+          <div><label className={label}>Keterangan Singkat</label><input className={input} value={bSub} onChange={(e) => setBSub(e.target.value)} /></div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className={label}>Lokasi File PDF</label>
+              {canReadMedia && (
+                <button type="button" onClick={() => setPicker('brochure')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                  Pilih dari Foto &amp; File
+                </button>
+              )}
+            </div>
+            <input className={input} required value={bPath} onChange={(e) => setBPath(e.target.value)} placeholder="/media/brosur/nama.pdf" />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div><label className={label}>Halaman</label><input className={input} type="number" min="1" value={bPages} onChange={(e) => setBPages(e.target.value)} /></div>
+            <div><label className={label}>Ukuran</label><input className={input} value={bSize} onChange={(e) => setBSize(e.target.value)} placeholder="6,8 MB" /></div>
+            <div>
+              <label className={label}>Edisi</label>
+              <select className={input} value={bEdition} onChange={(e) => setBEdition(e.target.value as 'main' | 'print' | 'map')}>
+                <option value="main">Utama</option>
+                <option value="print">Cetak</option>
+                <option value="map">Peta</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+              <input type="checkbox" checked={bPub} onChange={(e) => setBPub(e.target.checked)} />
+              Tampilkan di website
+            </label>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Video Modal */}
+      <AdminModal open={vModal} title={vId ? 'Edit Video' : 'Tambah Video'} onClose={() => setVModal(false)}>
+        <form onSubmit={(e) => void saveVideo(e)} className="space-y-3.5">
+          <div><label className={label}>Judul Video</label><input className={input} required value={vTitle} onChange={(e) => { setVTitle(e.target.value); if (!vId) setVSlug(slugify(e.target.value)); }} /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={label}>Slug</label><input className={input} required value={vSlug} onChange={(e) => setVSlug(e.target.value)} /></div>
+            <div><label className={label}>Durasi</label><input className={input} required value={vDuration} onChange={(e) => setVDuration(e.target.value)} placeholder="02:21" /></div>
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className={label}>File Poster</label>
+              {canReadMedia && (
+                <button type="button" onClick={() => setPicker('poster')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                  Pilih Foto
+                </button>
+              )}
+            </div>
+            <input className={input} required value={vPoster} onChange={(e) => setVPoster(e.target.value)} placeholder="/media/kawasan.webp" />
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className={label}>File Video</label>
+              {canReadMedia && (
+                <button type="button" onClick={() => setPicker('video')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                  Pilih Video
+                </button>
+              )}
+            </div>
+            <input className={input} required value={vPath} onChange={(e) => setVPath(e.target.value)} placeholder="/media/kawasan.mp4" />
+          </div>
+          <div className="flex items-center justify-between pt-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+              <input type="checkbox" checked={vPub} onChange={(e) => setVPub(e.target.checked)} />
+              Tampilkan di website
+            </label>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* FAQ Modal */}
+      <AdminModal open={fModal} title={fId ? 'Edit Tanya Jawab' : 'Tambah Tanya Jawab'} onClose={() => setFModal(false)}>
+        <form onSubmit={(e) => void saveFaq(e)} className="space-y-3.5">
+          <div><label className={label}>Pertanyaan</label><input className={input} required value={fQuestion} onChange={(e) => setFQuestion(e.target.value)} /></div>
+          <div><label className={label}>Jawaban</label><textarea className={input} rows={4} required value={fAnswer} onChange={(e) => setFAnswer(e.target.value)} /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={label}>Label Tautan (opsional)</label><input className={input} value={fLinkLabel} onChange={(e) => setFLinkLabel(e.target.value)} placeholder="Lihat lokasi kantor" /></div>
+            <div><label className={label}>Tujuan Tautan (opsional)</label><input className={input} value={fLinkHref} onChange={(e) => setFLinkHref(e.target.value)} placeholder="/kontak/#lokasi" /></div>
+          </div>
+          <div className="flex items-center justify-between pt-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+              <input type="checkbox" checked={fPub} onChange={(e) => setFPub(e.target.checked)} />
+              Tampilkan di website
+            </label>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+          </div>
+        </form>
+      </AdminModal>
+
+      <AssetPickerModal
+        open={picker !== null}
+        allowedKinds={picker === 'brochure' ? ['pdf'] : picker === 'video' ? ['video'] : ['image', 'hero']}
+        onClose={() => setPicker(null)}
+        onSelect={(asset, url) => {
+          if (picker === 'brochure') {
+            setBPath(url);
+            setBAssetId(asset.id);
+            setBSize(formatBytes(asset.actual_size_bytes ?? asset.expected_size_bytes));
+          } else if (picker === 'poster') {
+            setVPoster(url);
+            setVPosterId(asset.id);
+          } else if (picker === 'video') {
+            setVPath(url);
+            setVVideoId(asset.id);
+          }
+        }}
+      />
+    </div>
+  );
+}

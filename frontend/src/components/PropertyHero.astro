@@ -2,12 +2,12 @@
 import ChoicePicker from './ChoicePicker.astro';
 import { homes,shops,clusterUrl } from '../data/estate';
 import { heroAssets } from '../data/heroes';
-const { image,imageSet,alt } = heroAssets.beranda;
+const { image,imageSet,portrait,alt } = heroAssets.beranda;
 const places=[...homes,...shops];
 ---
 <section class="page-hero property-hero" aria-labelledby="hero-title">
   <picture>
-    <source media="(max-width:700px) and (orientation:portrait)" srcset={image.replace('.1920.webp','.portrait.webp')}/>
+    <source media="(max-width:700px) and (orientation:portrait)" srcset={portrait || image.replace('.1920.webp','.portrait.webp')}/>
     <img src={image} srcset={imageSet} sizes="100vw" width="1280" height="640" alt={alt} fetchpriority="high"/>
   </picture>
   <div class="headline">

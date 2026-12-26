@@ -7,6 +7,7 @@ import FloraButton from './FloraButton.astro';
 const { commercial=false } = Astro.props as {commercial?:boolean};
 const places = commercial ? shops : homes;
 const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
+const floorOptions = [...new Set(units.map(u => Number(u.unit.floors) || 1))].sort((a, b) => a - b);
 ---
 <section class="estate-block directory" id="daftar-unit" aria-labelledby="unit-title">
   <div class="estate-head" data-scroll-reveal>
@@ -18,7 +19,8 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
   </div>
   {!commercial && <div class="filters" hidden>
     <div class="estate-chips" role="group" aria-label="Jumlah lantai">
-      {['Semua','1 lantai','2 lantai'].map((label,i) => <button type="button" aria-pressed={i===0}>{label}</button>)}
+      <button type="button" data-floor="0" aria-pressed="true">Semua</button>
+      {floorOptions.map(f => <button type="button" data-floor={String(f)} aria-pressed="false">{f} lantai</button>)}
     </div>
     <ChoicePicker id="pilih-klaster" label="Pilih klaster">
       <select class="estate-select" aria-label="Pilih klaster">
@@ -33,8 +35,8 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
       <summary>
         <div class="thumb"><Photo file={unit.image} alt="" sizes="(max-width:760px) 65px, 9vw"/></div>
         <div class="name"><h3>{unit.name}</h3><div>{place.name}<SoldBadge place={place} unit={unit}/></div></div>
-        <div class="size"><span>Bangunan</span>{area(unit.building)}</div>
-        <div class="size"><span>Tanah</span>{unit.land ? area(unit.land) : '—'}</div>
+        <div class="size"><span>Bangunan</span>{area(unit.building, unit.building_label)}</div>
+        <div class="size"><span>Tanah</span>{unit.land ? area(unit.land, unit.land_label) : '—'}</div>
         <i aria-hidden="true"></i>
       </summary>
       <div class="details">
@@ -43,8 +45,8 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
           <h4>{place.name}</h4>
           <ul>
             {unit.floors && <li>{unit.floors} lantai</li>}
-            {unit.bedrooms && <li>{unit.bedrooms} kamar tidur</li>}
-            {unit.bathrooms && <li>{unit.bathrooms} kamar mandi</li>}
+            {unit.bedrooms && <li>{unit.bedrooms_label || unit.bedrooms} kamar tidur</li>}
+            {unit.bathrooms && <li>{unit.bathrooms_label || unit.bathrooms} kamar mandi</li>}
             {unit.carports && <li>Parkir {unit.carports} mobil</li>}
           </ul>
           <div class="estate-line">
@@ -57,6 +59,9 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
       </div>
     </details>)}
   </div>
+  <div class="load-more-wrap" hidden={units.length <= 16}>
+    <button type="button" class="estate-link load-more-units">Tampilkan tipe lainnya</button>
+  </div>
   <div class="empty" hidden><p>Tidak ada tipe yang sesuai dengan pilihan ini.</p><button type="button" class="estate-link">Lihat semua tipe</button></div>
 </section>
 <script>
@@ -67,22 +72,37 @@ const units = places.flatMap(place => place.units.map(unit => ({place,unit})));
     const select = filters.querySelector('select')!;
     const buttons = filters.querySelectorAll<HTMLButtonElement>('.estate-chips button');
     const empty = document.querySelector<HTMLElement>('.directory .empty')!;
-    let floor = 0;
-    const update = () => {
-      buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(i===floor)));
+    const moreWrap = document.querySelector<HTMLElement>('.directory .load-more-wrap');
+    const moreBtn = moreWrap?.querySelector<HTMLButtonElement>('button');
+    let floor = '0';
+    let limit = 16;
+    const update = (resetLimit = true) => {
+      if (resetLimit) limit = 16;
+      buttons.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.floor || '0') === floor)));
       let count = 0;
       for (const row of rows) {
-        row.hidden = (!!floor && row.dataset.floors!==String(floor)) || (!!select.value && row.dataset.slug!==select.value);
-        if (!row.hidden) count++;
-        else row.open=false;
+        const match = (floor === '0' || row.dataset.floors === floor) && (!select.value || row.dataset.slug === select.value);
+        if (!match) {
+          row.hidden = true;
+          row.open = false;
+          continue;
+        }
+        count++;
+        row.hidden = count > limit;
+        if (row.hidden) row.open = false;
       }
-      filters.querySelector('[role=status]')!.textContent = count+' tipe';
-      empty.hidden = count!==0;
+      filters.querySelector('[role=status]')!.textContent = count + ' tipe';
+      empty.hidden = count !== 0;
+      if (moreWrap && moreBtn) {
+        moreWrap.hidden = count <= limit;
+        moreBtn.textContent = `Tampilkan tipe lainnya (${Math.max(0, count - limit)} tersisa)`;
+      }
     };
-    buttons.forEach((button,i) => button.onclick = () => {floor=i;update();});
-    select.onchange = update;
-    empty.querySelector('button')!.onclick = () => { select.value=''; floor=0; select.dispatchEvent(new Event('change')); buttons[0].focus(); };
-    update();
+    buttons.forEach(button => button.onclick = () => { floor = button.dataset.floor || '0'; update(true); });
+    select.onchange = () => update(true);
+    if (moreBtn) moreBtn.onclick = () => { limit += 16; update(false); };
+    empty.querySelector('button')!.onclick = () => { select.value = ''; floor = '0'; select.dispatchEvent(new Event('change')); buttons[0]?.focus(); };
+    update(true);
   }
 </script>
 <style>

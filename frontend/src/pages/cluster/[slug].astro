@@ -47,8 +47,8 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
     </div>
     {units.map(unit => {
       const details: [string, string|number|null|false][] = [
-        ['Bangunan',area(unit.building)],['Tanah',unit.land && area(unit.land)],
-        ['Kamar tidur',unit.bedrooms],['Kamar mandi',unit.bathrooms],
+        ['Bangunan',area(unit.building, unit.building_label)],['Tanah',unit.land ? area(unit.land, unit.land_label) : false],
+        ['Kamar tidur',unit.bedrooms_label || unit.bedrooms],['Kamar mandi',unit.bathrooms_label || unit.bathrooms],
         ['Parkir',unit.carports && unit.carports+' mobil'],['Lantai',unit.floors],
       ];
       const plan=unit.floorplan;
@@ -58,8 +58,12 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
           <h3>{unit.name} <SoldBadge place={place} unit={unit}/></h3>
           <dl>{details.filter(([,value])=>!!value).map(([label,value])=><div>
             <dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          {!residential && <p class="variation">Harga mulai Rp2,4 miliar. Hubungi tim pemasaran untuk informasi harga dan ketersediaan terbaru.</p>}
-          {unit.slug==='calista' && <p class="variation">Luas bangunan 72 m² untuk tanah 66 m², atau 83 m² untuk tanah 72 m². Denah yang ditampilkan untuk lahan 6 × 11 m.</p>}
+          {unit.price_label
+            ? <p class="variation">{unit.price_label}</p>
+            : (!residential && <p class="variation">Harga mulai Rp2,4 miliar. Hubungi tim pemasaran untuk informasi harga dan ketersediaan terbaru.</p>)}
+          {unit.note
+            ? <p class="variation">{unit.note}</p>
+            : (unit.slug==='calista' && <p class="variation">Luas bangunan 72 m² untuk tanah 66 m², atau 83 m² untuk tanah 72 m². Denah yang ditampilkan untuk lahan 6 × 11 m.</p>)}
           <div class="estate-line">
             {slug==='gardenville' && unit.slug==='flora' && <FloraButton />}
             {plan && <a class="estate-link" aria-label={'Perbesar denah '+unit.name} data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
@@ -96,12 +100,12 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
   </section>
   <section class="estate-block amenities" id="fasilitas">
     <h2 class="estate-title" data-scroll-reveal>{slug==='grand-sommerville'?'Desain Alpine':'Fasilitas'}</h2>
-    <ul>{place.features.map((label,i)=><li data-scroll-reveal><small>0{i+1}</small>{label}</li>)}</ul>
+    <ul>{place.features.map((label,i)=><li data-scroll-reveal><small>{String(i+1).padStart(2,'0')}</small>{label}</li>)}</ul>
   </section>
   {siteplan && <section class="estate-block estate-twocol siteplan" id="peta">
     <div data-scroll-reveal>
-      <h2 class="estate-title">Peta Gardenville</h2>
-      <p class="estate-copy">Peta edisi Desember 2026 menunjukkan lokasi setiap tipe rumah dan fasilitas klaster.{!isSold(place) && ' Tanyakan ketersediaan terbaru kepada tim pemasaran.'}</p>
+      <h2 class="estate-title">Peta {name}</h2>
+      <p class="estate-copy">Peta blok menunjukkan lokasi setiap tipe rumah dan fasilitas klaster.{!isSold(place) && ' Tanyakan ketersediaan terbaru kepada tim pemasaran.'}</p>
       <div class="estate-line"><a class="estate-link" href={photo(siteplan,1600)} data-plan={'Peta '+name}>Perbesar peta</a>
         <a class="estate-link" href="/peta/">Peta kawasan</a>
         <a class="estate-link" href={photo(siteplan,1600)} download={'peta-'+slug+'.webp'}>Unduh peta</a></div>

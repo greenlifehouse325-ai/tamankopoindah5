@@ -15,11 +15,11 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
       <a class="map-link" href="#peta-kawasan">Peta kawasan <span aria-hidden="true">↓</span></a>
     </div>
     <div class="collection">
-      {publications.map(({ id, brochure, subtitle },i) =>
+      {publications.map(({ id, brochure, subtitle, cover },i) =>
         <article id={id} aria-labelledby={id+'-title'}>
           <a class="cover" href={brochure.file} aria-label={'Buka PDF '+brochure.title+' di tab baru'}
-            target="_blank" rel="noopener" data-astro-prefetch="false">
-            <img src={'/images/brosur/'+id+'.webp'} alt="" width={id==='gardenville'?510:720}
+            target="_blank" rel="noopener noreferrer" data-astro-prefetch="false">
+            <img src={cover || '/images/brosur/'+id+'.webp'} alt="" width={id==='gardenville'?510:720}
               height={id==='gardenville'?721:id==='verona'?509:511} decoding="async" loading={i===0?'eager':'lazy'}/>
           </a>
           <div class="title">

@@ -7,7 +7,10 @@ const choices = homes.flatMap(place => place.units.map(unit => ({
   specs:[area(unit.building),unit.land ? area(unit.land) : '—',unit.bedrooms ?? '—',unit.bathrooms ?? '—',unit.floors ?? '—',unit.carports ?? '—'],
 })));
 const labels = ['Bangunan','Tanah','Kamar tidur','Kamar mandi','Lantai','Carport'];
-const initial = ['Elara','Edelweiss'].map(name=>choices.find(item=>item.name===name)!);
+const initial = ['Elara','Edelweiss']
+  .map(name=>choices.find(item=>item.name===name))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+while (initial.length < 2 && choices[initial.length]) initial.push(choices[initial.length]);
 ---
 <section class="estate-block compare" id="bandingkan" aria-labelledby="compare-title" data-choices={JSON.stringify(choices)}>
   <div data-scroll-reveal>

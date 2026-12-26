@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 interface ContactInfo {
   email: string;
@@ -12,6 +12,11 @@ interface ContactInfo {
 }
 interface Props { contact: ContactInfo; clusters: { slug: string; name: string; category: string }[]; }
 const interests = ['Pilihan rumah', 'Ruang usaha', 'Jadwal kunjungan', 'Pengelolaan kawasan'];
+
+function requestKindFrom(selected: string[]): 'visit' | 'brochure' | 'general' {
+  if (selected.includes('Jadwal kunjungan')) return 'visit';
+  return 'general';
+}
 
 function Icon({ name, size = 18 }: { name: 'arrow' | 'right' | 'copy' | 'check'; size?: number }) {
   const paths = {
@@ -43,11 +48,16 @@ function CopyButton({ text, label, iconOnly = false }: { text: string; label: st
 
 export default function ContactForm({ contact, clusters }: Props) {
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [cluster, setCluster] = useState('');
   const [preview, setPreview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<{ kind: 'idle' | 'ok' | 'error'; text: string }>({ kind: 'idle', text: '' });
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasPreview = useRef(false);
@@ -74,6 +84,7 @@ export default function ContactForm({ contact, clusters }: Props) {
       setMessage(current => current || `Saya ingin informasi ${unit} di ${chosen.name}.`);
     }
   }, [clusters]);
+
   useEffect(() => {
     if (preview) { draftHeading.current?.focus(); hasPreview.current = true; }
     else if (hasPreview.current) nameInput.current?.focus();
@@ -85,10 +96,55 @@ export default function ContactForm({ contact, clusters }: Props) {
     'Halo, tim Taman Kopo Indah.', '', message.trim(), '',
     ...(selected.length ? [`Keperluan: ${selected.join(', ')}`] : []),
     ...(clusterName ? [`Klaster: ${clusterName}`] : []),
-    '', `Nama: ${name.trim()}`, `Email: ${email.trim()}`,
+    '', `Nama: ${name.trim()}`,
+    ...(phone.trim() ? [`WhatsApp: ${phone.trim()}`] : []),
+    ...(email.trim() ? [`Email: ${email.trim()}`] : []),
   ].join('\n');
   const whatsapp = `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(draft)}`;
   const mailto = `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(draft)}`;
+
+  async function submitInquiry(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanPhone = phone.trim();
+    if (cleanPhone.length < 8 || cleanPhone.length > 22) {
+      setSubmitState({ kind: 'error', text: 'Nomor WhatsApp harus 8 sampai 22 karakter.' });
+      return;
+    }
+    if (!consent) {
+      setSubmitState({ kind: 'error', text: 'Mohon centang persetujuan untuk menghubungi Anda.' });
+      return;
+    }
+    setSubmitting(true);
+    setSubmitState({ kind: 'idle', text: '' });
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: cleanPhone,
+          email: email.trim() || undefined,
+          interest: cluster || undefined,
+          request: requestKindFrom(selected),
+          message: message.trim(),
+          consent: true,
+          website,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || 'Pesan belum dapat dikirim saat ini.');
+      }
+      setSubmitState({ kind: 'ok', text: 'Terima kasih, pesan Anda sudah diterima tim Taman Kopo Indah.' });
+      setPreview(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Server sedang tidak terjangkau. Anda tetap dapat mengirim lewat WhatsApp atau email.';
+      setSubmitState({ kind: 'error', text: msg });
+      setPreview(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return <div className="contact-layout">
     <div className="contact-hello">
@@ -100,34 +156,43 @@ export default function ContactForm({ contact, clusters }: Props) {
       </h2>
       <div className="contact-email-line"><a href={`mailto:${contact.email}`}>{contact.email}</a><CopyButton text={contact.email} label="Salin email" iconOnly /></div>
       <div className="contact-socials">
-        <a href={contact.instagram} target="_blank" rel="noopener">Instagram <Icon name="arrow" size={16} /></a>
-        <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener">WhatsApp <Icon name="arrow" size={16} /></a>
+        <a href={contact.instagram} target="_blank" rel="noopener noreferrer">Instagram <Icon name="arrow" size={16} /></a>
+        <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp <Icon name="arrow" size={16} /></a>
       </div>
       <div className="contact-office">
         <a href="#lokasi">{contact.address}<Icon name="arrow" size={14} /></a>
         <a className="contact-office-phone" href={`tel:${contact.phoneHref}`}>{contact.phone}</a>
-        <p>{contact.hours.map((hour, index) => <span key={hour}>{index > 0 && <br />}{hour}</span>)}</p>
+        <p>{contact.hours.map((hour, index) => <span key={index}>{index > 0 && <br />}{hour}</span>)}</p>
       </div>
     </div>
     <div className="contact-brief" data-preview={preview}>
       {preview ? <>
-        <h2 ref={draftHeading} tabIndex={-1}>Pesan Anda.</h2>
-        <p>Untuk tim Taman Kopo Indah</p>
+        <h2 ref={draftHeading} tabIndex={-1}>{submitState.kind === 'ok' ? 'Pesan terkirim.' : 'Pesan Anda.'}</h2>
+        <p role="status" aria-live="polite">{submitState.text || 'Untuk tim Taman Kopo Indah'}</p>
         <div className="contact-draft"><p>{draft}</p></div>
-        <div className="contact-direct"><a className="contact-primary" href={whatsapp} target="_blank" rel="noopener">Buka WhatsApp <Icon name="arrow" size={17} /></a><CopyButton text={draft} label="Salin pesan" /></div>
+        <div className="contact-direct"><a className="contact-primary" href={whatsapp} target="_blank" rel="noopener noreferrer">Buka WhatsApp <Icon name="arrow" size={17} /></a><CopyButton text={draft} label="Salin pesan" /></div>
         <div className="contact-draft-links"><button type="button" onClick={() => setPreview(false)}>Ubah pesan</button><a href={mailto}>Buka email <Icon name="arrow" size={14} /></a></div>
-      </> : <form onSubmit={event => { event.preventDefault(); setPreview(true); }}>
+      </> : <form onSubmit={submitInquiry}>
         <div className="contact-form-pair">
-          <label htmlFor="contact-name">Nama<input ref={nameInput} id="contact-name" name="name" required autoComplete="name" value={name} minLength={2} maxLength={80} pattern={'.*\\S.*'} onChange={event => setName(event.target.value)} /></label>
-          <label htmlFor="contact-email">Email<input id="contact-email" name="email" required type="email" autoComplete="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} /></label>
+          <label htmlFor="contact-name">Nama<input ref={nameInput} id="contact-name" name="name" required autoComplete="name" value={name} minLength={2} maxLength={100} onChange={event => { setName(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 2 ? '' : 'Tulis nama minimal 2 karakter.'); }} /></label>
+          <label htmlFor="contact-phone">WhatsApp<input id="contact-phone" name="phone" required type="tel" autoComplete="tel" value={phone} minLength={8} maxLength={22} placeholder="0812xxxxxxxx" onChange={event => { setPhone(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 8 ? '' : 'Tulis nomor WhatsApp yang valid.'); }} /></label>
         </div>
-        <label htmlFor="contact-message">Pesan<textarea id="contact-message" name="message" required rows={3} minLength={10} maxLength={1500} value={message} placeholder={selected.includes('Pengelolaan kawasan') ? 'Tuliskan lokasi dan hal yang ingin disampaikan.' : selected.includes('Ruang usaha') ? 'Ceritakan kebutuhan ruang usaha Anda.' : 'Tanyakan rumah atau jadwal kunjungan.'} onChange={event => { setMessage(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 10 ? '' : 'Tulis pesan setidaknya 10 karakter.'); }} /></label>
+        <label htmlFor="contact-email">Email <span>(opsional)</span><input id="contact-email" name="email" type="email" autoComplete="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} /></label>
+        <label htmlFor="contact-message">Pesan<textarea id="contact-message" name="message" required rows={3} minLength={10} maxLength={2000} value={message} placeholder={selected.includes('Pengelolaan kawasan') ? 'Tuliskan lokasi dan hal yang ingin disampaikan.' : selected.includes('Ruang usaha') ? 'Ceritakan kebutuhan ruang usaha Anda.' : 'Tanyakan rumah atau jadwal kunjungan.'} onChange={event => { setMessage(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 10 ? '' : 'Tulis pesan setidaknya 10 karakter.'); }} /></label>
+        <input type="text" name="website" value={website} onChange={event => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px' }} />
         <details>
           <summary>Tambahkan detail <span aria-hidden="true">+</span></summary>
           <fieldset><legend>Saya ingin membahas</legend><div className="contact-filters">{interests.map(item => <button key={item} type="button" aria-pressed={selected.includes(item)} onClick={() => setSelected(current => current.includes(item) ? current.filter(value => value !== item) : [...current, item])}>{item}</button>)}</div></fieldset>
           <label className="contact-cluster-label" htmlFor="contact-cluster">Klaster <span>(opsional)</span><select id="contact-cluster" name="cluster" value={cluster} onChange={event => setCluster(event.target.value)}><option value="">Belum memilih</option>{clusters.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
         </details>
-        <div className="contact-form-submit"><button type="submit" className="contact-primary">Lihat pesan <Icon name="right" size={18} /></button></div>
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', marginTop: '14px', cursor: 'pointer' }}>
+          <input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} style={{ width: 'auto', marginTop: '3px' }} />
+          <span>Saya bersedia dihubungi tim pemasaran Taman Kopo Indah terkait pesan ini.</span>
+        </label>
+        {submitState.kind === 'error' && <p role="alert" style={{ color: '#991b1b', fontSize: '13px', marginTop: '10px' }}>{submitState.text}</p>}
+        <div className="contact-form-submit">
+          <button type="submit" disabled={submitting} className="contact-primary">{submitting ? 'Mengirim...' : 'Kirim pesan'} <Icon name="right" size={18} /></button>
+        </div>
       </form>}
     </div>
   </div>;

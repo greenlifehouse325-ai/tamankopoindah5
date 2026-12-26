@@ -1,0 +1,259 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ApiError, apiFetch, setUnauthorizedHandler } from './api';
+import type { AuthPrincipal, DashboardStats, LoginResponse } from './types';
+
+export interface ToastItem {
+  id: string;
+  tone: 'success' | 'error' | 'info';
+  message: string;
+}
+
+export interface ConfirmOptions {
+  badgeText?: string;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'warning' | 'danger';
+}
+
+interface ActiveConfirm extends ConfirmOptions {
+  resolve: (value: boolean) => void;
+}
+
+interface AdminContextValue {
+  user: AuthPrincipal | null;
+  authReady: boolean;
+  isDark: boolean;
+  toggleTheme: () => void;
+  setDarkTheme: (val: boolean) => void;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  hasPermission: (perm: string) => boolean;
+  stats: DashboardStats | null;
+  refreshStats: () => Promise<DashboardStats | null>;
+  toasts: ToastItem[];
+  showToast: (message: string, tone?: ToastItem['tone']) => void;
+  dismissToast: (id: string) => void;
+  confirmDialog: ActiveConfirm | null;
+  confirmAction: (opts: ConfirmOptions) => Promise<boolean>;
+  resolveConfirm: (accepted: boolean) => void;
+  onSessionCleared: (cb: (() => void) | null) => void;
+}
+
+const AdminContext = createContext<AdminContextValue | null>(null);
+
+export function AdminProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthPrincipal | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [confirmDialog, setConfirmDialog] = useState<ActiveConfirm | null>(null);
+  const sessionClearedCb = useRef<(() => void) | null>(null);
+  const hadUserRef = useRef(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tki_dash_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('tki_dash_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage failures in strict private browsers.
+    }
+  }, [isDark]);
+
+  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, tone, message }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3800);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const confirmAction = useCallback((opts: ConfirmOptions) => {
+    return new Promise<boolean>((resolve) => {
+      setConfirmDialog((previous) => {
+        previous?.resolve(false);
+        return { ...opts, resolve };
+      });
+    });
+  }, []);
+
+  const resolveConfirm = useCallback((accepted: boolean) => {
+    setConfirmDialog((current) => {
+      current?.resolve(accepted);
+      return null;
+    });
+  }, []);
+
+  const onSessionCleared = useCallback((cb: (() => void) | null) => {
+    sessionClearedCb.current = cb;
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      const wasLoggedIn = hadUserRef.current;
+      hadUserRef.current = false;
+      setUser(null);
+      setStats(null);
+      sessionClearedCb.current?.();
+      if (wasLoggedIn) {
+        showToast('Sesi berakhir. Silakan masuk kembali.', 'info');
+      }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [showToast]);
+
+  const refreshStats = useCallback(async () => {
+    try {
+      const data = await apiFetch<DashboardStats>('/api/v1/admin/dashboard/stats');
+      setStats(data);
+      return data;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        showToast('Akses statistik ditolak untuk peran ini.', 'info');
+      } else if (err instanceof ApiError && err.status !== 401) {
+        showToast(err.message, 'error');
+      }
+      return null;
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<AuthPrincipal>('/api/v1/auth/me')
+      .then((profile) => {
+        if (!active) return;
+        hadUserRef.current = true;
+        setUser(profile);
+        void refreshStats();
+      })
+      .catch(() => {
+        if (!active) return;
+        hadUserRef.current = false;
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshStats]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await apiFetch<LoginResponse>(
+          '/api/v1/auth/login',
+          {
+            method: 'POST',
+            body: JSON.stringify({ email: email.trim(), password }),
+          },
+          false,
+        );
+        hadUserRef.current = true;
+        setUser({
+          id: res.user.id,
+          email: res.user.email,
+          name: res.user.full_name,
+          is_api_key: false,
+          roles: res.user.roles,
+          permissions: res.user.permissions,
+        });
+        void refreshStats();
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : 'Tidak dapat terhubung ke server API.';
+        return { ok: false, error: msg };
+      }
+    },
+    [refreshStats],
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch<void>('/api/v1/auth/logout', { method: 'POST', body: '{}' }, false);
+    } catch {
+      // Clear local auth state even if network is offline.
+    }
+    hadUserRef.current = false;
+    setUser(null);
+    setStats(null);
+    sessionClearedCb.current?.();
+  }, []);
+
+  const hasPermission = useCallback(
+    (perm: string) => {
+      if (!user) return false;
+      return user.permissions.includes('*') || user.permissions.includes(perm);
+    },
+    [user],
+  );
+
+  const value = useMemo<AdminContextValue>(
+    () => ({
+      user,
+      authReady,
+      isDark,
+      toggleTheme: () => setIsDark((prev) => !prev),
+      setDarkTheme: (val: boolean) => setIsDark(val),
+      login,
+      logout,
+      hasPermission,
+      stats,
+      refreshStats,
+      toasts,
+      showToast,
+      dismissToast,
+      confirmDialog,
+      confirmAction,
+      resolveConfirm,
+      onSessionCleared,
+    }),
+    [
+      user,
+      authReady,
+      isDark,
+      login,
+      logout,
+      hasPermission,
+      stats,
+      refreshStats,
+      toasts,
+      showToast,
+      dismissToast,
+      confirmDialog,
+      confirmAction,
+      resolveConfirm,
+      onSessionCleared,
+    ],
+  );
+
+  return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
+}
+
+export function useAdmin() {
+  const ctx = useContext(AdminContext);
+  if (!ctx) throw new Error('useAdmin harus dipakai di dalam AdminProvider');
+  return ctx;
+}

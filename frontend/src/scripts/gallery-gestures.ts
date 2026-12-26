@@ -1,6 +1,7 @@
 // Adaptasi lab-gestures dan Field Notes. Gestur vertikal tetap milik browser.
 export function galleryGestures(root: HTMLElement, surface: HTMLElement, step: (n:number)=>void) {
   const [prev,next] = root.querySelectorAll<HTMLButtonElement>('button[data-step]');
+  if (!prev || !next) return;
   prev.onclick = () => step(-1);
   next.onclick = () => step(1);
   root.addEventListener('keydown', e => {
@@ -25,4 +26,4 @@ export function galleryGestures(root: HTMLElement, surface: HTMLElement, step: (
     else if (Math.hypot(dx,dy)<7) step(1);
   });
 }
-export const loop = (n:number,count:number) => (n%count+count)%count;
+export const loop = (n:number,count:number) => count <= 0 ? 0 : (n%count+count)%count;

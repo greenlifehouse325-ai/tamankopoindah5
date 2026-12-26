@@ -1,0 +1,111 @@
+# Self-hosted / On-Premise Server Kantor: API Rust + PostgreSQL 17 + MinIO
+# Jalankan dari folder backend/ setelah mengisi .env produksi:
+#   docker compose -f compose.prod.yaml up -d --build
+# Arahkan POSTGRES_DATA_DIR dan MINIO_DATA_DIR ke disk penyimpanan dedicated server!
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
+      POSTGRES_DB: ${POSTGRES_DB:-tki}
+    volumes:
+      - ${POSTGRES_DATA_DIR:-/mnt/data/tki/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tki} -d ${POSTGRES_DB:-tki}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER wajib diisi}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD wajib diisi}
+    volumes:
+      - ${MINIO_DATA_DIR:-/mnt/data/tki/minio}:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER wajib diisi}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD wajib diisi}
+      S3_BUCKET: ${S3_BUCKET:-tki-assets}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$S3_BUCKET"
+        echo "Bucket $$S3_BUCKET ready"
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: production
+      HOST: 0.0.0.0
+      PORT: ${PORT:-3000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL wajib diisi}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN wajib diisi}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      TRUST_PROXY_HEADER: ${TRUST_PROXY_HEADER:-x-forwarded-for}
+      DEPLOY_WEBHOOK_URL: ${DEPLOY_WEBHOOK_URL:-}
+      LOCAL_BUILD_COMMAND: ${LOCAL_BUILD_COMMAND:-}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      DATABASE_URL: postgres://${POSTGRES_USER:-tki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tki}
+      DB_RUN_MIGRATIONS: "true"
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-15}
+      DB_IDLE_TIMEOUT_SECS: ${DB_IDLE_TIMEOUT_SECS:-300}
+      DB_MAX_LIFETIME_SECS: ${DB_MAX_LIFETIME_SECS:-1800}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+      DB_STATEMENT_CACHE_CAPACITY: ${DB_STATEMENT_CACHE_CAPACITY:-100}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-s3}
+      S3_BUCKET: ${S3_BUCKET:-tki-assets}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+      LOCAL_STORAGE_DIR: /app/data/objects
+      LOCAL_STORAGE_SIGNING_SECRET: ${LOCAL_STORAGE_SIGNING_SECRET:?LOCAL_STORAGE_SIGNING_SECRET wajib diisi}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi}
+      RUST_LOG: ${RUST_LOG:-info,sqlx=warn}
+    # Bind ke loopback secara default agar port 3000 tidak bisa ditembak langsung dari internet
+    # (mencegah spoofing X-Forwarded-For saat TRUST_PROXY=true). Arahkan Nginx/Caddy ke sini.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${PORT:-3000}:${PORT:-3000}"
+    volumes:
+      - ${LOCAL_STORAGE_DIR:-/mnt/data/tki/objects}:/app/data/objects
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${PORT:-3000}/api/ready >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5

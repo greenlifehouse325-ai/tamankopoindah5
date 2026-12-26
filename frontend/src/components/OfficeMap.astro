@@ -1,7 +1,11 @@
 ---
 import { site } from '../data/estate';
 // Pin Kantor Proyek Taman Kopo Indah yang ditautkan oleh halaman kontak TKI.
-const coordinates = '-6.9696268,107.5514779';
+const coordinates =
+  site.office_lat !== undefined && site.office_lat !== null && site.office_lng !== undefined && site.office_lng !== null
+    ? `${site.office_lat},${site.office_lng}`
+    : '-6.9696268,107.5514779';
+const mapsExternal = site.office_maps_url || 'https://goo.gl/maps/6FyqhgUseikHqHTV8';
 const directions = 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(coordinates);
 const embed = 'https://maps.google.com/maps?' + new URLSearchParams({
   q:coordinates, ll:coordinates, z:'17', hl:'id', t:'m', output:'embed',
@@ -42,7 +46,7 @@ const embed = 'https://maps.google.com/maps?' + new URLSearchParams({
       <noscript><a href={directions}>Buka lokasi di Google Maps</a></noscript>
     </div>
   </div>
-  <a class="external" href="https://goo.gl/maps/6FyqhgUseikHqHTV8" target="_blank" rel="noopener">Buka di Google Maps <span aria-hidden="true">↗</span></a>
+  <a class="external" href={mapsExternal} target="_blank" rel="noopener noreferrer">Buka di Google Maps <span aria-hidden="true">↗</span></a>
 </section>
 <script>
   const map = document.querySelector<HTMLIFrameElement>('[data-map-src]')!;

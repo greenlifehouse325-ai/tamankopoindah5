@@ -1,0 +1,50 @@
+[package]
+name = "tki-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "tki_api"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tki-api"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+chrono.workspace = true
+http.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tki-audit.workspace = true
+tki-config.workspace = true
+tki-content.workspace = true
+tki-database.workspace = true
+tki-http-common.workspace = true
+tki-iam.workspace = true
+tki-inquiries.workspace = true
+tki-media.workspace = true
+tki-models3d.workspace = true
+tki-storage.workspace = true
+tki-telemetry.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+utoipa-scalar.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+bytes.workspace = true
+http-body-util.workspace = true
+rust_decimal.workspace = true

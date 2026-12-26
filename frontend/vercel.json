@@ -8,24 +8,104 @@
   "headers": [
     {
       "source": "/_astro/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/(images|heroes|brand|media)/(.*)",
-      "has": [{ "type": "query", "key": "v", "value": "[0-9a-f]{16}" }],
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "has": [
+        {
+          "type": "query",
+          "key": "v",
+          "value": "[0-9a-f]{16}"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/(images|heroes|brand|media)/(.*)",
-      "missing": [{ "type": "query", "key": "v" }],
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+      "missing": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/cluster/blossomville-townhouse/",
+      "destination": "/hunian/",
+      "permanent": false
+    },
+    {
+      "source": "/cluster/sherwood/",
+      "destination": "/hunian/",
+      "permanent": false
+    },
+    {
+      "source": "/cluster/pinewood-redwood/",
+      "destination": "/hunian/",
+      "permanent": false
+    },
+    {
+      "source": "/cluster/sommerville/",
+      "destination": "/hunian/",
+      "permanent": false
+    },
+    {
+      "source": "/cluster/springville/",
+      "destination": "/hunian/",
+      "permanent": false
+    },
+    {
+      "source": "/cluster/tradepoint/",
+      "destination": "/komersial/",
+      "permanent": false
     }
   ]
 }

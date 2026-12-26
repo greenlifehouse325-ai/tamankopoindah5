@@ -12,8 +12,9 @@ interface Props {article: Article}
 const {article} = Astro.props;
 const related = articles.filter(item => item.slug!==article.slug)
   .sort((a,b)=>Number(b.category===article.category)-Number(a.category===article.category)).slice(0,3);
-const source = article.blocks.map(b=>b.text.match(/https:\/\/bandung\.kompas\.com\/[^\s#]+/)?.[0]).find(Boolean);
+const source = article.external_source_url || article.blocks.map(b=>b.text.match(/https:\/\/bandung\.kompas\.com\/[^\s#]+/)?.[0]).find(Boolean);
 const body = article.blocks.filter(b => !b.text.startsWith('Baca Selengkapnya di:'));
+const focalStyle = article.focal_position ? `object-position:${article.focal_position}` : undefined;
 const waste = article.slug==='sampurasun-wargi-margaasih';
 ---
 <SiteLayout title={article.title} description={article.excerpt}>
@@ -24,13 +25,13 @@ const waste = article.slug==='sampurasun-wargi-margaasih';
       <h1>{article.title}</h1>
       <time datetime={article.date}>{dateText(article.date)}</time>
     </header>
-    <div class:list={['estate-frame','cover',{waste}]}><Photo file={article.image} alt="" eager sizes="(max-width:1320px) 92vw, 1200px"/></div>
+    <div class:list={['estate-frame','cover',{waste}]} style={focalStyle}><Photo file={article.image} alt="" eager sizes="(max-width:1320px) 92vw, 1200px"/></div>
     <div class="body">
       {body.map(block => block.type==='heading' ? <h2>{block.text}</h2> : <p>{block.text}</p>)}
-      <div class="sources estate-line">
-        <a class="estate-link" href={article.source} target="_blank" rel="noopener">Sumber Taman Kopo Indah</a>
-        {source && <a class="estate-link" href={source} target="_blank" rel="noopener">Liputan lengkap di Kompas.com</a>}
-      </div>
+      {(article.source || source) && <div class="sources estate-line">
+        {article.source && <a class="estate-link" href={article.source} target="_blank" rel="noopener noreferrer">Sumber Taman Kopo Indah</a>}
+        {source && <a class="estate-link" href={source} target="_blank" rel="noopener noreferrer">Sumber terkait</a>}
+      </div>}
     </div>
   </article>
   <ReadingList title="Baca juga." items={related}/>

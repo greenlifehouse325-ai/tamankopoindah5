@@ -2,18 +2,22 @@
   "name": "taman-kopo-indah",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["frontend", "backend"],
+  "workspaces": ["frontend"],
   "engines": { "node": ">=22.23.4" },
   "scripts": {
     "dev": "concurrently --kill-others -n web,api \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm run dev --workspace frontend",
-    "dev:backend": "npm run start:dev --workspace backend",
-    "build": "npm run build --workspaces --if-present",
-    "check": "npm run check --workspace frontend && npm run lint --workspace backend",
-    "test": "npm run test --workspace backend && npm run test:e2e --workspace backend"
+    "dev:dashboard": "npm run dev --prefix dashboard",
+    "dev:backend": "cargo run --manifest-path backend/Cargo.toml --bin tki-api",
+    "build": "npm run build --workspace frontend && npm run build --prefix dashboard && cargo build --release --manifest-path backend/Cargo.toml --bins",
+    "build:dashboard": "npm run build --prefix dashboard",
+    "check": "node scripts/check-contracts.mjs && npm run check --workspace frontend && npm run check --prefix dashboard && cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets -- -D warnings",
+    "check:dashboard": "npm run check --prefix dashboard",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "test": "cargo test --manifest-path backend/Cargo.toml --workspace"
   },
-  "devDependencies": { "concurrently": "^10.1.0" },
-  "overrides": {
-    "@nestjs/cli": { "minimatch": "^11.0.13" }
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^10.1.0"
   }
 }

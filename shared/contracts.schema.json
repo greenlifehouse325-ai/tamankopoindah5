@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamankopoindah.local/schemas/contracts.schema.json",
+  "title": "Taman Kopo Indah Unified API & Data Contracts",
+  "description": "Sumber kebenaran tunggal untuk sinkronisasi Backend Rust, Dashboard React, dan Frontend Astro (100% local-first).",
+  "x-version": "1.0.0",
+  "x-scale-rules": {
+    "homeFeaturedClusters": 6,
+    "homeLatestArticles": 3,
+    "homeInitialAerialPhotos": 12,
+    "newsPageSize": 12,
+    "unitsPageSize": 16,
+    "galleryInitialItems": 12,
+    "apiDefaultLimit": 25,
+    "apiMaxLimit": 100,
+    "webhookDebounceSecs": 45,
+    "webhookMinIntervalSecs": 120
+  },
+  "x-enums": {
+    "clusterCategory": ["residential", "commercial"],
+    "inquiryRequest": ["visit", "brochure", "general"],
+    "inquiryStatus": ["new", "contacted", "scheduled", "closed"],
+    "articleBlockType": ["paragraph", "heading"],
+    "brochureEdition": ["main", "print", "map"],
+    "assetKind": [
+      "image",
+      "hero",
+      "floorplan",
+      "video",
+      "pdf",
+      "model3d_mesh",
+      "model3d_packed",
+      "model3d_texture",
+      "cctv_clip",
+      "other"
+    ],
+    "assetStatus": ["pending", "active", "archived"],
+    "model3dKind": ["house", "floor", "open_house", "street"],
+    "model3dFormat": ["tki_bin_v1", "glb", "gltf"]
+  },
+  "$defs": {
+    "MarketingContact": {
+      "type": "object",
+      "required": ["id", "name", "phone", "sort_order", "is_active"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "pattern": "^62[0-9]{8,15}$" },
+        "sort_order": { "type": "integer" },
+        "is_active": { "type": "boolean" }
+      }
+    },
+    "SiteSettings": {
+      "type": "object",
+      "required": ["name", "tagline", "phone", "phoneHref", "email", "address", "hours", "instagram", "maps", "marketing"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "phoneHref": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 254 },
+        "address": { "type": "string", "maxLength": 400 },
+        "hours": { "type": "array", "maxItems": 14, "items": { "type": "string", "maxLength": 120 } },
+        "instagram": { "type": "string", "maxLength": 512 },
+        "maps": { "type": "string", "maxLength": 512 },
+        "office_lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+        "office_lng": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+        "office_maps_url": { "type": ["string", "null"], "maxLength": 512 },
+        "marketing": { "type": "array", "items": { "$ref": "#/$defs/MarketingContact" } }
+      }
+    },
+    "UnitRecord": {
+      "type": "object",
+      "required": ["id", "cluster_id", "slug", "name", "building", "land", "bedrooms", "bathrooms", "carports", "floors", "image", "is_sold", "sort_order"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "cluster_id": { "type": "string", "format": "uuid" },
+        "slug": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 120 },
+        "building": { "type": "number", "minimum": 0, "maximum": 9999999.99 },
+        "land": { "type": "number", "minimum": 0, "maximum": 9999999.99 },
+        "building_label": { "type": ["string", "null"], "maxLength": 40 },
+        "land_label": { "type": ["string", "null"], "maxLength": 40 },
+        "bedrooms": { "type": "integer", "minimum": 0, "maximum": 99 },
+        "bathrooms": { "type": "integer", "minimum": 0, "maximum": 99 },
+        "bedrooms_label": { "type": ["string", "null"], "maxLength": 20 },
+        "bathrooms_label": { "type": ["string", "null"], "maxLength": 20 },
+        "carports": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "floors": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "note": { "type": ["string", "null"], "maxLength": 500 },
+        "price_label": { "type": ["string", "null"], "maxLength": 120 },
+        "image": { "type": "string", "maxLength": 512 },
+        "floorplan": { "type": ["string", "null"], "maxLength": 512 },
+        "image_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "floorplan_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "is_sold": { "type": "boolean" },
+        "sort_order": { "type": "integer" }
+      }
+    },
+    "ClusterGalleryItem": {
+      "type": "object",
+      "required": ["id", "image_key", "caption", "sort_order"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "image_key": { "type": "string", "maxLength": 512 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "sort_order": { "type": "integer" }
+      }
+    },
+    "ClusterDetail": {
+      "type": "object",
+      "required": ["id", "slug", "name", "category", "tagline", "description", "hero", "gallery", "captions", "gallery_items", "features", "units", "soldUnits", "is_published", "is_featured", "sort_order"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "slug": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["residential", "commercial"] },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 8000 },
+        "hero": { "type": "string", "maxLength": 512 },
+        "hero_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "gallery": { "type": "array", "items": { "type": "string" } },
+        "captions": { "type": "array", "items": { "type": "string" } },
+        "gallery_items": { "type": "array", "items": { "$ref": "#/$defs/ClusterGalleryItem" } },
+        "siteplan": { "type": ["string", "null"], "maxLength": 512 },
+        "siteplan_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "units": { "type": "array", "items": { "$ref": "#/$defs/UnitRecord" } },
+        "source": { "type": ["string", "null"], "maxLength": 512 },
+        "label": { "type": ["string", "null"], "maxLength": 100 },
+        "availability": { "type": ["string", "null"], "maxLength": 100 },
+        "soldUnits": { "type": "array", "items": { "type": "string" } },
+        "video": { "type": ["string", "null"], "maxLength": 512 },
+        "video_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "is_published": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "sort_order": { "type": "integer" }
+      }
+    },
+    "ArticleDetail": {
+      "type": "object",
+      "required": ["id", "slug", "title", "date", "category", "image", "excerpt", "blocks", "readingMinutes", "is_published"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "format": "date" },
+        "category": { "type": "string", "maxLength": 80 },
+        "image": { "type": "string", "maxLength": 512 },
+        "image_asset_id": { "type": ["string", "null"], "format": "uuid" },
+        "excerpt": { "type": "string", "maxLength": 1000 },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "text"],
+            "properties": {
+              "type": { "type": "string", "enum": ["paragraph", "heading"] },
+              "text": { "type": "string", "maxLength": 20000 }
+            }
+          }
+        },
+        "source": { "type": ["string", "null"], "maxLength": 512 },
+        "external_source_url": { "type": ["string", "null"], "maxLength": 512 },
+        "focal_position": { "type": ["string", "null"], "maxLength": 40 },
+        "editorial_slot": { "type": ["string", "null"], "maxLength": 40 },
+        "readingMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "is_published": { "type": "boolean" }
+      }
+    },
+    "InquiryCreateRequest": {
+      "type": "object",
+      "required": ["name", "phone", "request", "message", "consent"],
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 22 },
+        "email": { "type": ["string", "null"], "maxLength": 254 },
+        "interest": { "type": ["string", "null"], "maxLength": 80 },
+        "request": { "type": "string", "enum": ["visit", "brochure", "general"] },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "consent": { "type": "boolean", "const": true },
+        "website": { "type": ["string", "null"], "maxLength": 0 }
+      }
+    },
+    "Model3dRecord": {
+      "type": "object",
+      "required": ["id", "slug", "title", "kind", "floor_level", "format", "version", "is_published"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 160 },
+        "cluster_slug": { "type": ["string", "null"], "maxLength": 120 },
+        "unit_slug": { "type": ["string", "null"], "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["house", "floor", "open_house", "street"] },
+        "floor_level": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "format": { "type": "string", "enum": ["tki_bin_v1", "glb", "gltf"] },
+        "version": { "type": "integer", "minimum": 1 },
+        "width_m": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 99999.99 },
+        "depth_m": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 99999.99 }
+      }
+    }
+  }
+}

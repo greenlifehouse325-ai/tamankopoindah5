@@ -1,0 +1,212 @@
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useAdmin } from '../lib/admin-context';
+
+function StepItem({ number, text, active }: { number: number; text: string; active: boolean }) {
+  return (
+    <div
+      className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-sm font-medium transition-all duration-300 ${
+        active
+          ? 'border border-white bg-white text-[#121417] shadow-lg'
+          : 'bg-[#121417]/80 text-white/90 backdrop-blur-md'
+      }`}
+    >
+      <span
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+          active ? 'bg-[#22c55e] text-[#121417]' : 'bg-white/12 text-white/60'
+        }`}
+      >
+        {number}
+      </span>
+      <span className="truncate">{text}</span>
+    </div>
+  );
+}
+
+export function LoginPage() {
+  const { login, isDark, toggleTheme, showToast } = useAdmin();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
+  const activePhase = submitting ? 3 : email.trim() || password ? 2 : 1;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) {
+      setStatusMsg({ type: 'error', text: 'Email dan kata sandi wajib diisi.' });
+      return;
+    }
+    setStatusMsg(null);
+    setSubmitting(true);
+    const res = await login(email, password);
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setStatusMsg({ type: 'error', text: res.error ?? 'Kredensial tidak valid.' });
+      return;
+    }
+    setStatusMsg({ type: 'success', text: 'Sesi aman berhasil dibuat. Membuka workspace...' });
+    showToast('Selamat datang di Dashboard Taman Kopo Indah.');
+  };
+
+  return (
+    <main
+      className={`tki-canvas-bg flex min-h-[100dvh] w-full flex-col items-center justify-center p-3 font-sans antialiased sm:p-4 lg:h-screen lg:flex-row lg:overflow-hidden ${
+        isDark ? 'dark text-[#eceef1]' : 'text-[#17191c]'
+      }`}
+    >
+      {/* Left Visual Showcase: adapted from Marhas split-screen AuthPage */}
+      <section className="relative hidden h-full w-[52%] flex-col items-center justify-end overflow-hidden rounded-[28px] px-12 pb-20 shadow-2xl lg:flex">
+        <img
+          src="/images/hero-tki.webp"
+          alt="Kawasan Taman Kopo Indah Bandung Selatan"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0a0b0d]/95 via-[#111315]/55 to-[#0a0b0d]/25"
+        />
+        <div className="relative z-10 w-full max-w-xs space-y-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm">
+              <img src="/images/tki-mark.webp" alt="TKI V" className="h-5 w-5 object-contain" />
+            </div>
+            <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-white">
+              Taman Kopo Indah
+            </span>
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white">
+              Portal Kendali
+            </h1>
+            <p className="text-sm leading-relaxed text-white/75">
+              Kelola katalog rumah, berita, foto, tur 3D, dan pesan pengunjung dari satu tempat.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <StepItem number={1} text="Masukkan email & kata sandi" active={activePhase === 1} />
+            <StepItem number={2} text="Memeriksa akses admin" active={activePhase === 2} />
+            <StepItem number={3} text="Siap mengelola website" active={activePhase === 3} />
+          </div>
+        </div>
+      </section>
+
+      {/* Right Login Card */}
+      <section className="flex w-full flex-1 flex-col items-center justify-center px-6 py-12 lg:px-14">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c4713b]/25 bg-[#faefe6] px-3 py-1 text-[11px] font-bold text-[#9a5226] dark:border-[#e39a62]/30 dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Akses Khusus Admin
+            </span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Ganti tema"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition ${
+                isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white text-[#121417] shadow-xs hover:bg-[#e8eaee]'
+              }`}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
+
+          <h2 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">
+            Masuk Dashboard
+          </h2>
+          <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-zinc-300/70' : 'text-[#5b646f]'}`}>
+            Silakan masuk menggunakan email dan kata sandi admin Anda.
+          </p>
+
+          <form onSubmit={(e) => void handleSubmit(e)} className="mt-7 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold">Email Admin</label>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@tamankopoindah.local"
+                className={`mt-1.5 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition ${
+                  isDark
+                    ? 'border-white/12 bg-[#141619] text-white placeholder:text-zinc-300/30 focus:border-[#22c55e]/60'
+                    : 'border-[#121417]/12 bg-white text-[#121417] placeholder:text-[#6b7280]/50 focus:border-[#16a34a]'
+                }`}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold">Kata Sandi</label>
+              <div className="relative mt-1.5">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className={`w-full rounded-2xl border px-4 py-3 pr-11 text-sm outline-none transition ${
+                    isDark
+                      ? 'border-white/12 bg-[#141619] text-white placeholder:text-zinc-300/30 focus:border-[#22c55e]/60'
+                      : 'border-[#121417]/12 bg-white text-[#121417] placeholder:text-[#6b7280]/50 focus:border-[#16a34a]'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label="Tampilkan sandi"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6b7280] hover:text-[#121417] dark:hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {statusMsg && (
+              <div
+                className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-medium ${
+                  statusMsg.type === 'error'
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200'
+                    : 'bg-[#ecfdf3] text-[#166534] dark:bg-[#22c55e]/15 dark:text-[#22c55e]'
+                }`}
+              >
+                {statusMsg.type === 'error' ? (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <span>{statusMsg.text}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1d242c] text-sm font-bold text-white shadow-[0_10px_24px_rgba(29,36,44,0.2)] transition-colors duration-150 hover:bg-[#27303a] disabled:opacity-60 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {submitting ? 'Memverifikasi...' : 'Masuk ke Workspace'}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-[11px] text-[#6b7280] dark:text-zinc-400">
+            Khusus administrator Taman Kopo Indah.
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}
