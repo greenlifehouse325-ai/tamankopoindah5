@@ -1,66 +1,41 @@
-# Backend API Taman Kopo Indah V (`backend`)
+# `backend-tki` (Taman Kopo Indah API)
 
-Modular monolith Rust (`tki-api` dan `tki-seed`) berbasis Axum 0.8, Tokio, SQLx 0.8, dan PostgreSQL 17. Menangani katalog publik, autentikasi admin berbasis cookie HttpOnly, RBAC, unggahan media dual-backend (`local` atau `s3`), data tur 3D, pesan calon pembeli, dan audit log.
+Satu binary Rust (`tki-api`) yang melayani katalog properti publik, login/RBAC admin, upload media (`local` disk bertanda tangan HMAC atau S3 MinIO/R2), metadata tur 3D, pesan calon pembeli, dan audit log. Plus satu CLI seeder (`tki-seed`).
 
-Workspace menetapkan `rust-version = "1.89"`, `unsafe_code = "forbid"`, serta Clippy lint ketat yang menolak `unwrap_used`, `expect_used`, `panic`, `clone_on_ref_ptr`, `inefficient_to_string`, dan `let_underscore_must_use` ([Cargo.toml](Cargo.toml)).
+Dibangun pakai Axum 0.8, Tokio, SQLx 0.8.6, dan PostgreSQL 17. Workspace [Cargo.toml](Cargo.toml) mewajibkan Rust `1.89+`, `unsafe_code = "forbid"`, dan Clippy menolak `unwrap_used`, `expect_used`, `panic`, `clone_on_ref_ptr`, `inefficient_to_string`, dan `let_underscore_must_use`.
 
-## Struktur Workspace
-
-| Path | Peran |
-| --- | --- |
-| [bins/api/](bins/api/) | Server HTTP Axum, router, middleware keamanan, rate limit, OpenAPI/Scalar, dan pemicu publikasi |
-| [bins/seed/](bins/seed/) | CLI seeder idempotent untuk katalog, walkable tur 3D, dan bootstrap admin pertama |
-| [crates/modules/content/](crates/modules/content/) | Katalog properti, artikel, fasilitas, materi penjualan, cache in-memory (`arc-swap`), status sync |
-| [crates/modules/iam/](crates/modules/iam/) | Identitas, sesi JWT + refresh token cookie HttpOnly, peran, dan pemeriksaan izin |
-| [crates/modules/media/](crates/modules/media/) | Presign upload, validasi objek, metadata berkas, dan router penyimpanan lokal HMAC |
-| [crates/modules/models3d/](crates/modules/models3d/) | Data model 3D publik/admin, room pose, dan grid area jelajah |
-| [crates/modules/inquiries/](crates/modules/inquiries/) | Penerimaan pesan publik serta tindak lanjut status, penanggung jawab, dan catatan |
-| [crates/modules/audit/](crates/modules/audit/) | Pencatatan dan pembacaan log aktivitas admin |
-| [crates/platform/](crates/platform/) | Crate bersama: `config`, `database`, `storage`, `telemetry`, `http_common` |
-| [migrations/](migrations/) | Migrasi SQL (`0001_init_schemas.sql` sampai `0009_sync_and_hardening.sql`), otomatis dijalankan saat startup bila `DB_RUN_MIGRATIONS=true` |
-
-Rincian desain ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Menjalankan Lokal
-
-### 1. Konfigurasi dan PostgreSQL
+## Nyalakan Lokal
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up -d --wait postgres
 ```
 
-Jika memakai PostgreSQL yang sudah ada, sesuaikan `DATABASE_URL` di `.env` dan lewati Docker Compose. Secara bawaan `.env.example` memakai `STORAGE_BACKEND=local` (berkas disimpan di `./data/objects`). Untuk menguji MinIO (S3-compatible), jalankan `docker compose up -d` agar `minio` dan `minio-init` ikut berjalan (`127.0.0.1:9000` dan console `127.0.0.1:9001`), lalu ubah `STORAGE_BACKEND=s3`.
+Kalau sudah punya PostgreSQL sendiri, cukup sesuaikan `DATABASE_URL` di `.env` dan lewati Docker. Default `.env.example` memakai `STORAGE_BACKEND=local` (berkas masuk ke `./data/objects`). Kalau mau tes MinIO lokal, jalankan `docker compose up -d` (S3 `:9000`, console `:9001`) lalu ubah `STORAGE_BACKEND=s3`.
 
-### 2. Jalankan seeder dan API
+Sebelum menjalankan `tki-seed`, cek dua path relatif ini (relatif terhadap folder `backend/`):
 
-[bins/seed/src/main.rs](bins/seed/src/main.rs) membaca path relatif terhadap direktori kerja (`backend/`):
+| Variabel | Default | Kalau file tidak ketemu |
+| :--- | :--- | :--- |
+| `CATALOG_FILE` | `../shared/catalog.json` | Seeder berhenti sebelum membuat admin. |
+| `WALKABLE_JSON_FILE` | `../frontend/src/data/walkable.json` | Data tur 3D dilewati, seeding katalog tetap jalan. |
 
-| Variabel | Default | Perilaku jika berkas hilang |
-| --- | --- | --- |
-| `CATALOG_FILE` | `../shared/catalog.json` | Seeder berhenti sebelum membuat akun admin. |
-| `WALKABLE_JSON_FILE` | `../frontend/src/data/walkable.json` | Data tur 3D dilewati, seeding katalog tetap berlanjut. |
-
-Jika dijalankan di luar monorepo (misalnya repo situs bernama `website-tki` bersebelahan dengan `backend-tki`), arahkan kedua variabel di `.env` ke `../website-tki/shared/catalog.json` dan `../website-tki/frontend/src/data/walkable.json`.
-
-Untuk membuat akun `super_admin` pertama, isi `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` (unik, 12-256 byte). Jika salah satu kosong, pembuatan admin dilewati; akun yang sudah ada tidak ditimpa password-nya.
+Kalau repo situs ada di sebelah repo ini dengan nama `website-tki`, arahkan ke `../website-tki/shared/catalog.json` dan `../website-tki/frontend/src/data/walkable.json`. Isi `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` (12-256 byte) kalau ingin bikin akun `super_admin` pertama, lalu kosongkan lagi password-nya setelah selesai.
 
 ```powershell
 cargo run --locked --bin tki-seed
 cargo run --locked --bin tki-api
 ```
 
-Di Windows tanpa MSVC Build Tools (`link.exe`), tambahkan `+stable-x86_64-pc-windows-gnu` setelah `cargo`.
+Di Windows tanpa MSVC Build Tools (`link.exe`), selipkan `+stable-x86_64-pc-windows-gnu` setelah `cargo`.
 
-> Setelah admin dibuat, kosongkan `BOOTSTRAP_ADMIN_PASSWORD`. Mode default `tki-seed` bersifat non-destruktif (`ON CONFLICT DO NOTHING`); flag `--force` menimpa data katalog dengan `ON CONFLICT DO UPDATE` dan bisa menghapus suntingan dari dashboard. Cadangkan database sebelum memakai `--force`.
+> Mode default `tki-seed` itu **non-destruktif** (`ON CONFLICT DO NOTHING`) supaya editan tim di dashboard tidak hilang. Flag `--force` memakai `ON CONFLICT DO UPDATE` dan bisa menimpa katalog; backup DB dulu sebelum pakai `--force`.
 
-### 3. Cek kesiapan
+Cek kesiapan:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:3000/api/ready
 ```
-
-Respons siap (`200`):
 
 ```json
 {
@@ -72,69 +47,383 @@ Respons siap (`200`):
 }
 ```
 
-- `/api/health` hanya mengecek proses HTTP aktif.
-- `/api/ready` mengembalikan `503` bila `database` gagal, `storage` gagal, atau `cache` masih `warming`.
+`/api/health` cuma cek proses HTTP hidup. `/api/ready` baru membalas `200` kalau `database`, `storage`, dan `cache` sama-sama beres (selain itu `503` dengan `status: "degraded"`).
 
-## Permukaan API dan Rate Limit
+---
 
-Saat `ENABLE_API_DOCS=true` (default di `development`, nonaktif di `production`), dokumentasi interaktif tersedia di `GET /api/docs` dan skema mentah di `GET /api-docs/openapi.json`. Skenario uji ada di [docs/DEMO.md](docs/DEMO.md).
+## Struktur Workspace
 
-| Kelompok | Endpoint utama | Catatan / izin |
-| --- | --- | --- |
-| Status | `GET /api/`, `GET /api/health`, `GET /api/ready` | Liveness dan readiness check |
-| Katalog publik | `GET /api/site`, `/clusters`, `/clusters/{slug}`, `/clusters/{slug}/units/{unit}`, `/facilities`, `/articles`, `/articles/{slug}`, `/brochures`, `/videos`, `/destinations`, `/landmarks`, `/faqs`, `/redirects`, `/handover-chapters`, `/estate-gallery`, `/page-heroes`, `/map-pins`, `/page-sections`, `/v1/export/catalog` | Cache in-memory; dibaca Astro dan klien web |
-| Tur 3D publik | `GET /api/v1/models3d`, `GET /api/v1/models3d/{slug}` | Hanya model berstatus published |
-| Pesan publik | `POST /api/inquiries` | Mengembalikan `201`; limit `5/menit` per IP |
-| Auth | `POST /api/v1/auth/login`, `/refresh`, `/logout`, `GET /api/v1/auth/me` | Cookie HttpOnly; limit `10/menit` login, `30/menit` refresh/logout |
-| Admin konten & sync | `PUT /api/v1/admin/site`, CRUD klaster/unit/artikel/fasilitas/resource, `POST /api/v1/admin/cache/refresh`, `GET /api/v1/admin/sync/state`, `POST /api/v1/admin/sync/publish` | `content:read` / `content:write`, `Cache-Control: no-store` |
-| Admin media | `GET /api/v1/admin/media`, `POST /api/v1/admin/media/presign-upload`, `GET/DELETE /api/v1/admin/media/{id}`, `POST /api/v1/admin/media/{id}/complete`, `GET /api/v1/admin/media/{id}/download-url` | `media:read` / `media:write` |
-| Admin tur 3D | `GET/POST /api/v1/admin/models3d`, `POST .../publish`, `.../unpublish`, `PUT .../rooms`, `.../walkable` | `models3d:read` / `models3d:write` |
-| Admin pesan | `GET /api/v1/admin/inquiries`, `PATCH /api/v1/admin/inquiries/{id}`, `GET /api/v1/admin/users` | `inquiries:read` / `inquiries:write` |
-| Dashboard & audit | `GET /api/v1/admin/dashboard/stats`, `GET /api/v1/admin/audit-logs` | Sesuai izin masing-masing modul |
-| Storage lokal | `PUT/GET /api/v1/storage/local/object/{*key}`, `GET /api/v1/storage/local/public/{*key}` | Aktif saat `STORAGE_BACKEND=local`; URL bertanda tangan HMAC-SHA256 |
+| Path | Peran |
+| :--- | :--- |
+| [bins/api/src/main.rs](bins/api/src/main.rs) | Bootstrap tracing, config, pool PG, auto-migrasi, storage, graceful shutdown |
+| [bins/api/src/lib.rs](bins/api/src/lib.rs) | Perakitan router Axum, CORS, CSRF guard, limiter 64-shard, HSTS/CSP, sync publish |
+| [bins/api/src/openapi.rs](bins/api/src/openapi.rs) | Definisi `utoipa` OpenAPI + Scalar UI (dev default) |
+| [bins/api/tests/api_e2e.rs](bins/api/tests/api_e2e.rs) | 14 tes integrasi router dengan dependency in-memory (tanpa PG aktif) |
+| [bins/seed/src/main.rs](bins/seed/src/main.rs) | CLI seeder idempoten (`--force` opt-in) |
+| [crates/modules/content/](crates/modules/content/) | Katalog publik/admin, cache `ArcSwap` + generation stamp, export katalog, `sync_state` |
+| [crates/modules/iam/](crates/modules/iam/) | Argon2id, JWT HS256 (`token_version`), rotasi refresh ber-`family_id` + grace 5 dtk, RBAC, API keys |
+| [crates/modules/media/](crates/modules/media/) | Presign, anti-replay `PUT`, Range `206`, cek magic byte 64B & `tki_bin_v1`, local HMAC router |
+| [crates/modules/models3d/](crates/modules/models3d/) | Metadata model 3D, room pose (`<= 64`), walkable RLE grid (`<= 512 KiB`), publish/unpublish |
+| [crates/modules/inquiries/](crates/modules/inquiries/) | Form publik (`consent`, honeypot), PIC aktif, double-option unassign, analytics WIB |
+| [crates/modules/audit/](crates/modules/audit/) | Audit log append-only (`trg_audit_logs_immutable`), cursor `(created_at, id)` |
+| [crates/platform/](crates/platform/) | `config`, `database`, `storage`, `telemetry`, `http_common` |
+| [migrations/](migrations/) | 9 migrasi SQL (`0001_init_schemas.sql` s.d. `0009_sync_and_hardening.sql`) |
 
-Kontrol trafik dan HTTP default di [bins/api/src/lib.rs](bins/api/src/lib.rs):
+Catatan arsitektur jangka panjang ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (termasuk rencana pemisahan control plane vs MediaMTX untuk CCTV).
 
-- Rate limit global API JSON: `120/menit` per IP; router storage lokal: `600/menit` per IP.
-- Timeout: `30 detik` untuk API JSON, `600 detik` untuk storage lokal.
-- Batas body JSON default: `MAX_JSON_BODY_BYTES=2097152` (2 MiB); batas upload media default: `MAX_UPLOAD_BYTES=262144000` (250 MiB).
-- Kompresi respons gzip/brotli, header `X-Request-Id` tersanitasi, `Strict-Transport-Security: max-age=31536000`, `Content-Security-Policy` ketat (`sandbox` pada storage lokal), dan validasi `Origin` untuk mutasi berbasis cookie (CSRF guard).
+---
 
-## Perilaku Publish (`POST /api/v1/admin/sync/publish`)
+## Preview Skema Database PostgreSQL 17
 
-Handler me-refresh cache katalog lalu mengeksekusi pemicu pertama yang terkonfigurasi:
+Enam schema terisolasi (`iam`, `media`, `models3d`, `content`, `inquiries`, `audit`). Aturan keras: **zero cross-schema `JOIN`**; referensi antar modul cuma berupa `UUID` logis yang dicek di layer aplikasi.
 
-1. `DEPLOY_WEBHOOK_URL`: kirim `POST` JSON `{"source":"tki-dashboard"}` (timeout 10 detik).
-2. `RAILWAY_DEPLOY_TOKEN` + `RAILWAY_WEBSITE_SERVICE_ID` + `RAILWAY_WEBSITE_ENV_ID`: panggil mutasi GraphQL `serviceInstanceRedeploy` ke Railway (timeout 15 detik).
-3. `LOCAL_BUILD_COMMAND`: jalankan perintah shell lokal (PowerShell di Windows, `sh -c` di Linux/macOS).
+```mermaid
+erDiagram
+    IAM_USERS {
+        uuid id PK
+        text email UK
+        text full_name
+        text password_hash
+        boolean is_active
+        int failed_login_count
+        timestamptz locked_until
+        int token_version
+    }
+    IAM_ROLES {
+        uuid id PK
+        text slug UK
+        text name
+        text_arr permissions
+    }
+    IAM_USER_ROLES {
+        uuid user_id PK,FK
+        uuid role_id PK,FK
+    }
+    IAM_REFRESH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        uuid family_id
+        text token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    IAM_API_KEYS {
+        uuid id PK
+        text key_prefix
+        text key_hash UK
+        text_arr scopes
+        boolean is_active
+        timestamptz expires_at
+    }
 
-Jika tidak ada satu pun yang diset, API hanya menyegarkan cache dan mencatat status `ok` (situs statis tetap perlu build baru). `AUTO_PUBLISH_DEBOUNCE_SECS` default `0` (nonaktif); watcher otomatis hanya berjalan jika nilainya `> 0` (maksimal `3600`) dan `DEPLOY_WEBHOOK_URL` atau konfigurasi Railway lengkap terisi (`LOCAL_BUILD_COMMAND` tidak memicu watcher otomatis).
+    MEDIA_ASSETS {
+        uuid id PK
+        text kind
+        text object_key UK
+        text mime_type
+        bigint expected_size_bytes
+        bigint actual_size_bytes
+        text sha256
+        text status
+        jsonb variants
+        timestamptz deleted_at
+    }
 
-Jika pemicu eksternal gagal, respons HTTP masih bisa `200` dengan `last_publish_status: "error"` dan detail pada `last_publish_error`.
+    MODELS3D_MODELS {
+        uuid id PK
+        text slug UK
+        text cluster_slug
+        text unit_slug
+        text kind
+        smallint floor_level
+        text format
+        numeric width_m
+        numeric depth_m
+        uuid mesh_asset_id
+        uuid packed_mesh_asset_id
+        boolean is_published
+    }
+    MODELS3D_MODEL_ROOMS {
+        uuid id PK
+        uuid model_id FK
+        text label
+        float pose_x
+        float pose_y
+        float target_x
+        float target_y
+        float pitch
+        int sort_order
+    }
+    MODELS3D_MODEL_WALKABLE_GRIDS {
+        uuid model_id PK,FK
+        int grid_width
+        int grid_height
+        float depth_m
+        float cells_per_metre
+        jsonb rle_rows
+        jsonb walls
+    }
 
-## Konfigurasi Produksi dan Keamanan
+    IAM_USERS ||--o{ IAM_USER_ROLES : "punya"
+    IAM_ROLES ||--o{ IAM_USER_ROLES : "diberikan ke"
+    IAM_USERS ||--o{ IAM_REFRESH_TOKENS : "rotasi sesi"
+    MODELS3D_MODELS ||--o{ MODELS3D_MODEL_ROOMS : "pose kamera"
+    MODELS3D_MODELS ||--|| MODELS3D_MODEL_WALKABLE_GRIDS : "grid 40 sel/m"
+```
 
-Validasi ketat berada di [crates/platform/config/src/lib.rs](crates/platform/config/src/lib.rs). Hal yang wajib disiapkan sebelum deploy via [Dockerfile](Dockerfile) atau [compose.prod.yaml](compose.prod.yaml):
+```mermaid
+erDiagram
+    CONTENT_SITE_SETTINGS {
+        smallint id PK
+        text name
+        text phone_href
+        text email
+        text_arr hours
+        float office_lat
+        float office_lng
+    }
+    CONTENT_MARKETING_CONTACTS {
+        uuid id PK
+        text name
+        text phone
+        int sort_order
+        boolean is_active
+    }
+    CONTENT_CLUSTERS {
+        uuid id PK
+        text slug UK
+        text category
+        text hero
+        text siteplan
+        boolean is_featured
+        boolean is_published
+    }
+    CONTENT_CLUSTER_GALLERY {
+        uuid id PK
+        uuid cluster_id FK
+        text image_key
+        uuid asset_id
+        int sort_order
+    }
+    CONTENT_UNITS {
+        uuid id PK
+        uuid cluster_id FK
+        text slug
+        numeric building_sqm
+        numeric land_sqm
+        text building_label
+        text land_label
+        int bedrooms
+        int bathrooms
+        boolean is_sold
+    }
+    CONTENT_ARTICLES {
+        uuid id PK
+        text slug UK
+        date published_date
+        text category
+        text editorial_slot
+        int reading_minutes
+        boolean is_published
+    }
+    CONTENT_ARTICLE_BLOCKS {
+        uuid id PK
+        uuid article_id FK
+        text block_type
+        text text
+        int sort_order
+    }
+    CONTENT_SYNC_STATE {
+        smallint id PK
+        boolean dirty
+        int pending_changes
+        text last_publish_status
+        text last_publish_error
+    }
+    INQUIRIES_INQUIRIES {
+        uuid id PK
+        text name
+        text phone
+        text request
+        timestamptz consent_at
+        text status
+        uuid assigned_to
+    }
+    AUDIT_LOGS {
+        uuid id PK
+        uuid actor_id
+        text actor_type
+        text action
+        text resource_type
+        jsonb summary
+        text request_id
+        timestamptz created_at
+    }
 
-- Set `APP_ENV=production`, `FRONTEND_ORIGIN` (daftar origin tanpa path, dipisah koma), dan `PUBLIC_BASE_URL` yang dapat dijangkau browser jika memakai storage lokal.
-- Buat `JWT_SECRET` acak minimal 32 byte (contoh: `openssl rand -base64 48`). Jika memakai `STORAGE_BACKEND=local`, buat `LOCAL_STORAGE_SIGNING_SECRET` terpisah minimal 32 byte.
-- **Proxy tepercaya**: aktifkan `TRUST_PROXY=true` hanya jika Nginx/Caddy/load balancer mengendalikan header alamat klien. Nilai `TRUST_PROXY_HEADER` yang diizinkan hanya `x-forwarded-for` (default), `x-real-ip`, atau `cf-connecting-ip`. Di [compose.prod.yaml](compose.prod.yaml), port API di-bind ke `BIND_HOST=127.0.0.1` secara default agar tidak bisa di-bypass dari internet.
-- **Volume Linux UID 10001**: container menjalankan user sistem non-root `tki` (UID `10001`) dengan `cap_drop: [ALL]`. Sebelum deploy pertama dengan bind mount disk lokal, jalankan:
+    CONTENT_CLUSTERS ||--o{ CONTENT_CLUSTER_GALLERY : "galeri"
+    CONTENT_CLUSTERS ||--o{ CONTENT_UNITS : "unit"
+    CONTENT_ARTICLES ||--o{ CONTENT_ARTICLE_BLOCKS : "blok konten"
+```
+
+Tabel tambahan `content.*` dari `0005` & `0009`: `facilities`, `destinations`, `landmarks`, `brochures` (`unit_page_map JSONB`), `videos`, `handover_chapters`, `estate_gallery`, `page_heroes`, `map_pins`, `faqs`, `page_sections`, dan `redirects`.
+
+Trigger & constraint penting di DB:
+- `idx_iam_users_email_lower` (unique `LOWER(email)`), `chk_iam_users_failed_login_nonneg`, `chk_iam_users_token_version_pos`.
+- `chk_media_active_has_size` (`status <> 'active' OR actual_size_bytes IS NOT NULL`).
+- `chk_models3d_width_pos`, `chk_models3d_depth_pos`, `floor_level BETWEEN 0 AND 10`.
+- `idx_content_articles_published_date` (`is_published, published_date DESC, id DESC`) & `idx_inquiries_created_desc` (`created_at DESC, id DESC`).
+- `trg_audit_logs_immutable`: menolak `UPDATE`/`DELETE` pada `audit.logs` (tetap gunakan role DB non-superuser di produksi agar trigger tidak bisa dimatikan).
+
+---
+
+## Preview Skema & Payload API
+
+Saat `ENABLE_API_DOCS=true` (default di dev, mati di prod), Scalar UI aktif di `http://127.0.0.1:3000/api/docs` dan JSON mentahnya di `/api-docs/openapi.json`.
+
+> Catatan jujur soal [bins/api/src/openapi.rs](bins/api/src/openapi.rs): 8 rute tabel baru dari migrasi `0009` (`faqs`, `landmarks`, `handover-chapters`, `estate-gallery`, `page-heroes`, `map-pins`, `page-sections`, `redirects`), serta `sync/state`, `sync/publish`, `cache/refresh`, dan `admin/users` sudah aktif di router Axum tetapi belum seluruhnya didaftarkan ke `ApiDoc`. Gunakan tabel endpoint di bawah sebagai acuan rute aktual.
+
+### Format Error Standar (`ErrorBody`)
+
+Semua error aplikasi maupun penolakan Axum (`400/408/413/415/422`) dinormalisasi ke bentuk ini (`application/json; charset=utf-8`):
+
+```json
+{
+  "statusCode": 422,
+  "error": "Unprocessable Entity",
+  "message": "Data permintaan tidak sesuai format yang diharapkan."
+}
+```
+
+### `POST /api/inquiries` (Publik, limit `5/menit/IP`)
+
+Request (`#[serde(deny_unknown_fields)]`):
+
+```json
+{
+  "name": "Budi Santoso",
+  "phone": "081234567890",
+  "email": "budi@example.com",
+  "interest": "gardenville",
+  "request": "visit",
+  "message": "Ingin jadwal lihat unit Elara akhir pekan.",
+  "consent": true,
+  "website": ""
+}
+```
+
+Respons `201 Created`:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "message": "..."
+}
+```
+
+### `POST /api/v1/auth/login` (limit `10/menit/IP`)
+
+Mengatur cookie HttpOnly (`tki_access`, `tki_refresh`, `Secure` di produksi) sekaligus mengembalikan struktur:
+
+```json
+{
+  "access_token": "<jwt-hs256>",
+  "refresh_token": "<opaque-token>",
+  "token_type": "Bearer",
+  "expires_in_secs": 900,
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440001",
+    "email": "admin@tamankopoindah.local",
+    "full_name": "Admin Taman Kopo Indah",
+    "roles": ["super_admin"],
+    "permissions": ["*"]
+  }
+}
+```
+
+### `POST /api/v1/admin/media/presign-upload` (izin `media:write`)
+
+Request:
+
+```json
+{
+  "kind": "model3d_mesh",
+  "filename": "flora-demo.bin",
+  "mime_type": "application/octet-stream",
+  "size_bytes": 247246
+}
+```
+
+Respons `200`/`201` berisi `asset` (status `pending`), `upload_url` (ber-HMAC + `sz=` jika `local`, atau presigned S3), `method` (`"PUT"`), dan `expires_at` (default +900 detik). Setelah `PUT` selesai, panggil `POST /api/v1/admin/media/{id}/complete` dengan body `{}`.
+
+### `POST /api/v1/admin/sync/publish` (izin `content:write`)
+
+Respons memuat `SyncStateRecord`:
+
+```json
+{
+  "dirty": false,
+  "pending_changes": 0,
+  "last_change_at": "2026-12-29T06:00:00Z",
+  "last_publish_at": "2026-12-29T06:00:04Z",
+  "last_publish_status": "ok",
+  "last_publish_error": null
+}
+```
+
+Urutan pemicu setelah `refresh_cache()`:
+1. `DEPLOY_WEBHOOK_URL`: `POST` `{"source":"tki-dashboard"}` (timeout 10 dtk).
+2. `RAILWAY_DEPLOY_TOKEN` + `RAILWAY_WEBSITE_SERVICE_ID` + `RAILWAY_WEBSITE_ENV_ID`: GraphQL `serviceInstanceRedeploy` (timeout 15 dtk).
+3. `LOCAL_BUILD_COMMAND`: `powershell -NoProfile -Command` (Windows) atau `sh -c` (Linux/macOS).
+
+Watcher otomatis (`AUTO_PUBLISH_DEBOUNCE_SECS > 0`, maks `3600`) **hanya aktif** untuk webhook atau Railway, tidak untuk `LOCAL_BUILD_COMMAND`. Kalau pemicu eksternal gagal, HTTP tetap bisa `200` dengan `last_publish_status: "error"` dan detail di `last_publish_error`.
+
+### Numeric Float di `UnitRecord` & `Model3dRecord`
+
+Field `building`, `land` (di `content`) serta `width_m`, `depth_m` (di `models3d`) diserialisasi sebagai **angka JSON** lewat `rust_decimal::serde::float` / `float_option` (bukan string `"46.00"`). Field seperti `phoneHref`, `soldUnits`, dan `readingMinutes` memakai `camelCase` untuk kompatibilitas langsung dengan frontend Astro.
+
+---
+
+## Rute API & Rate Limit
+
+| Kelompok | Endpoint Utama | Limit / Izin |
+| :--- | :--- | :--- |
+| Sistem | `GET /api/`, `/api/health`, `/api/ready` | `120/mnt/IP` global |
+| Katalog publik | `GET /api/site`, `/clusters`, `/clusters/{slug}`, `/clusters/{slug}/units/{unit}`, `/facilities`, `/articles`, `/articles/{slug}`, `/brochures`, `/videos`, `/destinations`, `/landmarks`, `/faqs`, `/redirects`, `/handover-chapters`, `/estate-gallery`, `/page-heroes`, `/map-pins`, `/page-sections`, `/v1/export/catalog` | Cache `ArcSwap`, `120/mnt/IP` |
+| Tur 3D publik | `GET /api/v1/models3d`, `/api/v1/models3d/{slug}` | Published only, `120/mnt/IP` |
+| Pesan publik | `POST /api/inquiries` | `5/mnt/IP` |
+| Auth | `POST /api/v1/auth/login`, `/refresh`, `/logout`, `GET /me` | `10/mnt` login, `30/mnt` refresh/logout |
+| Admin konten | `PUT /api/v1/admin/site`, `POST .../cache/refresh`, `GET .../sync/state`, `POST .../sync/publish`, CRUD klaster/galeri/unit/artikel/fasilitas/faq/brosur/video/destinasi/landmark/handover/estate-gallery/page-heroes/map-pins/page-sections/redirects | `content:read` / `write`, `no-store` |
+| Admin media | `GET /media`, `POST /media/presign-upload`, `GET/DELETE /media/{id}`, `POST /media/{id}/complete`, `GET /media/{id}/download-url` | `media:read` / `write` |
+| Admin 3D | `GET/POST /models3d`, `GET/PATCH/DELETE /models3d/{id}`, `POST .../publish`, `.../unpublish`, `PUT .../rooms`, `PUT .../walkable` | `models3d:read` / `write` |
+| Admin pesan & audit | `GET /inquiries`, `PATCH /inquiries/{id}`, `GET /users`, `GET /dashboard/stats`, `GET /audit-logs` | `inquiries:*` / `audit:read` |
+| Storage lokal | `PUT/GET /api/v1/storage/local/object/{*key}`, `GET /public/{*key}` | `600/mnt/IP`, timeout `600s`, CSP `sandbox`, Range `206` |
+
+Kontrol HTTP default di [bins/api/src/lib.rs](bins/api/src/lib.rs):
+- Timeout API JSON: `30s`; storage lokal: `600s`.
+- Body limit: `MAX_JSON_BODY_BYTES=2097152` (2 MiB); upload media: `MAX_UPLOAD_BYTES=262144000` (250 MiB).
+- Header keamanan: `nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 0`, `Permissions-Policy`, `Referrer-Policy`, `CSP`, dan `HSTS: max-age=31536000` (saat `APP_ENV=production`, sengaja tanpa `includeSubDomains; preload`).
+- Kompresi respons gzip/brotli, `TraceLayer` tanpa query string (tidak membocorkan `?sig=`), sanitasi `X-Request-ID`, dan guard CSRF `Origin`.
+
+---
+
+## Catatan Produksi & Verifikasi
+
+Checklist wajib sebelum deploy via [Dockerfile](Dockerfile) / [compose.prod.yaml](compose.prod.yaml):
+- `APP_ENV=production`, `FRONTEND_ORIGIN` tanpa path, `PUBLIC_BASE_URL` bisa diakses browser (mode `local`).
+- `JWT_SECRET` dan `LOCAL_STORAGE_SIGNING_SECRET` acak terpisah minimal 32 byte (placeholder seperti `change-this` ditolak saat startup prod).
+- Aktifkan `TRUST_PROXY=true` hanya di balik reverse proxy tepercaya; `TRUST_PROXY_HEADER` hanya menerima `x-forwarded-for`, `x-real-ip`, atau `cf-connecting-ip`.
+- Bind mount Linux untuk container UID `10001` (`cap_drop: ALL`):
   ```bash
   sudo mkdir -p /mnt/data/tki/objects && sudo chown -R 10001:10001 /mnt/data/tki/objects
   ```
-- **Supavisor / Transaction Pooler**: bila memakai mode transaction pool (mis. Supabase port `6543`), set `DB_STATEMENT_CACHE_CAPACITY=0`. Pada mode tersebut `DB_STATEMENT_TIMEOUT_MS` (default `15000`) dilewati karena tidak kompatibel dengan session-level `SET`.
-- **Migrasi berat**: set sementara `DB_STATEMENT_TIMEOUT_MS=0` jika menjalankan migrasi skema yang melampaui 15 detik.
-- **Seeder di container**: citra runtime sudah memuat `tki-api` dan `tki-seed`, tetapi tidak menyertakan `catalog.json` atau `walkable.json`; mount keduanya bila ingin menjalankan `tki-seed` dari container.
-- **OpenAPI docs**: biarkan `ENABLE_API_DOCS=false` di produksi kecuali dibutuhkan sementara di balik kontrol akses.
-- **Backup**: cadangkan database PostgreSQL dan direktori objek (atau bucket S3) secara bersamaan. Panduan on-premise ada di [docs/LOCAL_AND_ONPREM.md](docs/LOCAL_AND_ONPREM.md).
+- Supavisor transaction pooler (port `6543`): set `DB_STATEMENT_CACHE_CAPACITY=0` (`DB_STATEMENT_TIMEOUT_MS` sesi dilewati). Untuk migrasi berat > 15 detik, set sementara `DB_STATEMENT_TIMEOUT_MS=0`.
+- Image runtime sudah memuat `tki-api` dan `tki-seed`, tapi tidak membundel `catalog.json` / `walkable.json` (mount manual kalau mau jalankan seeder di dalam container).
+- Panduan bare-metal dan backup on-premise ada di [docs/LOCAL_AND_ONPREM.md](docs/LOCAL_AND_ONPREM.md). Skenario demo PoC ada di [docs/DEMO.md](docs/DEMO.md).
 
-## Verifikasi Kode
+Verifikasi kode:
 
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
-
-Uji integrasi router di [bins/api/tests/api_e2e.rs](bins/api/tests/api_e2e.rs) berjalan dengan dependensi in-memory tanpa membutuhkan PostgreSQL aktif. Untuk menguji koneksi DB, migrasi, dan storage nyata, jalankan `tki-api` lalu cek `/api/ready` dan `/api/v1/export/catalog`.

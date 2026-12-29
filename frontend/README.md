@@ -1,81 +1,91 @@
-# Website Taman Kopo Indah V (`frontend`)
+# `website-tki` (Frontend Taman Kopo Indah V)
 
-Situs publik Taman Kopo Indah V berbasis Astro 7, React 19, dan tur interior WebGL. Mendukung output statis (bawaan, untuk Vercel) maupun server Node.js (`@astrojs/node`).
+Website publik Taman Kopo Indah V. Dibangun dengan Astro 7, React 19, dan tur interior 3D WebGL (`tki_bin_v1`). Default output-nya statis buat Vercel, tapi juga bisa dibangun mode SSR Node (`@astrojs/node` standalone).
 
-## Menjalankan Lokal
+<img src="docs/screenshots/home.webp" alt="Tampilan Beranda Taman Kopo Indah V" width="100%">
 
-Gunakan Node.js `>=22.23.4` (`.node-version` di root monorepo memakai `26.15.0`). Di dalam monorepo, jalankan dari direktori root (`npm ci` dilakukan di root karena `frontend` adalah npm workspace):
+## Tampilan Halaman Aktual
+
+Diambil dari hasil build lokal `frontend/dist` (`1280px` WebP):
+
+| Gardenville (`/cluster/gardenville/`) | Peta Kawasan (`/peta/`) |
+| :---: | :---: |
+| <img src="docs/screenshots/gardenville.webp" alt="Halaman Cluster Gardenville" width="100%"> | <img src="docs/screenshots/peta.webp" alt="Peta Interaktif Kawasan" width="100%"> |
+
+| Katalog Properti (`/katalog/`) | Kontak (`/kontak/`) |
+| :---: | :---: |
+| <img src="docs/screenshots/katalog.webp" alt="Halaman Katalog Properti" width="100%"> | <img src="docs/screenshots/kontak.webp" alt="Halaman Kontak" width="100%"> |
+
+> Catatan QA visual: tangkapan layar mobile `390x844` di Chrome headless menunjukkan adanya sedikit overflow horizontal pada hero beranda (teks judul dan kotak pencarian melebar melewati tepi kanan 390px), jadi sengaja tidak dipajang dulu di sini dan perlu dicek ulang di stylesheet mobile sebelum rilis berikutnya.
+
+## Jalankan Lokal
+
+Node.js `>=22.23.4` (di monorepo `.node-version` memakai `26.15.0`). Jalankan dari root monorepo karena `frontend` adalah npm workspace:
 
 ```powershell
 npm ci
 npm run dev --workspace frontend
 ```
 
-Server dev berjalan di `http://127.0.0.1:4321` dan mem-proxy `/api` ke `DEV_API_ORIGIN` (default `http://127.0.0.1:3000`).
+Server dev nyala di `http://127.0.0.1:4321` dan mem-proxy `/api` ke `DEV_API_ORIGIN` (default `http://127.0.0.1:3000`). Kalau `API_URL` kosong atau backend mati, Astro otomatis pakai fallback `shared/catalog.json` supaya situs tetap bisa dijelajahi.
 
-Untuk menarik katalog dari backend saat dev/build, set `API_URL` ke **origin tanpa akhiran `/api`**:
+Untuk narik katalog asli dari backend Rust saat dev/build:
 
 ```powershell
 $env:API_URL = 'http://127.0.0.1:3000'
 npm run dev --workspace frontend
 ```
 
-> Jebakan konfigurasi: berkas [.env.example](.env.example) saat ini mencantumkan `API_URL=http://127.0.0.1:3000/api`. Nilai itu menyebabkan [src/data/source.ts](src/data/source.ts) memanggil `/api/api/v1/export/catalog` karena loader sudah menambahkan `/api/v1/export/catalog` sendiri. Selalu gunakan origin polos seperti `http://127.0.0.1:3000`.
+```diff
+# Jebakan di .env.example saat ini: source.ts sudah menambahkan /api/v1/export/catalog sendiri
+- API_URL=http://127.0.0.1:3000/api
++ API_URL=http://127.0.0.1:3000
+```
 
 ## Variabel Lingkungan
 
-| Variabel | Fungsi | Default |
-| --- | --- | --- |
-| `API_URL` | Origin API untuk loader katalog ([src/data/source.ts](src/data/source.ts)) dan data tur 3D ([tour-data.mjs](tour-data.mjs)). Jika kosong, Astro membaca `PUBLIC_API_URL` sebelum fallback ke katalog lokal. | Katalog lokal (`shared/catalog.json`) |
-| `DEV_API_ORIGIN` | Target proxy HTTP `/api` pada middleware dev Vite di [astro.config.mjs](astro.config.mjs). | `http://127.0.0.1:3000` |
-| `SITE_URL` | URL kanonis untuk halaman dan `sitemap.xml.ts`. | `https://tamankopoindah.co.id` |
-| `ASTRO_OUTPUT` | `static` atau `server` (adapter `@astrojs/node` mode `standalone`). | `static` |
+| Variabel | Dipakai oleh | Default |
+| :--- | :--- | :--- |
+| `API_URL` | [src/data/source.ts](src/data/source.ts) & [tour-data.mjs](tour-data.mjs) saat build/SSR (baca `PUBLIC_API_URL` jika kosong) | Katalog lokal (`shared/catalog.json`) |
+| `DEV_API_ORIGIN` | Proxy HTTP `/api` pada [astro.config.mjs](astro.config.mjs) | `http://127.0.0.1:3000` |
+| `SITE_URL` | Canonical URL & `sitemap.xml.ts` | `https://tamankopoindah.co.id` |
+| `ASTRO_OUTPUT` | `static` atau `server` | `static` |
 
-Hindari prefix `PUBLIC_` untuk variabel server-only agar nilainya tidak ikut masuk ke bundle browser.
+Jangan kasih prefix `PUBLIC_` untuk variabel server-only kalau tidak mau ikut masuk ke bundle browser.
 
-## Cara Kerja Data dan Integrasi
+## Gimana Data & Tur 3D Bekerja
 
-- **Katalog ([src/data/source.ts](src/data/source.ts))**: mengambil `GET {API_URL}/api/v1/export/catalog` dengan timeout 3 detik dan memvalidasi bentuk JSON (`site.phoneHref`, `marketing`, `hours`, `facilities`, `clusters`, `articles`). Jika gagal atau `API_URL` kosong, otomatis memakai `shared/catalog.json`.
-- **Mode SSR ([src/middleware.ts](src/middleware.ts))**: menyegarkan cache katalog di memori dengan TTL 3 detik (single-flight, stale-while-revalidate), menangani redirect dinamis dari API (hanya target relative path atau `http`/`https`), dan menetapkan header `Cache-Control`.
-- **Sinkronisasi browser ([src/scripts/live-sync.ts](src/scripts/live-sync.ts))**: memperbarui kontak kantor dan daftar marketing di halaman langsung dari API saat pengunjung membuka situs.
-- **Formulir kontak ([src/components/ContactForm.tsx](src/components/ContactForm.tsx))**: memvalidasi input nomor WhatsApp (8-22 karakter), mengirim data ke `POST /api/inquiries`, lalu tetap menyediakan tautan draf WhatsApp dan `mailto:` jika API sedang tidak terjangkau. Tombol salin memakai Clipboard API dengan fallback manual.
-- **Tur 3D ([tour-data.mjs](tour-data.mjs))**: hanya meminta ID lantai yang sudah dikenal di [src/data/walkable.json](src/data/walkable.json) lewat `GET /api/v1/models3d/{slug}`. Grid dari API harus lolos validasi dimensi, `cells_per_metre === 40`, batas dinding, serta `format === 'tki_bin_v1'`; jika tidak cocok atau gagal, build tetap memakai data lokal.
+- **Loader katalog ([src/data/source.ts](src/data/source.ts)):** fetch `GET {API_URL}/api/v1/export/catalog` (timeout 3 dtk), cek bentuk JSON minimal (`site.phoneHref`, `marketing`, `hours`, `facilities`, `clusters`, `articles`), lalu fallback aman ke `shared/catalog.json`.
+- **Middleware SSR ([src/middleware.ts](src/middleware.ts)):** refresh katalog di RAM dengan TTL 3 detik (single-flight, stale-while-revalidate), eksekusi redirect dinamis dari API (hanya path relatif atau `http`/`https`), dan set header `Cache-Control`.
+- **Sinkronisasi browser ([src/scripts/live-sync.ts](src/scripts/live-sync.ts)):** memperbarui kontak kantor & marketing langsung di sisi klien tanpa tunggu rebuild statis.
+- **Formulir kontak ([src/components/ContactForm.tsx](src/components/ContactForm.tsx)):** validasi WhatsApp 8-22 karakter, kirim ke `POST /api/inquiries`, lalu tetap kasih tombol draf WhatsApp dan `mailto:` kalau API sedang offline atau kena rate limit (`5/menit/IP`). Tombol salin pakai Clipboard API dengan fallback manual.
+- **Tur 3D ([tour-data.mjs](tour-data.mjs)):** cuma minta slug lantai yang sudah dikenal di [src/data/walkable.json](src/data/walkable.json) lewat `GET /api/v1/models3d/{slug}`. Grid dari API wajib lolos cek dimensi, `cells_per_metre === 40`, batas dinding, `format === 'tki_bin_v1'`, dan batas pose kamera; kalau tidak cocok, tetap pakai data lokal.
 
-## Struktur Halaman
+## Peta Rute ([src/pages/](src/pages/))
 
-Semua rute memakai `trailingSlash: 'always'` dan inline stylesheet (`inlineStylesheets: 'always'`).
+Semua halaman memakai `trailingSlash: 'always'` dan `inlineStylesheets: 'always'`:
 
-| Rute | Berkas di [src/pages/](src/pages/) |
-| --- | --- |
-| `/` | `index.astro` |
-| `/hunian/`, `/komersial/`, `/katalog/` | `hunian/index.astro`, `komersial/index.astro`, `katalog/index.astro` |
-| `/cluster/[slug]/` | `cluster/[slug].astro` |
-| `/berita/`, `/berita/hal/[page]/`, `/berita/kategori/[slug]/`, `/berita/[slug]/` | `berita/` |
-| `/pengelolaan/`, `/pengelolaan/[slug]/` | `pengelolaan/` |
-| `/galeri/`, `/galeri/hal/[page]/` | `galeri/` |
-| `/brosur/`, `/peta/`, `/faq/`, `/kontak/` | `brosur.astro`, `peta.astro`, `faq/index.astro`, `kontak/index.astro` |
-| `/sitemap.xml`, `/404/` | `sitemap.xml.ts`, `404.astro` |
+- Utama: `index.astro` (`/`), `hunian/index.astro`, `komersial/index.astro`, `katalog/index.astro`, `cluster/[slug].astro`
+- Informasi: `peta.astro`, `brosur.astro`, `faq/index.astro`, `kontak/index.astro`, `pengelolaan/{index,[slug]}.astro`
+- Arsip: `berita/{index,[slug],hal/[page],kategori/[slug]}.astro`, `galeri/{index,hal/[page]}.astro`
+- Utilitas: `sitemap.xml.ts`, `404.astro`
 
-Hook `astro:build:done` di [astro.config.mjs](astro.config.mjs) menjalankan `buildPackedMeshes` pada mode `server` atau `versionMedia` ([version-media.mjs](version-media.mjs)) pada mode `static`.
+Hook `astro:build:done` menjalankan `buildPackedMeshes` pada mode `server` atau `versionMedia` ([version-media.mjs](version-media.mjs)) pada mode `static` untuk membuat varian gzip `.packed.bin` dan hash `?v=`.
 
-## Build, Pemeriksaan, dan Mode Server
+## Build, Cek, dan SSR
 
-### Build statis
+Build statis:
 
 ```powershell
 $env:ASTRO_OUTPUT = 'static'
 npm run check --workspace frontend
 npm run build --workspace frontend
-```
-
-Jika berada di monorepo, lanjutkan dengan verifikasi halaman dan tur 3D dari root:
-
-```powershell
+# Dari root monorepo:
 node scripts/check-site.mjs
 node scripts/check-tour.mjs
 ```
 
-### Build SSR Node.js
+Build mode SSR Node:
 
 ```powershell
 $env:ASTRO_OUTPUT = 'server'
@@ -86,32 +96,23 @@ $env:PORT = '4321'
 node frontend/dist/server/entry.mjs
 ```
 
-Sediakan reverse proxy `/api/*` di depan server Node.js agar request browser ke `/api/inquiries` dan endpoint kontak diteruskan ke backend.
+Kalau dijalankan SSR, pasang reverse proxy `/api/*` di depannya agar `POST /api/inquiries` dan sync kontak browser masuk ke backend.
 
-### Pengolahan media
-
-Aset publik yang sudah dioptimalkan tersimpan di Git. Jika memperbarui foto atau video mentah dari monorepo (memerlukan susunan folder sesuai `scripts/photos.json`; FFmpeg diperlukan untuk video):
+Media mentah (aset yang sudah dioptimalkan sudah ada di Git; butuh `scripts/photos.json`, plus FFmpeg untuk video):
 
 ```powershell
 node scripts/prepare-photos.mjs D:\Asset_web
 node scripts/prepare-videos.mjs D:\Asset_web
 ```
 
-## Deployment Vercel
+## Catatan Vercel
 
-- Di monorepo, konfigurasi aktif ada di `vercel.json` root (Root Directory = root repo, output `frontend/dist`, rewrite `/api/:path*` ke Railway, redirect 6 slug klaster lama ke `/hunian/` dan `/komersial/`, HSTS `max-age=31536000`).
-- Berkas [vercel.json](vercel.json) di folder ini diperuntukkan bagi skenario deploy direktori `frontend/` secara langsung (output `dist`), namun saat ini masih memuat `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. Samakan nilainya jika memakai deploy standalone agar tidak memicu preload di luar rencana.
+- Saat deploy dari monorepo, konfigurasi aktif ada di `vercel.json` root (output `frontend/dist`, rewrite `/api/:path*` ke Railway, redirect 6 slug klaster lama ke `/hunian/` & `/komersial/`, HSTS `max-age=31536000`).
+- [vercel.json](vercel.json) di dalam folder ini untuk skenario deploy standalone (output `dist`), tapi nilai HSTS-nya masih `max-age=63072000; includeSubDomains; preload`. Samakan dulu kalau benar-benar dipakai.
 
-## Pemecahan Masalah
+## Troubleshooting Singkat
 
-- **Data selalu kembali ke katalog lokal**: cek apakah `API_URL` diakhiri `/api` atau backend belum siap di `/api/ready`.
-- **Kontak di browser sudah baru tetapi halaman properti belum**: `live-sync.ts` mengambil kontak secara dinamis di sisi klien, sementara halaman statis baru berubah setelah build ulang.
-- **Formulir selalu jatuh ke tautan WhatsApp/email**: cek respons `POST /api/inquiries` (limit 5 req/menit per IP di backend) dan konfigurasi rewrite/proxy `/api/*`.
-- **Cek tur gagal saat `API_URL` aktif**: pastikan record model di backend berstatus published, `cluster_slug = 'gardenville'`, `format = 'tki_bin_v1'`, dan grid walkable sesuai dengan [src/data/walkable.json](src/data/walkable.json).
-
-## Berkas Kunci
-
-- Konfigurasi Astro dan proxy dev: [astro.config.mjs](astro.config.mjs)
-- Versioning aset statis: [version-media.mjs](version-media.mjs)
-- Navigasi dan data properti: [src/data/navigation.ts](src/data/navigation.ts), [src/data/estate.ts](src/data/estate.ts)
-- Komponen pembanding unit: [src/components/CompareHomes.astro](src/components/CompareHomes.astro)
+- **Isi halaman selalu fallback lokal:** pastikan `API_URL` tidak pakai `/api` di ujung dan backend `/api/ready` mengembalikan `200`.
+- **Kontak baru muncul, data rumah masih lama:** `live-sync.ts` update kontak langsung di browser, sedangkan halaman statis baru ikut berubah setelah build ulang.
+- **Form kontak cuma buka WhatsApp/email:** cek respons `POST /api/inquiries` (rate limit `5/menit/IP`) dan rewrite `/api/*`.
+- **Cek tur gagal saat `API_URL` aktif:** pastikan model berstatus published, `cluster_slug = 'gardenville'`, `format = 'tki_bin_v1'`, dan grid walkable cocok dengan [src/data/walkable.json](src/data/walkable.json).

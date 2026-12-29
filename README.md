@@ -28,9 +28,9 @@
 
 </div>
 
-<img src="frontend/public/heroes/beranda.1920.webp" alt="Kawasan Taman Kopo Indah V, Bandung Selatan" width="100%">
+<img src="frontend/docs/screenshots/home.webp" alt="Tangkapan Layar Beranda Taman Kopo Indah V" width="100%">
 
-<p align="center"><sub>Dokumentasi udara kawasan Taman Kopo Indah V &#183; Seluruh foto, angka LOC, skema SQL, endpoint, header, dan status audit di halaman ini diambil langsung dari berkas repositori.</sub></p>
+<p align="center"><sub>Tangkapan layar aktual hasil build lokal <code>frontend/dist</code> (1280px WebP) &#183; Seluruh foto, angka LOC, skema SQL, endpoint, header, dan status audit di halaman ini diambil langsung dari berkas repositori.</sub></p>
 
 ---
 
@@ -62,6 +62,8 @@
 - [ ] `O7` CI otomatis (`cargo-audit` + `npm audit`) & rebuild berkala image Docker untuk patch `libssl3`
 - [ ] `Drift 1` Perbaiki `frontend/.env.example` agar `API_URL` tidak berakhiran `/api`
 - [ ] `Drift 2` Selaraskan HSTS di `frontend/vercel.json` dan `dashboard/Caddyfile` dengan `max-age=31536000`
+- [ ] `OpenAPI` Daftarkan 8 rute tabel baru migrasi `0009` + `sync/*`, `cache/refresh`, dan `admin/users` ke `backend/bins/api/src/openapi.rs`
+- [ ] `Mobile QA` Cek ulang sedikit overflow horizontal hero beranda pada viewport `390x844` (ditemukan saat capture Chrome headless)
 - [ ] `Legal` Konfirmasi izin komersial 6 foto fasilitas pihak ketiga di `frontend/public/images/fasilitas/`
 
 ---
@@ -131,7 +133,17 @@ Invoke-RestMethod http://127.0.0.1:3000/api/ready
 
 ## Galeri Kawasan, Denah, dan Interior
 
-Seluruh gambar di bawah berasal langsung dari `frontend/public/` dan `dashboard/public/` (terverifikasi ada di lokal maupun `origin/main`).
+### Tangkapan Layar Aplikasi Aktual
+
+| Website: Gardenville (`/cluster/gardenville/`) | Website: Peta Kawasan (`/peta/`) |
+| :---: | :---: |
+| <img src="frontend/docs/screenshots/gardenville.webp" alt="Screenshot Halaman Gardenville" width="100%"> | <img src="frontend/docs/screenshots/peta.webp" alt="Screenshot Peta Kawasan" width="100%"> |
+
+| Website: Katalog (`/katalog/`) | Website: Kontak (`/kontak/`) | Dashboard: Login Admin |
+| :---: | :---: | :---: |
+| <img src="frontend/docs/screenshots/katalog.webp" alt="Screenshot Halaman Katalog" width="100%"> | <img src="frontend/docs/screenshots/kontak.webp" alt="Screenshot Halaman Kontak" width="100%"> | <img src="dashboard/docs/screenshots/login.webp" alt="Screenshot Login Dashboard Admin" width="100%"> |
+
+<sub>Preview skema API lengkap (request/response JSON DTO) dan diagram ER kolom PostgreSQL 17 ada di [backend/README.md](backend/README.md). Seluruh gambar aset di bawah berasal dari <code>frontend/public/</code> dan <code>dashboard/public/</code>.</sub>
 
 ### Udara Kawasan, Akses, dan Site Plan
 
@@ -687,10 +699,10 @@ Sesuai [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md), jangan pern
 
 ## Dokumentasi & Status Git
 
-- **README Aplikasi:** [frontend/README.md](frontend/README.md) &#183; [dashboard/README.md](dashboard/README.md) &#183; [backend/README.md](backend/README.md)
+- **README Aplikasi (standalone-ready):** [frontend/README.md](frontend/README.md) (`website-tki`) &#183; [dashboard/README.md](dashboard/README.md) (`dashboard-tki`) &#183; [backend/README.md](backend/README.md) (`backend-tki`, memuat preview skema API & kolom DB PG17)
 - **Dokumen Monorepo:** [docs/SYNC_BLUEPRINT.md](docs/SYNC_BLUEPRINT.md) &#183; [docs/FLORA.md](docs/FLORA.md) &#183; [docs/ASET.md](docs/ASET.md) &#183; [docs/FASILITAS.md](docs/FASILITAS.md) &#183; [docs/VIDEO.md](docs/VIDEO.md)
 - **Dokumen Backend:** [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) &#183; [backend/docs/DEMO.md](backend/docs/DEMO.md) &#183; [backend/docs/LOCAL_AND_ONPREM.md](backend/docs/LOCAL_AND_ONPREM.md)
-- **Status Git:** commit dokumentasi hanya menyertakan berkas `README.md` (`backend/.env` terabaikan oleh `.gitignore`); perubahan kode/config lokal lain tetap belum di-push sampai ditinjau terpisah.
+- **Status Git:** commit dokumentasi hanya menyertakan keempat `README.md` beserta 6 tangkapan layar WebP (`frontend/docs/screenshots/*.webp` dan `dashboard/docs/screenshots/login.webp`, total `672 KB`); `backend/.env` terabaikan `.gitignore` dan perubahan kode/config lokal lain belum di-push sampai ditinjau terpisah.
 
 <div align="center">
   <sub>TAMAN KOPO INDAH V &#183; <code>tamankopoindah5</code> &#183; UNLICENSED</sub><br>
