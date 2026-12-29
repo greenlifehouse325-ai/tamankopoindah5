@@ -80,7 +80,7 @@ flowchart LR
 2. **PUT biner:** browser harus bisa menjangkau storage (disk lokal atau S3/MinIO/R2), CORS mengizinkan `PUT`, dan header `Content-Type` cocok.
 3. **Complete:** server memvalidasi ukuran objek aktual, magic bytes, dan header mesh `tki_bin_v1` sebelum status berubah ke `active`. Kalau `PUT` sudah sukses tapi tahap 3 gagal jaringan, ulangi verifikasi dari daftar media.
 
-**Publish (`POST /api/v1/admin/sync/publish`):** status HTTP `200` tetap bisa membawa `last_publish_status: "error"`. Selalu cek field `last_publish_error` kalau perubahan belum muncul di situs publik.
+**Publish (`POST /api/v1/admin/sync/publish`):** di produksi dinamis Railway (Astro SSR `ASTRO_OUTPUT=server`), backend memanggil `refresh_cache()` sehingga perubahan katalog langsung terbaca situs dalam hitungan detik (TTL `middleware.ts` 3 detik), lalu memicu redeploy Railway jika `RAILWAY_DEPLOY_TOKEN` diset (perlu bila data tur 3D build-time berubah). Status HTTP `200` tetap bisa membawa `last_publish_status: "error"`, jadi selalu cek field `last_publish_error` kalau redeploy bermasalah.
 
 ## Variabel Lingkungan
 

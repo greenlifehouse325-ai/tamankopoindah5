@@ -39,6 +39,7 @@
 
 | Aspek | Kondisi Saat Ini | Ringkasan |
 | :--- | :---: | :--- |
+| **Deployment Aktif** | `Railway (Dinamis)` | Ketiga layanan berjalan dinamis di Railway: `backend-tki` (`https://backend-tki-production.up.railway.app`), `website-tki` (`ASTRO_OUTPUT=server` SSR Node), dan `dashboard-tki` (Caddy `:8080` proxy `/api/*`) |
 | **Aplikasi** | `3 apps` | `frontend/` (`website-tki`), `dashboard/` (`dashboard-tki`), `backend/` (`backend-tki`) |
 | **Ukuran Kode Terukur** | `39.946 LOC` | 158 berkas utama + seed + e2e + SQL (tidak termasuk `scripts/`, `docs/`, `target/`, `node_modules/`) |
 | **Audit Kode Keamanan** | `33 / 33` | Putaran 1-2 (9), H1-H4 (4), M1-M12 (12), L1-L8 (8), + 7 item boomerang |
@@ -447,15 +448,15 @@ stateDiagram-v2
 
 ## Matriks Deployment dan Perbandingan Opsi
 
-| Aspek | Lokal Bare-Metal | On-Premise Docker (`compose.prod.yaml`) | Cloud Hybrid (Vercel + Railway + R2) |
+| **Deployment Aktif** | **Railway (Dinamis, aktif saat ini)** | Alternatif: On-Prem Docker (`compose.prod.yaml`) | Alternatif: Lokal Bare-Metal / Vercel Statis |
 | :--- | :--- | :--- | :--- |
-| **Database** | PG17 portable / lokal | `postgres:17-alpine` (volume dedicated) | Managed Postgres / Supabase (set `DB_STATEMENT_CACHE_CAPACITY=0` pada port `6543`) |
-| **Object Storage** | `STORAGE_BACKEND=local` (`./data/objects`) | MinIO (`RELEASE.2025-04-22T22-12-26Z`) + `minio-init` atau `local` | Cloudflare R2 (`S3_REGION=auto`, `S3_FORCE_PATH_STYLE=false`) |
-| **Backend Binding** | `127.0.0.1:3000` | `BIND_HOST=127.0.0.1:3000`, UID `10001`, `cap_drop: [ALL]` | Railway container (`Dockerfile` + `cargo-chef`) |
-| **Website Publik** | `astro dev` / `node dist/server/entry.mjs` | Build statis di Nginx/Caddy atau Node SSR | Vercel ([vercel.json](vercel.json), rewrite `/api/*` -> Railway) |
-| **Dashboard Admin** | `vite` `:5173` | `dashboard/Dockerfile` (`caddy:2-alpine` `:8080`, HTTPS di depan) | Domain same-site / reverse proxy `/api/*` |
-| **Pemicu Publish** | `LOCAL_BUILD_COMMAND` (manual) | `LOCAL_BUILD_COMMAND` / `DEPLOY_WEBHOOK_URL` | `DEPLOY_WEBHOOK_URL` atau `RAILWAY_DEPLOY_TOKEN` + `SERVICE_ID` + `ENV_ID` |
-| **Risiko Utama** | Tidak cocok untuk trafik publik | Wajib `chown -R 10001:10001` & backup disk RAID | Cookie lintas domain `*.vercel.app` vs `*.up.railway.app` (`O2`) |
+| **Website Publik** | Astro SSR (`ASTRO_OUTPUT=server`, `@astrojs/node` standalone) + `middleware.ts` TTL `3 dtk` (perubahan konten langsung tampil tanpa rebuild statis) | Build statis di Nginx/Caddy atau Node SSR | `astro dev` lokal atau Vercel statis ([vercel.json](vercel.json), rewrite `/api/*` -> Railway) |
+| **Dashboard Admin** | `dashboard/Dockerfile` (`caddy:2-alpine` `:8080`, proxy `/api/*` -> `https://backend-tki-production.up.railway.app`) | `dashboard/Dockerfile` dengan HTTPS di depan Caddy | `vite` `:5173` lokal |
+| **Backend API** | Railway container (`backend/Dockerfile` + `cargo-chef`) -> `https://backend-tki-production.up.railway.app` | `BIND_HOST=127.0.0.1:3000`, UID `10001`, `cap_drop: [ALL]` | `127.0.0.1:3000` lokal |
+| **Database** | Railway PostgreSQL 17 | `postgres:17-alpine` (volume dedicated) | PG17 portable / lokal (Supabase txn pool `6543`: `DB_STATEMENT_CACHE_CAPACITY=0`) |
+| **Object Storage** | `STORAGE_BACKEND=local` / S3-compatible (R2) via env | MinIO (`RELEASE.2025-04-22T22-12-26Z`) + `minio-init` atau `local` | `./data/objects` (`local`) |
+| **Pemicu Publish** | `refresh_cache()` langsung terasa di SSR; `RAILWAY_DEPLOY_TOKEN` + `SERVICE_ID` + `ENV_ID` untuk redeploy bila perlu (mis. data tur 3D build-time) | `LOCAL_BUILD_COMMAND` / `DEPLOY_WEBHOOK_URL` | `LOCAL_BUILD_COMMAND` (manual) |
+| **Risiko Utama** | Pastikan same-site cookie (`O2`) bila domain dashboard & backend berbeda | Wajib `chown -R 10001:10001` & backup disk RAID | Tidak cocok untuk trafik publik (mode lokal) |
 
 > [!TIP]
 > **Urutan rolling deploy:** selalu deploy **backend lebih dulu** sebelum dashboard baru, karena DTO request backend memakai `#[serde(deny_unknown_fields)]` dan akan menolak field baru jika backend tertinggal.

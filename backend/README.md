@@ -21,7 +21,7 @@ Taman Kopo Indah V Unified API (`tki-api` & `tki-seed`)
   <a href="#preview-skema-database-postgresql-17">Skema DB</a> &#183;
   <a href="#preview-skema--payload-api">Preview API</a> &#183;
   <a href="#rute-api--rate-limit">Rute &amp; Limit</a> &#183;
-  <a href="#catatan-produksi--verifikasi">Produksi</a>
+  <a href="#deployment-aktif-railway--catatan-on-prem">Railway &amp; Prod</a>
 </p>
 
 </div>
@@ -432,9 +432,11 @@ Kontrol HTTP default di [bins/api/src/lib.rs](bins/api/src/lib.rs):
 
 ---
 
-## Catatan Produksi & Verifikasi
+## Deployment Aktif (Railway) & Catatan On-Prem
 
-Checklist wajib sebelum deploy via [Dockerfile](Dockerfile) / [compose.prod.yaml](compose.prod.yaml):
+Di produksi saat ini, proyek berjalan **dinamis di Railway** (`https://backend-tki-production.up.railway.app`) bersama layanan `website-tki` (SSR `ASTRO_OUTPUT=server`, TTL `middleware.ts` 3 detik) dan `dashboard-tki` (Caddy `:8080`, proxy `/api/*`). `POST /api/v1/admin/sync/publish` menyegarkan cache `ArcSwap` secara instan untuk SSR, lalu opsional memicu redeploy Railway saat data tur 3D build-time berubah.
+
+Checklist wajib sebelum deploy via [Dockerfile](Dockerfile) (Railway / cloud) maupun [compose.prod.yaml](compose.prod.yaml) (on-premise):
 - `APP_ENV=production`, `FRONTEND_ORIGIN` tanpa path, `PUBLIC_BASE_URL` bisa diakses browser (mode `local`).
 - `JWT_SECRET` dan `LOCAL_STORAGE_SIGNING_SECRET` acak terpisah minimal 32 byte (placeholder seperti `change-this` ditolak saat startup prod).
 - Aktifkan `TRUST_PROXY=true` hanya di balik reverse proxy tepercaya; `TRUST_PROXY_HEADER` hanya menerima `x-forwarded-for`, `x-real-ip`, atau `cf-connecting-ip`.

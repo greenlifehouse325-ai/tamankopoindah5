@@ -20,12 +20,12 @@ Website Publik & Tur 3D Taman Kopo Indah V
   <a href="#variabel-lingkungan">Env</a> &#183;
   <a href="#gimana-data--tur-3d-bekerja">Data &amp; 3D</a> &#183;
   <a href="#build-cek-dan-ssr">Build &amp; SSR</a> &#183;
-  <a href="#catatan-vercel">Vercel</a>
+  <a href="#deployment-aktif-railway-dinamis--opsi-vercel">Railway &amp; Vercel</a>
 </p>
 
 </div>
 
-Website publik Taman Kopo Indah V. Dibangun dengan Astro 7, React 19, dan tur interior 3D WebGL (`tki_bin_v1`). Default output-nya statis buat Vercel, tapi juga bisa dibangun mode SSR Node (`@astrojs/node` standalone).
+Website publik Taman Kopo Indah V. Dibangun dengan Astro 7, React 19, dan tur interior 3D WebGL (`tki_bin_v1`). **Di produksi saat ini, proyek sudah berjalan dinamis di Railway** memakai mode SSR Node (`ASTRO_OUTPUT=server`, `@astrojs/node` standalone) yang menarik katalog langsung dari API backend lewat `middleware.ts` (TTL 3 detik). Secara default di config lokal (bila `ASTRO_OUTPUT` tidak diset), `astro.config.mjs` tetap memakai `'static'` untuk kebutuhan build statis/Vercel opsional.
 
 <img src="docs/screenshots/home.webp" alt="Tampilan Beranda Taman Kopo Indah V" width="100%">
 
@@ -130,14 +130,14 @@ node scripts/prepare-photos.mjs D:\Asset_web
 node scripts/prepare-videos.mjs D:\Asset_web
 ```
 
-## Catatan Vercel
+## Deployment Aktif (Railway Dinamis) & Opsi Vercel
 
-- Saat deploy dari monorepo, konfigurasi aktif ada di `vercel.json` root (output `frontend/dist`, rewrite `/api/:path*` ke Railway, redirect 6 slug klaster lama ke `/hunian/` & `/komersial/`, HSTS `max-age=31536000`).
-- [vercel.json](vercel.json) di dalam folder ini untuk skenario deploy standalone (output `dist`), tapi nilai HSTS-nya masih `max-age=63072000; includeSubDomains; preload`. Samakan dulu kalau benar-benar dipakai.
+- **Produksi aktif (Railway):** jalankan dengan `ASTRO_OUTPUT=server` dan `API_URL` mengarah ke origin backend Railway (tanpa `/api`, contoh `https://backend-tki-production.up.railway.app`). Perubahan katalog, artikel, fasilitas, dan redirect dari dashboard otomatis tampil lewat `middleware.ts` (TTL 3 detik) tanpa rebuild; data tur 3D tetap di-snapshot saat build sehingga cukup redeploy via `RAILWAY_DEPLOY_TOKEN` bila pose/grid 3D berubah.
+- **Opsi statis (Vercel):** saat deploy dari monorepo, konfigurasi ada di `vercel.json` root (output `frontend/dist`, rewrite `/api/:path*` ke Railway, redirect 6 slug klaster lama ke `/hunian/` & `/komersial/`, HSTS `max-age=31536000`). [vercel.json](vercel.json) di dalam folder ini untuk deploy standalone (output `dist`), tapi nilai HSTS-nya masih `max-age=63072000; includeSubDomains; preload` (samakan dulu bila dipakai).
 
 ## Troubleshooting Singkat
 
 - **Isi halaman selalu fallback lokal:** pastikan `API_URL` tidak pakai `/api` di ujung dan backend `/api/ready` mengembalikan `200`.
-- **Kontak baru muncul, data rumah masih lama:** `live-sync.ts` update kontak langsung di browser, sedangkan halaman statis baru ikut berubah setelah build ulang.
+- **Kontak & konten di mode statis vs SSR:** pada produksi dinamis Railway (`ASTRO_OUTPUT=server`), perubahan konten tampil otomatis setelah TTL 3 detik di `middleware.ts`. Jika menjalankan build statis lokal/Vercel, `live-sync.ts` hanya memperbarui kontak langsung di browser, sedangkan halaman statis baru ikut berubah setelah build ulang.
 - **Form kontak cuma buka WhatsApp/email:** cek respons `POST /api/inquiries` (rate limit `5/menit/IP`) dan rewrite `/api/*`.
 - **Cek tur gagal saat `API_URL` aktif:** pastikan model berstatus published, `cluster_slug = 'gardenville'`, `format = 'tki_bin_v1'`, dan grid walkable cocok dengan [src/data/walkable.json](src/data/walkable.json).
