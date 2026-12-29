@@ -1,4 +1,30 @@
-# `backend-tki` (Taman Kopo Indah API)
+<div align="center">
+
+# `backend-tki`
+
+Taman Kopo Indah V Unified API (`tki-api` & `tki-seed`)
+
+<p>
+  <img alt="Rust 1.89+" src="https://img.shields.io/badge/Rust-1.89%2B-8E5528?style=flat-square&amp;logo=rust&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="Axum 0.8" src="https://img.shields.io/badge/Axum-0.8-1F4A36?style=flat-square&amp;labelColor=0D1B16">
+  <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-274E6E?style=flat-square&amp;logo=postgresql&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="SQLx 0.8.6" src="https://img.shields.io/badge/SQLx-0.8.6-274E6E?style=flat-square&amp;labelColor=0D1B16">
+  <img alt="Tests 32/32" src="https://img.shields.io/badge/Tests-32%2F32%20Pass-2E7D4F?style=flat-square&amp;labelColor=0D1B16">
+  <img alt="Clippy 0" src="https://img.shields.io/badge/Clippy-0%20Warnings-2E7D4F?style=flat-square&amp;labelColor=0D1B16">
+  <img alt="unsafe_code forbid" src="https://img.shields.io/badge/unsafe__code-forbid-2E7D4F?style=flat-square&amp;labelColor=0D1B16">
+  <img alt="UNLICENSED" src="https://img.shields.io/badge/License-UNLICENSED-5E2B2B?style=flat-square&amp;labelColor=0D1B16">
+</p>
+
+<p>
+  <a href="#nyalakan-lokal">Lokal</a> &#183;
+  <a href="#struktur-workspace">Workspace</a> &#183;
+  <a href="#preview-skema-database-postgresql-17">Skema DB</a> &#183;
+  <a href="#preview-skema--payload-api">Preview API</a> &#183;
+  <a href="#rute-api--rate-limit">Rute &amp; Limit</a> &#183;
+  <a href="#catatan-produksi--verifikasi">Produksi</a>
+</p>
+
+</div>
 
 Satu binary Rust (`tki-api`) yang melayani katalog properti publik, login/RBAC admin, upload media (`local` disk bertanda tangan HMAC atau S3 MinIO/R2), metadata tur 3D, pesan calon pembeli, dan audit log. Plus satu CLI seeder (`tki-seed`).
 

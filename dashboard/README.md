@@ -1,4 +1,28 @@
-# `dashboard-tki` (Dashboard Admin Taman Kopo Indah V)
+<div align="center">
+
+<img src="public/images/tki-mark.webp" width="60" alt="Taman Kopo Indah V">
+
+# `dashboard-tki`
+
+Konsol Admin Taman Kopo Indah V
+
+<p>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19.1-173026?style=flat-square&amp;logo=react&amp;logoColor=61DAFB&amp;labelColor=0D1B16">
+  <img alt="Vite 6.3" src="https://img.shields.io/badge/Vite-6.3-173026?style=flat-square&amp;logo=vite&amp;logoColor=BD34FE&amp;labelColor=0D1B16">
+  <img alt="Tailwind CSS 4.1" src="https://img.shields.io/badge/Tailwind-4.1-173026?style=flat-square&amp;logo=tailwindcss&amp;logoColor=38BDF8&amp;labelColor=0D1B16">
+  <img alt="TypeScript 5.8" src="https://img.shields.io/badge/TypeScript-5.8-274E6E?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="Caddy" src="https://img.shields.io/badge/Runtime-Caddy%202%20Alpine-3B6E4A?style=flat-square&amp;labelColor=0D1B16">
+</p>
+
+<p>
+  <a href="#nyalakan-lokal">Lokal</a> &#183;
+  <a href="#sesi--cookie-httponly">Auth</a> &#183;
+  <a href="#rute-hash--guard-rbac">RBAC</a> &#183;
+  <a href="#alur-upload-media--publish">Upload &amp; Publish</a> &#183;
+  <a href="#check-build-dan-docker-caddy">Docker</a>
+</p>
+
+</div>
 
 Konsol internal buat tim Taman Kopo Indah V mengelola klaster & unit, artikel, fasilitas, materi penjualan, media, tur 3D, pesan calon pembeli, dan audit log. Stack: React 19, Vite 6, Tailwind CSS 4, TypeScript 5, Recharts 2. Font dibundle lokal (`@fontsource-variable/bricolage-grotesque` dan `@fontsource-variable/plus-jakarta-sans`).
 

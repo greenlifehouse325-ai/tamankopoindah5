@@ -1,4 +1,29 @@
-# `website-tki` (Frontend Taman Kopo Indah V)
+<div align="center">
+
+<img src="public/brand/tki-mark.webp" width="60" alt="Taman Kopo Indah V">
+
+# `website-tki`
+
+Website Publik & Tur 3D Taman Kopo Indah V
+
+<p>
+  <img alt="Astro 7.5" src="https://img.shields.io/badge/Astro-7.5-173026?style=flat-square&amp;logo=astro&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19.3-173026?style=flat-square&amp;logo=react&amp;logoColor=61DAFB&amp;labelColor=0D1B16">
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6.0-274E6E?style=flat-square&amp;logo=typescript&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="Node" src="https://img.shields.io/badge/Node-%3E%3D22.23.4-3B6E4A?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white&amp;labelColor=0D1B16">
+  <img alt="WebGL" src="https://img.shields.io/badge/3D%20Tour-WebGL%20tki__bin__v1-8E5528?style=flat-square&amp;labelColor=0D1B16">
+</p>
+
+<p>
+  <a href="#tampilan-halaman-aktual">Tampilan</a> &#183;
+  <a href="#jalankan-lokal">Lokal</a> &#183;
+  <a href="#variabel-lingkungan">Env</a> &#183;
+  <a href="#gimana-data--tur-3d-bekerja">Data &amp; 3D</a> &#183;
+  <a href="#build-cek-dan-ssr">Build &amp; SSR</a> &#183;
+  <a href="#catatan-vercel">Vercel</a>
+</p>
+
+</div>
 
 Website publik Taman Kopo Indah V. Dibangun dengan Astro 7, React 19, dan tur interior 3D WebGL (`tki_bin_v1`). Default output-nya statis buat Vercel, tapi juga bisa dibangun mode SSR Node (`@astrojs/node` standalone).
 
