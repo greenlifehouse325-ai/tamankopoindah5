@@ -52,13 +52,14 @@ const fallbackItems: FaqItem[] = [
   },
 ];
 
-const items: FaqItem[] = catalogData.faqs?.length
+const allItems: FaqItem[] = catalogData.faqs?.length
   ? catalogData.faqs.map((f) => ({
       question: f.question,
       answer: f.answer,
       link: f.link_label && f.link_href ? { label: f.link_label, href: f.link_href } : undefined,
     }))
   : fallbackItems;
+const items = allItems.slice(0, 7);
 ---
 
 <section class="estate-block faq" id="faq" aria-labelledby="faq-heading">
@@ -68,7 +69,10 @@ const items: FaqItem[] = catalogData.faqs?.length
       <p class="estate-copy">
         Ringkasan informasi bagi calon penghuni sebelum berkunjung ke Taman Kopo Indah V.
       </p>
-      <a class="estate-link" href="/kontak/#tulis-pesan">Kirim pesan</a>
+      <div class="estate-line">
+        <a class="estate-link" href="/kontak/#tulis-pesan">Kirim pesan</a>
+        {allItems.length > 7 && <a class="estate-link" href="/faq/">Semua tanya jawab ({allItems.length})</a>}
+      </div>
     </div>
 
     <div class="faq-list" data-scroll-reveal style="--reveal-delay:70ms">

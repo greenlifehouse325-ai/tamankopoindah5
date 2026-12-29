@@ -8,8 +8,8 @@ const { file, alt, sizes = '(max-width: 760px) 100vw, 50vw', autoSize = true, ea
 const widths = thumbnail ? [480] : [480,960,1600];
 const cover = '/images/'+file+'.768.avif';
 const largeCover = '/images/'+file+'.1600.avif';
-const hasCover = (eager || card || reuseCover) && /^[\w-]+$/.test(file) && existsSync('public'+cover);
-const hasLargeCover = eager && hasCover && existsSync('public'+largeCover);
+const hasCover = (eager || card || reuseCover) && /^[\w-]+$/.test(file) && (existsSync('public'+cover) || existsSync('dist/client'+cover));
+const hasLargeCover = eager && hasCover && (existsSync('public'+largeCover) || existsSync('dist/client'+largeCover));
 ---
 <picture>
   {!eager && <DeferredSource/>}

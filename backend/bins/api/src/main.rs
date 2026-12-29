@@ -127,7 +127,7 @@ async fn shutdown_signal() {
         if let Ok(mut sig) =
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
         {
-            drop(sig.recv().await);
+            let _ = sig.recv().await;
         }
     };
 

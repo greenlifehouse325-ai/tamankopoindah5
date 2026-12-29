@@ -11,7 +11,7 @@ await sharp(readFileSync('.astro/site-tests/flora/light.rgb'),{raw:{width:2048,h
 for (const floor of ['floor1','floor2','elara','calista','edelweiss','peony']){
   const input=sharp(readFileSync('.astro/site-tests/flora/'+floor+'.rgb'),{raw:{width:2048,height:2048,channels:3}});
   await input.clone().webp({quality:84}).toFile(out+'/'+floor+'.webp');
-  await input.clone().resize(1024).webp({quality:87}).toFile(out+'/'+floor+'-mobile.webp');
+  await input.clone().resize(1024).webp(floor==='floor1'?{quality:83,effort:6}:{quality:87}).toFile(out+'/'+floor+'-mobile.webp');
 }
 
 for (const home of ['elara','edelweiss','calista','peony','flora']){
@@ -28,7 +28,7 @@ for (const home of ['elara','edelweiss','calista','peony','flora']){
 // RGB stores the warm-light mask, afternoon sun, and morning sun (indoors) or ambient visibility (outside).
 for(const scene of ['flora','floor1','floor2','elara','calista','edelweiss','peony']){
   await sharp(readFileSync('.astro/site-tests/flora/'+scene+'.mood'),{raw:{width:2048,height:2048,channels:3}})
-    .resize(1024).webp({quality:89,smartSubsample:true}).toFile(out+'/'+scene+'-mood.webp');
+    .resize(1024).webp({quality:scene==='floor1'?85:89,effort:scene==='floor1'?6:4,smartSubsample:true}).toFile(out+'/'+scene+'-mood.webp');
 }
 await sharp(readFileSync('.astro/site-tests/flora/jalan.rgb'),{raw:{width:2048,height:1024,channels:3}})
   .webp({quality:68}).toFile(out+'/jalan.webp');

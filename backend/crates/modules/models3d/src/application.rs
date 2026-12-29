@@ -475,6 +475,17 @@ fn validate_model_fields(input: &UpsertModel3d) -> Result<(), AppError> {
             "Ukuran metadata model 3D melebihi batas.".to_owned(),
         ));
     }
+    let allow_empty = input
+        .metadata
+        .get("allow_empty")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    if input.is_published && input.mesh_asset_id.is_none() && !allow_empty {
+        return Err(AppError::BadRequest(
+            "Model 3D belum memiliki file mesh aktif sehingga belum dapat dipublikasikan."
+                .to_owned(),
+        ));
+    }
     if !matches!(
         input.kind.as_str(),
         "house" | "floor" | "open_house" | "street"

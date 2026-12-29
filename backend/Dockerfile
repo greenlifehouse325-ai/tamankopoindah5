@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile untuk Railway Singapore & Server Kantor (On-Premise)
 # Menggunakan cargo-chef agar dependensi Rust ter-cache cepat antar rebuild.
 
-FROM rust:1.89-bookworm AS chef
+FROM rust:1-bookworm AS chef
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     libssl-dev \

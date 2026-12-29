@@ -11,8 +11,13 @@ export function getStaticPaths() {
   return facilities.map((item,i) => ({params:{slug:item.slug},props:{item,next:facilities[(i+1)%facilities.length]}}));
 }
 type Facility = typeof facilities[number];
-interface Props {item:Facility; next:Facility}
-const {item,next}=Astro.props;
+interface Props {item?:Facility; next?:Facility}
+const idx = facilities.findIndex(f => f.slug === Astro.params.slug);
+const item = Astro.props.item ?? (idx >= 0 ? facilities[idx] : undefined);
+if (!item) {
+  return Astro.rewrite('/404/');
+}
+const next = Astro.props.next ?? facilities[(Math.max(0, idx) + 1) % facilities.length];
 const detail=landmarks[item.slug];
 ---
 <SiteLayout title={item.label} description={item.description}>

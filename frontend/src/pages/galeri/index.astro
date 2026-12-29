@@ -1,0 +1,99 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Photo from '../../components/Photo.astro';
+import ImageViewer from '../../components/ImageViewer.astro';
+import { photo } from '../../data/estate';
+import { catalogData } from '../../data/source';
+import '../../styles/estate.css';
+
+const fallbackViews = [
+  ['Lingkungan hunian', [143,144,142,145,146,147,150,149,148]],
+  ['Jalan utama', [186,185,187,191]],
+  ['Akses kawasan', [125,126,127,128,129]],
+  ['Panorama kawasan', [120,121,122,123,124,130,131,132,133]],
+  ['Perkembangan kawasan', [190,188,189,139,140,141]],
+] as const;
+
+const allPhotos = catalogData.estateGallery?.length
+  ? catalogData.estateGallery.map((g) => ({
+      group: g.group_label || 'Kawasan',
+      label: g.caption || g.group_label || 'Taman Kopo Indah V',
+      file: g.image_key,
+    }))
+  : fallbackViews.flatMap(([group, nums]) =>
+      nums.map((id) => ({ group, label: group, file: 'udara-' + id })),
+    );
+
+const groups = [...new Set(allPhotos.map((p) => p.group))];
+const url = Astro.isPrerendered ? new URL('https://tki.local/galeri/') : Astro.url;
+const activeGroup = url.searchParams.get('grup') ?? '';
+const filtered = activeGroup ? allPhotos.filter((p) => p.group === activeGroup) : allPhotos;
+
+const pageSize = 18;
+const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+const rawPage = Number(url.searchParams.get('hal') ?? '1');
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= totalPages ? rawPage : 1;
+const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+const buildHref = (nextGroup: string, nextPage = 1) => {
+  const qs = new URLSearchParams();
+  if (nextGroup) qs.set('grup', nextGroup);
+  if (nextPage > 1) qs.set('hal', String(nextPage));
+  const out = qs.toString();
+  return out ? `/galeri/?${out}` : '/galeri/';
+};
+---
+<SiteLayout title="Galeri Kawasan" description="Dokumentasi udara, jalan utama, dan perkembangan kawasan Taman Kopo Indah V.">
+  <section class="estate-block gallery-page">
+    <div class="estate-head">
+      <div>
+        <a class="estate-link" href="/#kawasan">Kembali ke beranda</a>
+        <h1 class="estate-title">Galeri kawasan</h1>
+        <p class="estate-copy">Dokumentasi foto udara, akses jalan, dan perkembangan terbaru Taman Kopo Indah V.</p>
+      </div>
+      <span class="estate-meta">{filtered.length} foto</span>
+    </div>
+
+    <div class="estate-chips" role="navigation" aria-label="Kategori foto">
+      <a class="chip-link" aria-current={!activeGroup ? 'true' : undefined} href="/galeri/">Semua</a>
+      {groups.map((g) => (
+        <a class="chip-link" aria-current={activeGroup === g ? 'true' : undefined} href={buildHref(g, 1)}>{g}</a>
+      ))}
+    </div>
+
+    <div class="photo-grid">
+      {paged.map((item, i) => (
+        <figure data-scroll-reveal>
+          <a href={photo(item.file, 1600)} data-plan={item.label} class="estate-frame">
+            <Photo file={item.file} alt={item.label} eager={i < 3} card sizes="(max-width:640px) 92vw, (max-width:980px) 46vw, 30vw" />
+          </a>
+          <figcaption><span>{item.label}</span><small>{item.group}</small></figcaption>
+        </figure>
+      ))}
+    </div>
+
+    {totalPages > 1 && (
+      <nav class="pager" aria-label="Halaman galeri">
+        {page > 1 && <a class="estate-link" href={activeGroup ? buildHref(activeGroup, page - 1) : (page === 2 ? '/galeri/' : `/galeri/hal/${page - 1}/`)}>Sebelumnya</a>}
+        <span>Halaman {page} dari {totalPages}</span>
+        {page < totalPages && <a class="estate-link" href={activeGroup ? buildHref(activeGroup, page + 1) : `/galeri/hal/${page + 1}/`}>Berikutnya</a>}
+      </nav>
+    )}
+  </section>
+  <ImageViewer />
+</SiteLayout>
+<style>
+  .gallery-page { padding-top:calc(var(--nav-height) + clamp(32px,4.5vw,76px)); background:linear-gradient(160deg,#edf4f7,white 42%) }
+  h1 { margin:16px 0 14px; font-size:clamp(46px,6vw,108px) }
+  .chip-link { border:1px solid var(--rule); border-radius:32px; padding:10px 18px; min-height:42px; display:inline-flex; align-items:center; font-size:14px; font-weight:540; transition:background .25s,color .25s }
+  .chip-link:hover { border-color:var(--forest) }
+  .chip-link[aria-current="true"] { background:var(--forest); color:white; border-color:var(--forest) }
+  .photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px 2vw; margin-top:34px }
+  figure { margin:0 }
+  .estate-frame { display:block; aspect-ratio:1.45; cursor:zoom-in }
+  figcaption { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-top:12px; font-size:14px }
+  figcaption small { color:var(--quiet); font-size:12px; flex:none }
+  .pager { display:flex; justify-content:center; align-items:center; gap:24px; margin-top:46px; font-size:14px; color:var(--quiet) }
+  @media(max-width:980px) { .photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @media(max-width:640px) { .photo-grid { grid-template-columns:1fr; gap:24px } }
+</style>

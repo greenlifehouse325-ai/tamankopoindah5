@@ -2,25 +2,40 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
 import ReadingList from '../../components/ReadingList.astro';
-import { articles, dateText, type Article } from '../../data/estate';
+import { articles, categoryUrl, dateText, photo, type Article } from '../../data/estate';
+import { buildArticleJsonLd } from '../../lib/seo';
 import '../../styles/estate.css';
 
 export function getStaticPaths() {
   return articles.map(article => ({params:{ slug:article.slug }, props:{article}}));
 }
-interface Props {article: Article}
-const {article} = Astro.props;
+interface Props {article?: Article}
+const article = Astro.props.article ?? articles.find(item => item.slug === Astro.params.slug);
+if (!article) {
+  return Astro.rewrite('/404/');
+}
 const related = articles.filter(item => item.slug!==article.slug)
   .sort((a,b)=>Number(b.category===article.category)-Number(a.category===article.category)).slice(0,3);
 const source = article.external_source_url || article.blocks.map(b=>b.text.match(/https:\/\/bandung\.kompas\.com\/[^\s#]+/)?.[0]).find(Boolean);
 const body = article.blocks.filter(b => !b.text.startsWith('Baca Selengkapnya di:'));
-const focalStyle = article.focal_position ? `object-position:${article.focal_position}` : undefined;
+const focalStyle = article.focal_position && /^[0-9a-zA-Z% ._-]{1,40}$/.test(article.focal_position) ? `object-position:${article.focal_position}` : undefined;
 const waste = article.slug==='sampurasun-wargi-margaasih';
+const siteOrigin = (Astro.site?.toString() ?? 'https://tamankopoindah.co.id').replace(/\/$/, '');
+const articleOg = photo(article.image, 1600);
+const articleUrlAbs = `${siteOrigin}/berita/${article.slug}/`;
+const articleSchema = buildArticleJsonLd(siteOrigin, article, `${siteOrigin}${articleOg}`);
+const waShareHref = `https://wa.me/?text=${encodeURIComponent(`${article.title} - Taman Kopo Indah V ${articleUrlAbs}`)}`;
 ---
-<SiteLayout title={article.title} description={article.excerpt}>
+<SiteLayout title={article.title} description={article.excerpt} ogImage={articleOg} ogType="article" jsonLd={articleSchema}>
   <article class="reading">
     <header>
-      <a href="/berita/#arsip"><span aria-hidden="true">←</span> Semua berita</a>
+      <nav class="article-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <a href="/berita/">Berita</a>
+        <span aria-hidden="true">/</span>
+        <a href={categoryUrl(article.category)}>{article.category}</a>
+      </nav>
       <div class="estate-meta">{article.category} &nbsp; / &nbsp; {article.readingMinutes} menit baca</div>
       <h1>{article.title}</h1>
       <time datetime={article.date}>{dateText(article.date)}</time>
@@ -32,14 +47,39 @@ const waste = article.slug==='sampurasun-wargi-margaasih';
         {article.source && <a class="estate-link" href={article.source} target="_blank" rel="noopener noreferrer">Sumber Taman Kopo Indah</a>}
         {source && <a class="estate-link" href={source} target="_blank" rel="noopener noreferrer">Sumber terkait</a>}
       </div>}
+      <div class="share-bar" aria-label="Bagikan artikel">
+        <span>Bagikan atau tindak lanjuti:</span>
+        <div class="estate-line">
+          <button type="button" class="estate-link copy-article-link" data-url={articleUrlAbs}>Salin tautan</button>
+          <a class="estate-link" href={waShareHref} target="_blank" rel="noopener noreferrer">Bagikan WhatsApp</a>
+          <a class="estate-link" href="/kontak/?minat=kunjungan#tulis-pesan">Jadwalkan kunjungan</a>
+        </div>
+      </div>
     </div>
   </article>
   <ReadingList title="Baca juga." items={related}/>
 </SiteLayout>
+<script>
+  const copyBtn = document.querySelector<HTMLButtonElement>('.copy-article-link');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const url = copyBtn.dataset.url || window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        copyBtn.textContent = 'Tautan tersalin';
+        window.setTimeout(() => { copyBtn.textContent = 'Salin tautan'; }, 2200);
+      } catch {
+        copyBtn.textContent = url;
+      }
+    });
+  }
+</script>
 <style>
   .reading { padding:calc(var(--nav-height) + 30px) var(--side) var(--space); background:#fafbf8 }
   header { text-align:center; max-width:1120px; margin:0 auto 44px }
-  header a { font-size:14px; display:inline-flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--rule) }
+  .article-breadcrumb { display:inline-flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:10px; font-size:14px; color:var(--quiet); padding-bottom:8px; border-bottom:1px solid var(--rule) }
+  .article-breadcrumb a:hover { color:var(--forest) }
+  .share-bar { margin-top:2.4em; padding-top:1.4em; border-top:1px solid var(--rule); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px 24px; font-size:14px; color:var(--quiet) }
   .estate-meta { margin:46px 0 22px; color:var(--fern) }
   h1 { font-size:clamp(40px,5.5vw,87px); font-weight:455; letter-spacing:-.06em; line-height:1.07; text-wrap:balance }
   time { display:block; margin-top:25px; font-size:15px; color:var(--quiet) }

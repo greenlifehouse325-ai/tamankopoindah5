@@ -1,10 +1,10 @@
-use axum::body::{Body, Bytes};
+use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::header::{
     ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
     RANGE, X_CONTENT_TYPE_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tki_http_common::{AppError, CursorPage, CursorQuery};
 use tki_iam::presentation::{request_id_from, require_permission};
 use tki_iam::IamService;
-use tki_storage::{ObjectStorage, StorageError};
+use tki_storage::ObjectStorage;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 use utoipa::{IntoParams, ToSchema};
@@ -165,9 +165,13 @@ pub async fn complete_upload_handler(
     Path(id): Path<Uuid>,
 ) -> Result<Json<CompleteUploadResponse>, AppError> {
     let principal = require_permission(&state.iam, &headers, "media:write").await?;
+    let is_cctv_only = principal.has_permission("cctv:ingest")
+        && !principal.has_permission("*")
+        && !principal.has_permission("media:read")
+        && !principal.has_permission("content:write");
     let (asset, public_url) = state
         .service
-        .complete_upload(id, principal.id, request_id_from(&headers))
+        .complete_upload_scoped(id, principal.id, is_cctv_only, request_id_from(&headers))
         .await?;
     Ok(Json(CompleteUploadResponse { asset, public_url }))
 }
@@ -291,9 +295,14 @@ async fn local_put_handler(
         ));
     };
     let max_upload = u64::try_from(state.max_upload_bytes).unwrap_or(250 * 1024 * 1024);
-    if expected_size == 0 || expected_size > max_upload {
+    if expected_size == 0 {
+        return Err(AppError::BadRequest(
+            "Ukuran file upload tidak boleh 0 byte.".to_owned(),
+        ));
+    }
+    if expected_size > max_upload {
         return Err(AppError::PayloadTooLarge(
-            "Ukuran file upload tidak valid atau melebihi batas.".to_owned(),
+            "Ukuran file upload melebihi batas.".to_owned(),
         ));
     }
     store
@@ -407,7 +416,7 @@ async fn local_get_handler(
     State(state): State<MediaState>,
     Path(key): Path<String>,
     Query(query): Query<SignedLocalQuery>,
-) -> Result<(HeaderMap, Bytes), AppError> {
+) -> Result<Response, AppError> {
     let store: &dyn ObjectStorage = state.service.storage().as_ref();
     if store.backend_name() != "local" {
         return Err(AppError::NotFound(
@@ -419,23 +428,39 @@ async fn local_get_handler(
         .map_err(|_| {
             AppError::Unauthorized("Tanda tangan unduh tidak valid atau kedaluwarsa.".to_owned())
         })?;
-    let max_bytes = u64::try_from(state.max_upload_bytes).unwrap_or(250 * 1024 * 1024);
-    let bytes = store
-        .get_bytes(&key, max_bytes)
+    let Some(path) = store.local_path(&key) else {
+        return Err(AppError::NotFound("Objek tidak ditemukan.".to_owned()));
+    };
+    let meta = tokio::fs::metadata(&path).await.map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            AppError::NotFound("Objek tidak ditemukan.".to_owned())
+        } else {
+            AppError::Internal(e.to_string())
+        }
+    })?;
+    let mime = state
+        .service
+        .active_mime_type(&key)
         .await
-        .map_err(|err| match err {
-            StorageError::NotFound => AppError::NotFound("Objek tidak ditemukan.".to_owned()),
-            other => AppError::Internal(other.to_string()),
-        })?;
-    let mut headers = HeaderMap::new();
-    let mime = guess_mime(&key);
-    headers.insert(CONTENT_TYPE, HeaderValue::from_static(mime));
-    headers.insert(CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
-    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| guess_mime(&key).to_owned());
+    let file = tokio::fs::File::open(&path)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let stream = ReaderStream::new(file);
+    let mut builder = Response::builder()
+        .status(StatusCode::OK)
+        .header(CONTENT_TYPE, mime.as_str())
+        .header(CONTENT_LENGTH, meta.len().to_string())
+        .header(CACHE_CONTROL, "private, no-store")
+        .header(X_CONTENT_TYPE_OPTIONS, "nosniff");
     if !mime.starts_with("image/") && !mime.starts_with("video/") {
-        headers.insert(CONTENT_DISPOSITION, HeaderValue::from_static("attachment"));
+        builder = builder.header(CONTENT_DISPOSITION, "attachment");
     }
-    Ok((headers, bytes))
+    builder
+        .body(Body::from_stream(stream))
+        .map_err(|e| AppError::Internal(e.to_string()))
 }
 
 fn is_public_storage_prefix(key: &str) -> bool {
@@ -496,12 +521,10 @@ async fn local_public_get_handler(
     if !is_public_storage_prefix(&key) {
         return Err(AppError::NotFound("Objek tidak ditemukan.".to_owned()));
     }
-    // Reject soft-deleted or unvalidated pending objects (#72).
-    if !state.service.is_object_active(&key).await? {
+    // Reject soft-deleted or unvalidated pending objects and serve the magic-byte verified MIME type (#72).
+    let Some(mime) = state.service.active_mime_type(&key).await? else {
         return Err(AppError::NotFound("Objek tidak ditemukan.".to_owned()));
-    }
-
-    let mime = guess_mime(&key);
+    };
     let force_download = query.download.as_deref() == Some("1");
     let disposition = if force_download {
         Some("attachment")

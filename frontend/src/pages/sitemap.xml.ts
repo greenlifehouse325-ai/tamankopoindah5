@@ -1,15 +1,23 @@
 import type { APIRoute } from 'astro';
-import { articles, articleUrl, clusterUrl, facilities, facilityUrl, homes, shops } from '../data/estate';
+import { articleCategories, articles, articleUrl, categoryUrl, clusterUrl, facilities, facilityUrl, homes, shops } from '../data/estate';
+import { catalogData } from '../data/source';
 
 export const GET: APIRoute = ({ site }) => {
   const base = (site?.toString() ?? 'https://tamankopoindah.co.id').replace(/\/$/, '');
+  const galleryCount = catalogData.estateGallery?.length || 33;
   const urls = [
     '/',
     '/hunian/',
     '/komersial/',
+    '/katalog/',
+    '/promo/',
+    '/galeri/',
+    ...Array.from({length:Math.max(1,Math.ceil(galleryCount / 18))}, (_,i) => '/galeri/hal/'+(i+1)+'/'),
+    '/faq/',
     '/pengelolaan/',
     '/berita/',
     ...Array.from({length:Math.max(1,Math.ceil(articles.length / 12))}, (_,i) => '/berita/hal/'+(i+1)+'/'),
+    ...articleCategories().map((cat) => categoryUrl(cat.name)),
     '/kontak/',
     '/brosur/',
     '/peta/',

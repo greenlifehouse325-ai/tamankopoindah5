@@ -70,11 +70,58 @@ impl Default for CatalogSnapshot {
     }
 }
 
+struct ExportSnapshot {
+    json_bytes: Bytes,
+    etag: String,
+}
+
+impl Default for ExportSnapshot {
+    fn default() -> Self {
+        Self {
+            json_bytes: Bytes::from_static(b"{}"),
+            etag: "\"empty\"".to_owned(),
+        }
+    }
+}
+
+impl CatalogSnapshot {
+    fn build_export_snapshot(&self) -> ExportSnapshot {
+        use sha2::{Digest, Sha256};
+
+        let site_val: serde_json::Value =
+            serde_json::from_slice(&self.site_json).unwrap_or_else(|_| json!({}));
+        let facilities_val: serde_json::Value =
+            serde_json::from_slice(&self.facilities_json).unwrap_or_else(|_| json!([]));
+        let payload = json!({
+            "site": site_val,
+            "clusters": self.clusters,
+            "facilities": facilities_val,
+            "articles": self.articles,
+            "brochures": self.brochures,
+            "videos": self.videos,
+            "destinations": self.destinations,
+            "landmarks": self.landmarks,
+            "faqs": self.faqs,
+            "redirects": self.redirects,
+            "handoverChapters": self.handover_chapters,
+            "estateGallery": self.estate_gallery,
+            "pageHeroes": self.page_heroes,
+            "mapPins": self.map_pins,
+            "pageSections": self.page_sections,
+        });
+        let json_bytes = Bytes::from(serde_json::to_vec(&payload).unwrap_or_else(|_| b"{}".to_vec()));
+        let digest = Sha256::digest(&json_bytes);
+        let etag = format!("\"{}\"", hex::encode(&digest[..16]));
+        ExportSnapshot { json_bytes, etag }
+    }
+}
+
 #[derive(Clone)]
 pub struct ContentService {
     repo: Arc<dyn ContentRepository>,
     audit: AuditService,
     cache: Arc<ArcSwap<CatalogSnapshot>>,
+    export_cache: Arc<ArcSwap<ExportSnapshot>>,
     cache_ready: Arc<AtomicBool>,
     refresh_seq: Arc<AtomicU64>,
     applied_seq: Arc<Mutex<u64>>,
@@ -87,6 +134,7 @@ impl ContentService {
             repo,
             audit,
             cache: Arc::new(ArcSwap::from_pointee(CatalogSnapshot::default())),
+            export_cache: Arc::new(ArcSwap::from_pointee(ExportSnapshot::default())),
             cache_ready: Arc::new(AtomicBool::new(false)),
             refresh_seq: Arc::new(AtomicU64::new(0)),
             applied_seq: Arc::new(Mutex::new(0)),
@@ -102,76 +150,32 @@ impl ContentService {
     /// Uses a monotonic generation stamp so slower concurrent refreshes cannot overwrite a newer snapshot (M9).
     pub async fn refresh_cache(&self) -> Result<(), AppError> {
         let gen = self.refresh_seq.fetch_add(1, Ordering::AcqRel) + 1;
-        let site = self.repo.load_site().await.map_err(AppError::Internal)?;
-        let facilities = self
-            .repo
-            .list_facilities(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let clusters = self
-            .repo
-            .list_clusters_detailed(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let articles = self
-            .repo
-            .list_articles_detailed(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let brochures = self
-            .repo
-            .list_brochures(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let videos = self
-            .repo
-            .list_videos(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let destinations = self
-            .repo
-            .list_destinations(None)
-            .await
-            .map_err(AppError::Internal)?;
-        let landmarks = self
-            .repo
-            .list_landmarks()
-            .await
-            .map_err(AppError::Internal)?;
-        let faqs = self
-            .repo
-            .list_faqs(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let redirects = self
-            .repo
-            .list_redirects()
-            .await
-            .map_err(AppError::Internal)?;
-        let handover_chapters = self
-            .repo
-            .list_handover_chapters(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let estate_gallery = self
-            .repo
-            .list_estate_gallery(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let page_heroes = self
-            .repo
-            .list_page_heroes()
-            .await
-            .map_err(AppError::Internal)?;
-        let map_pins = self
-            .repo
-            .list_map_pins(true)
-            .await
-            .map_err(AppError::Internal)?;
-        let page_sections = self
-            .repo
-            .list_page_sections()
-            .await
+        let (site, facilities, clusters, articles, brochures) = tokio::try_join!(
+            self.repo.load_site(),
+            self.repo.list_facilities(true),
+            self.repo.list_clusters_detailed(true),
+            self.repo.list_articles_detailed(true),
+            self.repo.list_brochures(true),
+        )
+        .map_err(AppError::Internal)?;
+
+        let (videos, destinations, landmarks, faqs, redirects) = tokio::try_join!(
+            self.repo.list_videos(true),
+            self.repo.list_destinations(None),
+            self.repo.list_landmarks(),
+            self.repo.list_faqs(true),
+            self.repo.list_redirects(),
+        )
+        .map_err(AppError::Internal)?;
+
+        let (handover_chapters, estate_gallery, page_heroes, map_pins, page_sections) =
+            tokio::try_join!(
+                self.repo.list_handover_chapters(true),
+                self.repo.list_estate_gallery(true),
+                self.repo.list_page_heroes(),
+                self.repo.list_map_pins(true),
+                self.repo.list_page_sections(),
+            )
             .map_err(AppError::Internal)?;
 
         let site_json = match site {
@@ -204,7 +208,7 @@ impl ContentService {
             })
             .collect();
 
-        let next_snapshot = Arc::new(CatalogSnapshot {
+        let raw_snapshot = CatalogSnapshot {
             site_json,
             facilities_json,
             clusters,
@@ -221,11 +225,14 @@ impl ContentService {
             page_heroes,
             map_pins,
             page_sections,
-        });
+        };
+        let next_export = Arc::new(raw_snapshot.build_export_snapshot());
+        let next_snapshot = Arc::new(raw_snapshot);
         if let Ok(mut applied) = self.applied_seq.lock() {
             if gen >= *applied {
                 *applied = gen;
                 self.cache.store(next_snapshot);
+                self.export_cache.store(next_export);
                 self.cache_ready.store(true, Ordering::Release);
             }
         }
@@ -242,7 +249,9 @@ impl ContentService {
 
     /// Seed the in-memory snapshot directly (useful for unit tests without a live DB).
     pub fn set_snapshot(&self, snapshot: CatalogSnapshot) {
+        let next_export = Arc::new(snapshot.build_export_snapshot());
         self.cache.store(Arc::new(snapshot));
+        self.export_cache.store(next_export);
         self.cache_ready.store(true, Ordering::Release);
     }
 
@@ -390,30 +399,17 @@ impl ContentService {
         self.cache.load().page_sections.clone()
     }
 
+    /// Zero-allocation pre-serialized catalog JSON + strong SHA-256 ETag.
+    #[must_use]
+    pub fn get_export_catalog_bytes_and_etag(&self) -> (Bytes, String) {
+        let exp = self.export_cache.load();
+        (exp.json_bytes.clone(), exp.etag.clone())
+    }
+
     #[must_use]
     pub fn export_catalog(&self) -> serde_json::Value {
-        let snap = self.cache.load();
-        let site: serde_json::Value =
-            serde_json::from_slice(&snap.site_json).unwrap_or_else(|_| json!({}));
-        let facilities: serde_json::Value =
-            serde_json::from_slice(&snap.facilities_json).unwrap_or_else(|_| json!([]));
-        json!({
-            "site": site,
-            "clusters": snap.clusters,
-            "facilities": facilities,
-            "articles": snap.articles,
-            "brochures": snap.brochures,
-            "videos": snap.videos,
-            "destinations": snap.destinations,
-            "landmarks": snap.landmarks,
-            "faqs": snap.faqs,
-            "redirects": snap.redirects,
-            "handoverChapters": snap.handover_chapters,
-            "estateGallery": snap.estate_gallery,
-            "pageHeroes": snap.page_heroes,
-            "mapPins": snap.map_pins,
-            "pageSections": snap.page_sections,
-        })
+        let exp = self.export_cache.load();
+        serde_json::from_slice(&exp.json_bytes).unwrap_or_else(|_| json!({}))
     }
 
     pub async fn count_all(&self) -> Result<ContentCounts, AppError> {
@@ -509,6 +505,13 @@ impl ContentService {
         }
         validate_text_field("Judul brosur", &b.title, 1, 160)?;
         validate_media_ref("file_path brosur", &b.file_path, false)?;
+        if let Some(cp) = b.cover_path.as_deref() {
+            validate_media_ref("cover_path brosur", cp, true)?;
+        }
+        if let Some(sub) = b.subtitle.as_deref() {
+            validate_text_field("Subjudul brosur", sub, 0, 400)?;
+        }
+        validate_text_field("Ukuran brosur", &b.size_label, 0, 40)?;
         if !matches!(b.edition.as_str(), "main" | "print" | "map") {
             return Err(AppError::BadRequest("Edisi brosur tidak valid.".to_owned()));
         }
@@ -1303,6 +1306,13 @@ impl ContentService {
         validate_cluster(&input)?;
         input.id = Uuid::new_v4();
         let created = self.repo.create_cluster(&input).await.map_err(map_db_err)?;
+        if created.is_published {
+            drop(
+                self.repo
+                    .delete_redirect(&format!("/cluster/{}/", created.slug))
+                    .await,
+            );
+        }
         self.after_mutation().await;
         self.audit_event(
             actor_id,
@@ -1338,17 +1348,21 @@ impl ContentService {
             .await
             .map_err(map_db_err)?
             .ok_or_else(|| AppError::NotFound("Cluster tidak ditemukan.".to_owned()))?;
-        if let Some(old_slug) = prev_slug {
-            if old_slug != updated.slug && updated.is_published {
-                drop(
-                    self.repo
-                        .upsert_redirect(&RedirectRecord {
-                            source_path: format!("/cluster/{old_slug}/"),
-                            destination_path: format!("/cluster/{}/", updated.slug),
-                            permanent: true,
-                        })
-                        .await,
-                );
+        if updated.is_published {
+            let canonical = format!("/cluster/{}/", updated.slug);
+            drop(self.repo.delete_redirect(&canonical).await);
+            if let Some(old_slug) = prev_slug {
+                if old_slug != updated.slug {
+                    drop(
+                        self.repo
+                            .upsert_redirect(&RedirectRecord {
+                                source_path: format!("/cluster/{old_slug}/"),
+                                destination_path: canonical,
+                                permanent: true,
+                            })
+                            .await,
+                    );
+                }
             }
         }
         self.after_mutation().await;
@@ -1685,6 +1699,13 @@ impl ContentService {
         validate_article(&input)?;
         input.id = Uuid::new_v4();
         let created = self.repo.create_article(&input).await.map_err(map_db_err)?;
+        if created.is_published {
+            drop(
+                self.repo
+                    .delete_redirect(&format!("/berita/{}/", created.slug))
+                    .await,
+            );
+        }
         self.after_mutation().await;
         self.audit_event(
             actor_id,
@@ -1720,17 +1741,21 @@ impl ContentService {
             .await
             .map_err(map_db_err)?
             .ok_or_else(|| AppError::NotFound("Artikel tidak ditemukan.".to_owned()))?;
-        if let Some(old_slug) = prev_slug {
-            if old_slug != updated.slug && updated.is_published {
-                drop(
-                    self.repo
-                        .upsert_redirect(&RedirectRecord {
-                            source_path: format!("/berita/{old_slug}/"),
-                            destination_path: format!("/berita/{}/", updated.slug),
-                            permanent: true,
-                        })
-                        .await,
-                );
+        if updated.is_published {
+            let canonical = format!("/berita/{}/", updated.slug);
+            drop(self.repo.delete_redirect(&canonical).await);
+            if let Some(old_slug) = prev_slug {
+                if old_slug != updated.slug {
+                    drop(
+                        self.repo
+                            .upsert_redirect(&RedirectRecord {
+                                source_path: format!("/berita/{old_slug}/"),
+                                destination_path: canonical,
+                                permanent: true,
+                            })
+                            .await,
+                    );
+                }
             }
         }
         self.after_mutation().await;
@@ -1820,8 +1845,11 @@ fn validate_media_ref(label: &str, raw: &str, allow_empty: bool) -> Result<(), A
         };
     }
     if has_null_byte(trimmed)
-        || trimmed.len() > 512
+        || trimmed.len() > 1024
         || trimmed.contains('\\')
+        || trimmed
+            .bytes()
+            .any(|b| b < 0x20 || b == 0x7f || matches!(b, b'<' | b'>' | b'"' | b'\''))
         || trimmed.split('/').any(|seg| seg == "..")
     {
         return Err(AppError::BadRequest(format!("{label} tidak valid.")));
@@ -2038,7 +2066,14 @@ fn is_valid_content_key(raw: &str) -> bool {
 }
 
 fn validate_redirect_path(label: &str, raw: &str, allow_external: bool) -> Result<(), AppError> {
-    if has_null_byte(raw) || raw.is_empty() || raw.len() > 300 || raw.contains('\\') {
+    if has_null_byte(raw)
+        || raw.is_empty()
+        || raw.len() > 300
+        || raw.contains('\\')
+        || raw
+            .bytes()
+            .any(|b| b <= 0x20 || b == 0x7f || matches!(b, b'<' | b'>' | b'"' | b'\''))
+    {
         return Err(AppError::BadRequest(format!("{label} tidak valid.")));
     }
     if allow_external && (raw.starts_with("https://") || raw.starts_with("http://")) {

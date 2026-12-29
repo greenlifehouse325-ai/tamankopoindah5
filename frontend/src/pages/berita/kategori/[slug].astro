@@ -1,0 +1,91 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import Photo from '../../../components/Photo.astro';
+import { articleCategories, articles, articleUrl, categorySlug, categoryUrl, dateText } from '../../../data/estate';
+import '../../../styles/estate.css';
+
+export function getStaticPaths() {
+  return articleCategories().map((cat) => ({
+    params: { slug: cat.slug },
+    props: { categoryName: cat.name },
+  }));
+}
+
+interface Props {
+  categoryName?: string;
+}
+
+const slug = Astro.params.slug ?? '';
+const categories = articleCategories();
+const matched = categories.find((c) => c.slug === slug);
+const categoryName = Astro.props.categoryName ?? matched?.name;
+if (!categoryName) {
+  return Astro.rewrite('/404/');
+}
+
+const url = Astro.isPrerendered ? new URL(`https://tki.local/berita/kategori/${slug}/`) : Astro.url;
+const itemsAll = articles.filter((a) => categorySlug(a.category) === slug);
+const pageSize = 12;
+const totalPages = Math.max(1, Math.ceil(itemsAll.length / pageSize));
+const rawPage = Number(url.searchParams.get('hal') ?? '1');
+const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= totalPages ? rawPage : 1;
+const items = itemsAll.slice((page - 1) * pageSize, page * pageSize);
+---
+<SiteLayout title={`Berita: ${categoryName}`} description={`Kumpulan artikel dan kabar kategori ${categoryName} di Taman Kopo Indah V.`}>
+  <section class="estate-block cat-news">
+    <div class="estate-head">
+      <div>
+        <a href="/berita/#arsip" class="estate-link">Semua berita</a>
+        <h1 class="estate-title">{categoryName}</h1>
+      </div>
+      <span class="estate-meta">{itemsAll.length} artikel</span>
+    </div>
+
+    <div class="estate-chips" role="navigation" aria-label="Kategori berita">
+      <a class="chip-link" href="/berita/#arsip">Semua</a>
+      {categories.map((cat) => (
+        <a class="chip-link" aria-current={cat.slug === slug ? 'true' : undefined} href={categoryUrl(cat.name)}>{cat.name}</a>
+      ))}
+    </div>
+
+    <div class="archive-grid">
+      {items.map((item, i) => (
+        <article>
+          <a href={articleUrl(item)}>
+            <div class="estate-frame">
+              <Photo file={item.image} eager={i === 0} card alt="" sizes="(max-width:600px) 92vw, (max-width:930px) 45vw, 30vw" />
+            </div>
+            <div class="byline">
+              <span>{item.category}</span>
+              <time datetime={item.date}>{dateText(item.date)}</time>
+            </div>
+            <h2>{item.title}</h2>
+          </a>
+        </article>
+      ))}
+    </div>
+
+    {totalPages > 1 && (
+      <nav class="pager-nav" aria-label="Halaman kategori berita">
+        {page > 1 && <a class="estate-link" href={`/berita/kategori/${slug}/?hal=${page - 1}`}>Sebelumnya</a>}
+        <span>Halaman {page} dari {totalPages}</span>
+        {page < totalPages && <a class="estate-link" href={`/berita/kategori/${slug}/?hal=${page + 1}`}>Berikutnya</a>}
+      </nav>
+    )}
+  </section>
+</SiteLayout>
+<style>
+  .cat-news { padding-top:calc(var(--nav-height) + 40px); background:var(--wash) }
+  h1 { margin-top:16px }
+  .chip-link { border:1px solid var(--rule); border-radius:32px; padding:10px 18px; min-height:42px; display:inline-flex; align-items:center; font-size:14px; font-weight:540; transition:background .25s,color .25s }
+  .chip-link:hover { border-color:var(--forest) }
+  .chip-link[aria-current="true"] { background:var(--forest); color:white; border-color:var(--forest) }
+  .archive-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:40px 2.2vw; margin-top:32px }
+  .estate-frame { aspect-ratio:1.64 }
+  .byline { display:flex; justify-content:space-between; gap:10px; margin:16px 0 10px; font-size:13px; color:var(--quiet) }
+  .byline span { color:var(--fern); font-weight:600 }
+  h2 { font-size:clamp(20px,1.7vw,28px); font-weight:500; letter-spacing:-.03em; line-height:1.25 }
+  .pager-nav { display:flex; align-items:center; justify-content:center; gap:24px; margin-top:48px; font-size:14px }
+  @media(max-width:930px) { .archive-grid { grid-template-columns:1fr 1fr } }
+  @media(max-width:600px) { .archive-grid { grid-template-columns:1fr } }
+</style>

@@ -1,4 +1,5 @@
 import { whatsapp } from './estate';
+import { onCatalogChange } from './source';
 
 export const navigation = [
   { title: 'Beranda', href: '/' },
@@ -9,4 +10,8 @@ export const navigation = [
   { title: 'Kontak', href: '/kontak/' },
 ];
 
-export const booking = whatsapp('saya ingin menjadwalkan kunjungan ke Taman Kopo Indah.');
+export let booking = whatsapp('saya ingin menjadwalkan kunjungan ke Taman Kopo Indah.');
+
+onCatalogChange(() => {
+  booking = whatsapp('saya ingin menjadwalkan kunjungan ke Taman Kopo Indah.');
+});

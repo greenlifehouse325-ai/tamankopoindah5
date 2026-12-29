@@ -187,10 +187,7 @@ impl AssetRepository for PgAssetRepository {
         before: Option<DateTime<Utc>>,
         before_id: Option<Uuid>,
     ) -> Result<Vec<AssetRecord>, String> {
-        let pattern = q
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| format!("%{}%", s.replace('%', "\\%").replace('_', "\\_")));
+        let pattern = tki_http_common::escape_ilike_pattern(q);
         let rows: Vec<AssetRow> = sqlx::query_as(
             "SELECT id, kind, original_filename, bucket, object_key, mime_type, expected_size_bytes, \
                     actual_size_bytes, sha256, width, height, status, metadata, uploaded_by, created_at, updated_at \
@@ -198,7 +195,7 @@ impl AssetRepository for PgAssetRepository {
              WHERE deleted_at IS NULL \
                AND ($1::text IS NULL OR kind = $1) \
                AND ($2::text IS NULL OR status = $2) \
-               AND ($3::text IS NULL OR (original_filename ILIKE $3 OR object_key ILIKE $3)) \
+               AND ($3::text IS NULL OR (original_filename ILIKE $3 ESCAPE '\\' OR object_key ILIKE $3 ESCAPE '\\')) \
                AND ($4::timestamptz IS NULL OR created_at < $4 \
                     OR ($5::uuid IS NOT NULL AND created_at = $4 AND id < $5)) \
              ORDER BY created_at DESC, id DESC \

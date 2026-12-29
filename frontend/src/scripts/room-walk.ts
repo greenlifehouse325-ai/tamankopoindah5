@@ -1,4 +1,5 @@
 import floors from 'virtual:tki-grids';
+import { stairway } from './stairs';
 
 type Point = {x:number; y:number};
 type Plan = (typeof floors)[keyof typeof floors];
@@ -64,13 +65,14 @@ function surface(plan:Plan){
   return {free,start,visible};
 }
 
-export function roomWalk(mesh:string,canvas:HTMLCanvasElement,signal:AbortSignal,draw:()=>void){
+export function roomWalk(mesh:string,canvas:HTMLCanvasElement,signal:AbortSignal,draw:()=>void,level:number,onEnter:()=>void){
   const key=mesh.split('/').pop()!.split('.')[0] as keyof typeof floors;
   const plan=floors[key];
   const dialog=canvas.closest('dialog');
   const stick=dialog?.querySelector<HTMLElement>('.move-stick');
   if(!plan || !dialog || !stick) return;
   const area=surface(plan);
+  const stairs=stairway(key,plan.width/cellsPerMetre,plan.depth,level);
   let position:Point|undefined;
   let active:number|undefined;
   const keys=new Set<string>();
@@ -113,6 +115,7 @@ export function roomWalk(mesh:string,canvas:HTMLCanvasElement,signal:AbortSignal
   const codes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'];
   dialog.addEventListener('keydown',e=>{
     if(!position || e.altKey || e.metaKey || e.ctrlKey || !codes.includes(e.code))return;
+    if(e.repeat && !keys.has(e.code))return;
     keys.add(e.code);e.preventDefault();draw();
   },{signal});
   window.addEventListener('keyup',e=>keys.delete(e.code),{signal});
@@ -131,10 +134,15 @@ export function roomWalk(mesh:string,canvas:HTMLCanvasElement,signal:AbortSignal
     const steps=Math.ceil(dt/10);
     const dx=(vx*a-vy*b)*dt*.001/steps,dy=(vx*b+vy*a)*dt*.001/steps;
     for(let i=0;i<steps;i++){
+      if(stairs?.entering(position.x,position.y,dx,dy)){
+        stop();
+        queueMicrotask(()=>{if(!signal.aborted)onEnter()});
+        return false;
+      }
       if(area.free(position.x+dx,position.y))position.x+=dx;
       if(area.free(position.x,position.y+dy))position.y+=dy;
     }
     return true;
   }
-  return {begin,step,visible:area.visible,get position(){return position}};
+  return {begin,step,stairs,visible:area.visible,get position(){return position}};
 }

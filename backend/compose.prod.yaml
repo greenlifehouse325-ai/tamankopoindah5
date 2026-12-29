@@ -103,6 +103,8 @@ services:
     ports:
       - "${BIND_HOST:-127.0.0.1}:${PORT:-3000}:${PORT:-3000}"
     volumes:
+      # Pada host Linux, pastikan ownership folder sebelum deploy pertama (container berjalan sebagai UID 10001 + cap_drop: ALL):
+      #   sudo mkdir -p /mnt/data/tki/objects && sudo chown -R 10001:10001 /mnt/data/tki/objects
       - ${LOCAL_STORAGE_DIR:-/mnt/data/tki/objects}:/app/data/objects
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${PORT:-3000}/api/ready >/dev/null || exit 1"]

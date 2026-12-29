@@ -1,0 +1,152 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Photo from '../../components/Photo.astro';
+import { articles, articleUrl, dateText, homes, isSold, shops, whatsapp } from '../../data/estate';
+import '../../styles/estate.css';
+
+const promoKeywords = ['promo', 'penawaran', 'program', 'diskon', 'kpr', 'acara', 'event'];
+const promoArticles = [...articles]
+  .filter((a) => {
+    const hay = `${a.category} ${a.title}`.toLocaleLowerCase('id-ID');
+    return promoKeywords.some((kw) => hay.includes(kw));
+  })
+  .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+const activeClusters = [...homes, ...shops].filter((c) => !isSold(c));
+
+const programs = [
+  {
+    badge: 'Program Pembelian',
+    title: 'Konsultasi KPR & Skema Cara Bayar',
+    copy: 'Dapatkan penjelasan uang muka (DP), program suku bunga bank rekanan, serta opsi pembayaran bertahap sesuai klaster pilihan Anda.',
+    primaryLabel: 'Konsultasi cara bayar',
+    primaryHref: '/kontak/?minat=rumah#tulis-pesan',
+    secondaryLabel: 'Tanya promo via WhatsApp',
+    secondaryHref: whatsapp('saya ingin menanyakan promo cara bayar dan program KPR yang sedang berlaku di Taman Kopo Indah V.'),
+    external: true,
+  },
+  {
+    badge: 'Kunjungan Privat',
+    title: 'Jadwal Survei Rumah Contoh & Tur 3D',
+    copy: 'Jelajahi tata ruang Gardenville melalui tur 3D interaktif dari rumah, lalu jadwalkan survei lokasi didampingi konsultan pemasaran kami.',
+    primaryLabel: 'Jadwalkan survei',
+    primaryHref: '/kontak/?minat=kunjungan#tulis-pesan',
+    secondaryLabel: 'Lihat katalog unit',
+    secondaryHref: '/katalog/?status=available',
+    external: false,
+  },
+  {
+    badge: 'Komersial & Usaha',
+    title: 'Penawaran Ruang Usaha S.O.H.O. Pinewood',
+    copy: ' Konsep Small Office Home Office dua lantai dekat akses Tol Soroja dan kawasan warga aktif untuk kantor, studio, klinik, maupun kafe.',
+    primaryLabel: 'Lihat S.O.H.O. Pinewood',
+    primaryHref: '/cluster/pinewood-soho/',
+    secondaryLabel: 'Minta brosur & pricelist',
+    secondaryHref: whatsapp('saya ingin meminta brosur dan info penawaran terbaru S.O.H.O. Pinewood.'),
+    external: true,
+  },
+];
+---
+<SiteLayout title="Promo & Program Pembelian" description="Informasi penawaran terbaru, program KPR bank rekanan, dan jadwal kunjungan rumah contoh di Taman Kopo Indah V Bandung Selatan.">
+  <section class="estate-block promo-hero">
+    <div class="estate-head">
+      <div>
+        <span class="estate-meta">Penawaran Resmi Taman Kopo Indah V</span>
+        <h1 class="estate-title">Promo & program pembelian</h1>
+        <p class="estate-copy">Program kemudahan kepemilikan rumah dan ruang usaha langsung dari kantor pemasaran resmi Taman Kopo Indah.</p>
+      </div>
+      <div class="estate-line">
+        <a class="estate-link" href={whatsapp('saya ingin mendapatkan informasi promo dan pricelist terbaru Taman Kopo Indah V.')} target="_blank" rel="noopener noreferrer">Klaim info via WhatsApp</a>
+        <a class="estate-link" href="/katalog/?status=available">Lihat katalog unit</a>
+      </div>
+    </div>
+
+    <div class="program-grid">
+      {programs.map((item) => (
+        <article class="program-card" data-scroll-reveal>
+          <div>
+            <span class="estate-meta">{item.badge}</span>
+            <h2>{item.title}</h2>
+            <p class="estate-copy">{item.copy}</p>
+          </div>
+          <div class="estate-line">
+            <a class="estate-link" href={item.primaryHref}>{item.primaryLabel}</a>
+            <a
+              class="estate-link"
+              href={item.secondaryHref}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
+            >
+              {item.secondaryLabel}
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  {promoArticles.length > 0 && (
+    <section class="estate-block promo-articles" id="kabar-promo" aria-labelledby="promo-news-title">
+      <div class="estate-head" data-scroll-reveal>
+        <h2 class="estate-title" id="promo-news-title">Kabar promo & kegiatan</h2>
+        <a class="estate-link" href="/berita/">Semua berita</a>
+      </div>
+      <div class="promo-news-grid">
+        {promoArticles.slice(0, 6).map((item, i) => (
+          <article data-scroll-reveal>
+            <a href={articleUrl(item)}>
+              <div class="estate-frame">
+                <Photo file={item.image} alt="" eager={i === 0} card sizes="(max-width:640px) 92vw, (max-width:980px) 46vw, 30vw" />
+              </div>
+              <div class="byline">
+                <span>{item.category}</span>
+                <time datetime={item.date}>{dateText(item.date)}</time>
+              </div>
+              <h3>{item.title}</h3>
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="estate-block promo-clusters" aria-labelledby="active-clusters-title">
+    <div class="estate-head" data-scroll-reveal>
+      <h2 class="estate-title" id="active-clusters-title">Klaster yang dapat dikonsultasikan</h2>
+      <a class="estate-link" href="/katalog/">Buka katalog lengkap</a>
+    </div>
+    <div class="active-grid">
+      {activeClusters.map((place) => (
+        <article class="active-card" data-scroll-reveal>
+          <a href={`/cluster/${place.slug}/`} class="estate-frame">
+            <Photo file={place.hero || 'edelweiss'} alt={'Tampak ' + place.name} card sizes="(max-width:640px) 92vw, 30vw" />
+          </a>
+          <h3><a href={`/cluster/${place.slug}/`}>{place.name}</a></h3>
+          <p>{place.tagline}</p>
+          <div class="estate-line">
+            <a class="estate-link" href={`/kontak/?cluster=${encodeURIComponent(place.slug)}&minat=kunjungan#tulis-pesan`}>Jadwalkan survei</a>
+            <a class="estate-link" href={`/cluster/${place.slug}/`}>Lihat rincian</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</SiteLayout>
+<style>
+  .promo-hero { padding-top:calc(var(--nav-height) + clamp(32px,4.5vw,76px)); background:linear-gradient(155deg,#e5f2ec,white 56%) }
+  .promo-hero .estate-head .estate-meta { color:var(--fern); display:block; margin-bottom:14px }
+  .promo-hero h1 { font-size:clamp(44px,6vw,108px); margin-bottom:16px }
+  .program-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px 2vw; margin-top:28px }
+  .program-card { border:1px solid var(--rule); border-radius:var(--photo-radius); background:white; padding:clamp(24px,2.8vw,38px); display:flex; flex-direction:column; justify-content:space-between; gap:24px }
+  .program-card .estate-meta { color:var(--fern); display:block; margin-bottom:12px }
+  .program-card h2 { font-size:clamp(22px,2vw,32px); font-weight:510; letter-spacing:-.04em; line-height:1.18; margin:0 0 12px }
+  .promo-articles { background:var(--wash) }
+  .promo-news-grid,.active-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px 2vw }
+  .promo-news-grid .estate-frame,.active-card .estate-frame { display:block; aspect-ratio:1.5 }
+  .byline { display:flex; justify-content:space-between; gap:10px; margin:16px 0 8px; font-size:13px; color:var(--quiet) }
+  .byline span { color:var(--fern); font-weight:600 }
+  .promo-news-grid h3,.active-card h3 { font-size:clamp(20px,1.8vw,30px); font-weight:500; letter-spacing:-.035em; line-height:1.22; margin:14px 0 6px }
+  .active-card p { font-size:14px; color:var(--quiet); margin:0 0 12px; line-height:1.6 }
+  @media(max-width:960px) { .program-grid,.promo-news-grid,.active-grid { grid-template-columns:1fr 1fr } }
+  @media(max-width:640px) { .program-grid,.promo-news-grid,.active-grid { grid-template-columns:1fr } }
+</style>

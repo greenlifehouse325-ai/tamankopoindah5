@@ -18,6 +18,23 @@ if inside:
  origin=[WIDTH[part.split('-')[0]]/2,DEPTH[part]/2,.43] if part in DEPTH else [3.5,3.56 if part=='floor1' else 4.,.43]
 other=not inside and part!='model'
 colors,objects=json.loads((root/(part+'.json')).read_text())
+if part in ('elara','elara-1'):
+ from elara_details import enrich
+ enrich(objects,part)
+studio='--studio' in sys.argv
+if studio:
+ if part!='floor1':raise ValueError('The studio light rig is for Flora floor 1 only')
+ # Keep intermediates separate until the UV bake and the mobile atlas both succeed.
+ target=root/'studio'
+ target.mkdir(exist_ok=True)
+ objects=[obj for obj in objects if obj[0]!='Cutlery']
+ for name,mat,verts,_ in objects:
+  if name!='Doors':continue
+  for point in verts:
+   # Inverse of the walkthrough wall stretch. The handle is not at transom height.
+   if mat=='brass':point[2]-=1.02/(1+1.49/1.1)
+   elif mat=='walnut':point[2]=min(point[2],(2.30+.149)/(1+1.49/1.1))
+ objects.extend(json.loads((root/'studio-props.json').read_text()))
 atlas=2048
 samples=int(sys.argv[1]) if len(sys.argv)>1 else 24
 if part in DEPTH:atlas=1024
@@ -189,6 +206,21 @@ def place(factor):
  return packed
 scale=1.8
 while not (packed:=place(scale)):scale*=.94
+if studio:
+ # Unwrap the invisible Cycles receiver with the same charts as the viewer.
+ points=[];texcoords=[];rectangles=[]
+ for i,(x,y,w,h,basis,uv,size) in packed.items():
+  name,mat,tris,_=batches[i]
+  t=room_points(tris,name)
+  if t[:,:,0].min()>4.1 or t[:,:,2].max()<-.005:continue
+  st=((x+.5,y+.5)+uv/size*(w-1,h-1))/atlas
+  flip=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])@normals[i]<0
+  order=np.where(flip[:,None],[2,1,0],[0,1,2])
+  points.append(np.take_along_axis(t,order[:,:,None],1)+normals[i]*.002)
+  texcoords.append(np.take_along_axis(st,order[:,:,None],1))
+  rectangles.append((x,y,w,h))
+ np.savez(root/'studio-uv.npz',points=np.concatenate(points),uv=np.concatenate(texcoords),
+          charts=np.array(rectangles))
 print('mesh,charts,texels,scale',sum(len(g) for g in geo),len(charts),sum(w*h for x,y,w,h,*_ in packed.values()),scale,flush=True)
 T=np.full((atlas,atlas,3),185,dtype=np.uint8)
 lighting=np.zeros_like(T)
@@ -238,7 +270,7 @@ def light(p,n,start):
  sh=sun_visibility(o,sun,max(1,samples//3),.009 if inside else .025)
  sunset=sun_visibility(o,west,4,.034)
  if inside:
-  bounce=indirect(o,n,10)
+  bounce=indirect(o,n,18 if part in ("floor1","floor2") else 10)
   return np.stack([ao/samples,sh,sunset,bounce,window_light(o,n)],axis=1)
  return np.stack([ao/samples,sh,sunset],axis=1)
 points=np.concatenate(coords);ns=np.concatenate(ns)
@@ -248,7 +280,7 @@ def rgb(mat):
 # Local luminaires in each source coordinate system, followed by attenuation radius.
 lights={
  'model':[(2.72,7.74,7.37,1.04),(5.47,7.76,7.53,1.0),(1.91,8.02,3.97,.85),(5.26,8.02,3.97,.95),(2.93,9.08,3.97,1.),(4.27,8.89,3.02,1.1),(2.4,6,.72,1.65),(.5,3.28,.84,.96)],
- 'elara':[(-1.96,-.64,-.44,1.05),(1.53,-1.81,-.24,1.14),(-.45,-.68,-3.,1.63),(2.42,-5.8,-3.24,.91)],
+ 'elara':[(-1.96,-.64,-.44,1.05),(1.80,-1.875,-.516,.9),(-.52,-.84,.145,.78),(-.45,-.68,-3.,1.63),(2.42,-5.8,-3.24,.91)],
  'calista':[(-1.8,-.67,-1.98,.98),(1.95,-1.15,1.25,1.1),(1.65,-.61,-1.98,.89),(.14,-.49,-4.56,1.9),(2.35,-4.1,-4.68,1.07)],
  'edelweiss':[(-1.47,-1.54,2.37,1.2),(-1.82,-1.04,-1.18,.95),(.78,-1.12,-1.18,1.12),(.12,-1.19,-3.88,1.72),(-1.91,-4.54,-3.76,1.)],
  'peony':[(-2.43,-1.09,-1.55,1.),(2.25,-.91,-1.55,1.24),(2.02,-.74,2.22,1.1),(-1.13,-.71,2.22,1.27),(.1,-1.63,-4.36,1.98),(-2.94,-5.22,-4.62,1.14)],
@@ -290,7 +322,7 @@ if inside:
   if c[2]>2.5:continue
   if s[0]>.32 and s[1]<.055 and s[0]>1:
    strips.append((np.min(v,axis=0)[0],np.max(v,axis=0)[0],np.mean(v,axis=0)[1]))
-  omni=bool(s[2]>.19)
+  omni=bool(s[2]>.19 or (part=='floor1' and c[1]>6.8 and c[2]<.15))
   c[2]-=0 if omni else .019
   power=.183 if omni else .39 if s[0]>.35 and s[1]>.3 else .102 if name=='Reading light' else .052
   fixtures.append((c,s*[.81,.93,0.],power,omni))
@@ -342,7 +374,10 @@ def shade(i):
   c=albedo*(.8+.12*np.sin(71*X)[:,None] if mat=='curtain' else .79)*[1.08,.99,.91]
   c+=(np.cos(4*Z)*9+np.cos(7*X)*8)[:,None]
  if inside:
-  if mat in ('tile','bath'):
+  large_slab=(part=='floor2' and name=='Floor') or (part=='floor1' and name in ('Floor','Splashback','Table','Loft'))
+  # Elara has plank flooring and seamless stone tops. No tile grout under the grain.
+  if part=='elara-1' and name in ('Floor','Worktop','Dining table'):large_slab=True
+  if mat in ('tile','bath') and not large_slab:
    albedo-=(14*(lines(X*1.53,.014)|lines(Y*1.53,.014)))[:,None]
   if mat in ('sand','rug','wool','linenbed','olive','cream','sage'):albedo+=noise[:,None]*5
   if mat=='rug':
@@ -367,6 +402,11 @@ def shade(i):
    # The cove is concealed above the wall panels.
    height=daylight[offsets[i],2]
    c+=np.exp(-abs(2.61-height)*4.1)[:,None]*[63,43,24]
+   if part in ('floor1','floor2','elara-1'):
+    # Diffuse plaster softens the low-frequency Monte Carlo grain. Retain
+    # the contact term and the separate direct-sun channel at full detail.
+    c=.35*c+.65*gaussian_filter(c.reshape(h,w,3),(1.6,1.6,0)).reshape(-1,3)
+    c+=np.exp(-abs(2.535-height)*7.5)[:,None]*[34,20,7]
   c+=albedo*daylight_fill[:,None]*[.247,.278,.314]
   c+=glow[:,None]*[55,39,21]
   if name=='Loft' and mat=='walnut':
@@ -379,6 +419,15 @@ def shade(i):
     hit=cast(p+[0,0,.002],np.array([np.cos(a)*.68,np.sin(a)*.68,1.]))
     contact+=np.exp(-hit/.177)/8
    c*=(1-.51*gaussian_filter(contact.reshape(h,w),.92).reshape(-1,1))
+  if part in ('floor1','elara-1') and name in ('Loft','Splashback','Cupboard','Worktop','Table','Dining table') and mat in ('wool','tile','cream'):
+   # Denoise each atlas island independently, leaving narrow contact shadows
+   # and the separately packed sun mask intact. Veins are resolved in WebGL.
+   c=.14*c+.86*gaussian_filter(c.reshape(h,w,3),(2.1,2.1,0)).reshape(-1,3)
+   if mat=='wool':
+    c+=np.exp(-1.1*(Z-1.43)**2)[:,None]*[12,10,8]
+   if mat=='tile' and name=='Loft' and Y.min()>6.9:
+    # Grazing light above the planter strip and below the concealed track.
+    c+=(np.exp(-1.7*Z)+np.exp(-4.*abs(2.6-Z)))[:,None]*[77,53,28]
   if name in ('Splashback','Worktop','Walls','Kitchen','Cupboard'):
    # Warm strip lighting beneath the wall cabinets.
    px,py,pz=room_points(p,name).T
@@ -393,6 +442,11 @@ def shade(i):
    if mat=='paving':
     c*=np.array([.717,.748,.796])
     c+=(noise*4)[:,None]
+   if mat=='limestone' and name=='Joinery':
+    # Narrow wall wash fans out down the honed stone inset.
+    fall=np.maximum(0,-Z-.516)
+    beam=np.exp(-((X-1.80)/(.138+.16*fall))**2-1.94*fall)
+    c=c*.824+beam[:,None]*[94,66,34]
    if mat=='door':
     c=albedo*(.53+.462*ao)[:,None]
     c-=(lines((Z+.04)*2.5,.017)*15)[:,None]
@@ -457,10 +511,12 @@ for i,(name,mat,tris,_) in enumerate(batches):
  if inside and kind in (0,9,11):
   finish={'oaklight':1,'laminate':1,'walnut':1,'tile':2,'bath':2,'rug':3,'grass':4,'plaster':5}.get(mat,0)
   tint=[finish,int(np.argmax(abs(normals[i]))),0]
-  if name in ('Worktop','Splashback'):tint[0]=7
+  if name in ('Worktop','Splashback') or (mat=='tile' and name in ('Table','Loft')):tint[0]=7
+  if part=='elara-1' and name=='Dining table':tint[0]=7
+  if part in ('floor1','elara-1') and name in ('Loft','Cupboard') and mat=='wool':tint[0]=8
   if mat=='screen':tint[0]=6
  if inside and name=='Floor' and kind==0:
-  tint=[11,2,0]
+  tint=[11,2,1 if part in ('floor1','floor2') else 0]
  if name in ('Loft','Reading light') and mat=='linenfold' and kind in (1,12):
   tint=np.clip(rgb(mat)*(.795+.17*abs(normals[i][1])),0,255)
   tex[:]=[65535,0]
@@ -577,7 +633,8 @@ if not inside:
    *np.clip(np.rint(c),0,255).astype(int),kind)
   return verts.setdefault(vertex,len(verts))
  def tree_face(a,b,c,d):opaque.extend([a,b,c,a,c,d])
- specimen(tree_point,tree_face,planter,2.99 if other else 3.47,.726 if other else .87,
+ specimen(tree_point,tree_face,planter,3.42 if part=='elara' else 2.99 if other else 3.47,
+          .982 if part=='elara' else .726 if other else .87,
           651+sum(map(ord,part)),'lot')
 assert len(verts)<65536
 # The viewer projects just these extreme vertices to fit every angle without clipping.
@@ -591,5 +648,6 @@ with open(target/(part+'.bin' if part!='model' else 'flora.bin'),'wb') as f:
  f.write(np.asarray(opaque+glass,dtype='<u2').tobytes())
  f.write(hull.tobytes())
 print(len(verts),'vertices',len(opaque)//3,len(glass)//3)
-(root/(part+'.rgb' if part!='model' else 'light.rgb')).write_bytes(T.tobytes())
-(root/('flora' if part=='model' else part)).with_suffix('.mood').write_bytes(lighting.tobytes())
+output=target if studio else root
+(output/(part+'.rgb' if part!='model' else 'light.rgb')).write_bytes(T.tobytes())
+(output/('flora' if part=='model' else part)).with_suffix('.mood').write_bytes(lighting.tobytes())

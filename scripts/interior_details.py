@@ -99,3 +99,78 @@ def daylight_lamp(x,y,roundtop,shape):
    r=.183*cos(a)*(1.-.032*(j%2))
    sphere.append((x+r*cos(j*2*pi/n),y+r*sin(j*2*pi/n),1.388+.15*sin(a)))
  shape('Loft','light',sphere,[(i+j,i+(j+1)%n,i+(j+1)%n+n,i+j+n) for i in range(0,len(sphere)-n,n) for j in range(n)])
+
+def halo_pendant(x,y,shape,box):
+ # Two anodised, tilted elliptical extrusions. The diffuser and housing
+ # share the same path, including the attachment points for the cables.
+ box('Loft','iron',x-.26,y-.074,2.655,x+.26,y+.074,2.717)
+ for i,(rx,ry,tilt,azimuth,z) in enumerate([(.522,.334,.172,.41,1.867),(.371,.245,-.23,-.59,1.953)]):
+  def point(t,inset,h):
+   a=(rx-inset)*cos(t); b=(ry-inset)*sin(t)
+   return (x+a*cos(azimuth)-b*sin(azimuth),y+b*cos(azimuth)+a*sin(azimuth),z+h+tilt*a)
+  n=64
+  for finish,section in [('brass',[(0,.0),(0,.027),(.021,.027),(.021,0)]),
+                          ('light',[(.002,.001),(.002,-.009),(.019,-.009),(.019,.001)])]:
+   path=[point(2*pi*j/n,d,h) for d,h in section for j in range(n)]
+   shape('Loft',finish,path,[(a+j,a+(j+1)%n,b+(j+1)%n,b+j)
+        for a in range(0,3*n,n) for b in [a+n] for j in range(n)])
+  for j in range(3):
+   a,b,h=point(2*pi*j/3,.01,.024)
+   u=x+(a-x)*.39; v=y+(b-y)*.14
+   cable=[(X+.002*cos(k*pi/2),Y+.002*sin(k*pi/2),Z) for X,Y,Z in [(a,b,h),(u,v,2.671)] for k in range(4)]
+   shape('Loft','iron',cable,[(k,(k+1)%4,(k+1)%4+4,k+4) for k in range(4)])
+
+def headwall(x,y,side,box,shape,child):
+ # The headboard sits below the wall art. Keep it inside the bed footprint.
+ def p(d,b,h):return (x+side*d,y+b,h)
+ def panel(mat,d,b,h,D,B,H):
+  a,c=sorted((x+d*side,x+D*side))
+  box('Loft',mat,a,y+b,h,c,y+B,H)
+ panel('cushion',.018,-.49,1.09,.037,.49,2.65)
+ panel('light',.036,-.47,1.095,.044,.47,1.104)
+ for center in ([-.228,.228] if child else [0]):
+  w=.194 if child else .375
+  panel('walnut',.038,center-w,1.392,.076,center+w,2.162)
+  panel('ceramic',.076,center-w+.012,1.404,.08,center+w-.012,2.15)
+  panel('linenbed',.081,center-w*.84,1.46,.083,center+w*.84,2.098)
+  # A low-relief print made from overlapping arcs, mat and a fine oak frame.
+  for i,(a,h,r,s,m) in enumerate([(-.21,1.886,.48,.157,'sand'),(.245,1.682,.48,.188,'sage'),(-.335,1.61,.339,.106,'slate')]):
+   d=.085+i*.002
+   points=[p(d,center+w*(a+r*cos(j*pi/24)),h+s*sin(j*pi/24)) for j in range(48)]
+   shape('Loft',m,points,[list(range(48))])
+  for i in range(5):
+   b=center+w*(.15+i*.084)
+   panel('walnut',.092,b,1.792,.094,b+.004,2.003-i*.022)
+
+def chair_shell(x,y,side,shape):
+ # A curved wrap-around back with a continuous rolled edge.
+ profile=[(-.022,.46),(-.028,.49),(-.021,.72),(-.019,.804),(-.009,.83),
+          (.009,.843),(.03,.844),(.05,.831),(.058,.809),(.057,.53),(.04,.472),(.021,.46)]
+ n=24
+ verts=[]
+ for j in range(n+1):
+  t=(2*j/n-1)*1.26
+  for d,h in profile:
+   u=sin(t)*(.232+d*.36)
+   v=cos(t)*(.201+d)+.052*(h-.46)
+   verts.append((x+u,y+side*v,h-.094*(abs(t)/1.26)**4))
+ m=len(profile)
+ faces=[(i*m+k,i*m+(k+1)%m,(i+1)*m+(k+1)%m,(i+1)*m+k) for i in range(n) for k in range(m)]
+ faces.extend([tuple(range(m-1,-1,-1)),tuple(range(n*m,n*m+m))])
+ # Mirroring the back reverses its winding. Bake AO on the outer faces.
+ if side>0:faces=[face[::-1] for face in faces]
+ shape('Upholstery','cushion',verts,faces)
+
+def media_wall(x,y,box):
+ # Veined stone between timber ribs. Model both the gap and the light source.
+ rear=x+.174
+ box('Loft','walnut',rear-.046,y-.87,.085,rear,y+.865,2.65)
+ for j in range(2):
+  start=y+(-.855 if j==0 else .663)
+  for k in range(5):
+   a=start+.038*k
+   box('Loft','walnut',rear-.082,a,.068,rear-.046,a+.023,2.62)
+  a=y+(-.636 if j==0 else .627)
+  box('Loft','light',rear-.095,a,.291,rear-.084,a+.009,2.584)
+ box('Loft','tile',rear-.109,y-.619,.26,rear-.05,y+.619,2.605)
+ box('Loft','light',x-.158,y-.728,.126,x+.07,y+.728,.148)

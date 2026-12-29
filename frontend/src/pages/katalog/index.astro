@@ -1,0 +1,311 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Photo from '../../components/Photo.astro';
+import SoldBadge from '../../components/SoldBadge.astro';
+import { area, clusterStatusLabel, clusterUrl, homes, isSold, shops, whatsapp } from '../../data/estate';
+import '../../styles/estate.css';
+
+const allClusters = [...homes, ...shops];
+const totalUnits = allClusters.reduce((sum, c) => sum + (c.units ?? []).length, 0);
+
+const url = Astro.isPrerendered ? new URL('https://tki.local/katalog/') : Astro.url;
+const jenis = url.searchParams.get('jenis') ?? '';
+const statusFilter = url.searchParams.get('status') ?? '';
+const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+const sortBy = url.searchParams.get('urut') ?? 'unggulan';
+const pageRaw = Number(url.searchParams.get('hal') ?? '1');
+const pageSize = 12;
+
+const filteredClusters = allClusters.filter((place) => {
+  if (jenis && place.category !== jenis) return false;
+  if (statusFilter === 'sold' && !isSold(place)) return false;
+  if (statusFilter === 'available' && isSold(place)) return false;
+  if (query) {
+    const hay = `${place.name} ${place.tagline} ${place.description} ${(place.units ?? []).map((u) => u.name).join(' ')}`.toLowerCase();
+    if (!hay.includes(query)) return false;
+  }
+  return true;
+});
+
+const allUnits = filteredClusters.flatMap((place) =>
+  (place.units ?? []).map((unit) => ({ place, unit })),
+);
+
+const filteredUnits = allUnits.filter(({ place, unit }) => {
+  if (statusFilter === 'sold' && !isSold(place, unit)) return false;
+  if (statusFilter === 'available' && isSold(place, unit)) return false;
+  if (query) {
+    const hay = `${unit.name} ${place.name} ${unit.price_label ?? ''} ${unit.note ?? ''}`.toLowerCase();
+    if (!hay.includes(query) && !`${place.name} ${place.tagline}`.toLowerCase().includes(query)) return false;
+  }
+  return true;
+});
+
+const toNum = (v: number | string) => {
+  const n = Number(String(v).replace(/[^\d.,]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+if (sortBy === 'luas-naik') {
+  filteredUnits.sort((a, b) => toNum(a.unit.building) - toNum(b.unit.building));
+} else if (sortBy === 'luas-turun') {
+  filteredUnits.sort((a, b) => toNum(b.unit.building) - toNum(a.unit.building));
+} else if (sortBy === 'az') {
+  filteredUnits.sort((a, b) => a.unit.name.localeCompare(b.unit.name, 'id-ID'));
+  filteredClusters.sort((a, b) => a.name.localeCompare(b.name, 'id-ID'));
+}
+
+const totalPages = Math.max(1, Math.ceil(filteredUnits.length / pageSize));
+const page = Number.isInteger(pageRaw) && pageRaw >= 1 && pageRaw <= totalPages ? pageRaw : 1;
+const pagedUnits = filteredUnits.slice((page - 1) * pageSize, page * pageSize);
+
+const buildHref = (params: Record<string, string>) => {
+  const next = new URLSearchParams();
+  const merged: Record<string, string> = {
+    jenis,
+    status: statusFilter,
+    q: query,
+    urut: sortBy === 'unggulan' ? '' : sortBy,
+    hal: '',
+    ...params,
+  };
+  for (const [k, v] of Object.entries(merged)) {
+    if (v) next.set(k, v);
+  }
+  const qs = next.toString();
+  return qs ? `/katalog/?${qs}` : '/katalog/';
+};
+---
+<SiteLayout title="Katalog Properti" description="Jelajahi seluruh klaster hunian, ruang usaha, dan tipe unit di Taman Kopo Indah V dengan pencarian dan filter lengkap.">
+  <section class="estate-block catalog-hero">
+    <div class="estate-head">
+      <div>
+        <span class="estate-meta">Taman Kopo Indah V</span>
+        <h1 class="estate-title">Katalog properti</h1>
+        <p class="estate-copy">Temukan seluruh klaster hunian, ruang usaha, proyek baru, dan tipe unit dari satu halaman.</p>
+      </div>
+      <div class="catalog-stats" aria-label="Ringkasan katalog">
+        <div><b>{allClusters.length}</b><span>Klaster</span></div>
+        <div><b>{totalUnits}</b><span>Tipe unit</span></div>
+      </div>
+    </div>
+    <div class="estate-line catalog-quick-actions">
+      <a class="estate-link" href="/promo/">Promo & program pembelian</a>
+      <a class="estate-link" href="/kontak/?minat=kunjungan#tulis-pesan">Jadwalkan survei</a>
+    </div>
+
+    <form class="catalog-toolbar" method="get" action="/katalog/" role="search" aria-label="Cari dan saring properti">
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" name="q" value={query} placeholder="Cari klaster atau tipe unit" aria-label="Cari klaster atau tipe unit" />
+      </label>
+      <select class="estate-select" name="jenis" aria-label="Jenis properti">
+        <option value="" selected={!jenis}>Semua jenis</option>
+        <option value="residential" selected={jenis === 'residential'}>Hunian</option>
+        <option value="commercial" selected={jenis === 'commercial'}>Komersial</option>
+      </select>
+      <select class="estate-select" name="status" aria-label="Status ketersediaan">
+        <option value="" selected={!statusFilter}>Semua status</option>
+        <option value="available" selected={statusFilter === 'available'}>Tersedia / Segera hadir</option>
+        <option value="sold" selected={statusFilter === 'sold'}>Sudah terjual</option>
+      </select>
+      <select class="estate-select" name="urut" aria-label="Urutkan">
+        <option value="unggulan" selected={sortBy === 'unggulan'}>Urutan unggulan</option>
+        <option value="luas-naik" selected={sortBy === 'luas-naik'}>Bangunan terkecil</option>
+        <option value="luas-turun" selected={sortBy === 'luas-turun'}>Bangunan terbesar</option>
+        <option value="az" selected={sortBy === 'az'}>Nama A-Z</option>
+      </select>
+      <button type="submit" class="filter-submit">Terapkan</button>
+    </form>
+
+    <div class="estate-chips quick-chips" role="navigation" aria-label="Filter cepat properti">
+      <a class="chip-link" aria-current={!jenis && !statusFilter ? 'true' : undefined} href="/katalog/">Semua</a>
+      <a class="chip-link" aria-current={jenis === 'residential' ? 'true' : undefined} href={buildHref({ jenis: 'residential', hal: '' })}>Hunian</a>
+      <a class="chip-link" aria-current={jenis === 'commercial' ? 'true' : undefined} href={buildHref({ jenis: 'commercial', hal: '' })}>Komersial</a>
+      <a class="chip-link" aria-current={statusFilter === 'available' ? 'true' : undefined} href={buildHref({ status: 'available', hal: '' })}>Tersedia</a>
+      <a class="chip-link" aria-current={statusFilter === 'sold' ? 'true' : undefined} href={buildHref({ status: 'sold', hal: '' })}>Terjual</a>
+    </div>
+  </section>
+
+  <section class="estate-block catalog-section" id="klaster-semua" aria-labelledby="clusters-all-title">
+    <div class="estate-head">
+      <h2 class="estate-title" id="clusters-all-title">Daftar klaster</h2>
+      <span class="estate-meta">{filteredClusters.length} klaster</span>
+    </div>
+    {filteredClusters.length === 0 ? (
+      <div class="empty-state">
+        <p class="estate-copy">Tidak ada klaster yang cocok dengan pencarian ini.</p>
+        <a class="estate-link" href="/katalog/">Tampilkan semua properti</a>
+      </div>
+    ) : (
+      <div class="cluster-grid">
+        {filteredClusters.map((place, i) => (
+          <article
+            class="cluster-card"
+            data-cat={place.category}
+            data-sold={isSold(place) ? 'sold' : 'available'}
+            data-search={`${place.name} ${place.tagline} ${place.description} ${(place.units ?? []).map((u) => u.name).join(' ')}`.toLowerCase()}
+            data-scroll-reveal
+          >
+            <a href={clusterUrl(place)}>
+              <div class="estate-frame">
+                <Photo file={place.hero || 'edelweiss'} alt={'Tampak ' + place.name} eager={i < 3} card sizes="(max-width:640px) 92vw, (max-width:980px) 46vw, 30vw" />
+                <SoldBadge place={place} overlay />
+              </div>
+              <div class="meta-row">
+                <span>{place.category === 'commercial' ? 'Komersial' : 'Hunian'}</span>
+                <span>{clusterStatusLabel(place)}</span>
+              </div>
+              <h3>{place.name} <span aria-hidden="true">↗</span></h3>
+              <p>{place.tagline}</p>
+              <small>{(place.units ?? []).length > 0 ? `${(place.units ?? []).length} tipe unit` : 'Pendaftaran minat dibuka'}</small>
+            </a>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section class="estate-block catalog-units" id="unit-semua" aria-labelledby="units-all-title">
+    <div class="estate-head">
+      <h2 class="estate-title" id="units-all-title">Semua tipe unit</h2>
+      <span class="estate-meta">{filteredUnits.length} tipe</span>
+    </div>
+    {pagedUnits.length === 0 ? (
+      <div class="empty-state">
+        <p class="estate-copy">Belum ada tipe unit yang sesuai filter. Hubungi tim pemasaran untuk menanyakan stok dan rencana peluncuran terbaru.</p>
+        <a class="estate-link" href={whatsapp('saya ingin menanyakan ketersediaan dan rencana peluncuran unit terbaru di Taman Kopo Indah V.')} target="_blank" rel="noopener noreferrer">Tanya via WhatsApp</a>
+      </div>
+    ) : (
+      <div class="unit-grid">
+        {pagedUnits.map(({ place, unit }) => (
+          <article
+            class="unit-card"
+            data-cat={place.category}
+            data-sold={isSold(place, unit) ? 'sold' : 'available'}
+            data-search={`${unit.name} ${place.name} ${place.tagline} ${unit.price_label ?? ''} ${unit.note ?? ''}`.toLowerCase()}
+            data-scroll-reveal
+          >
+            <a href={clusterUrl(place, unit.slug)} class="estate-frame">
+              <Photo file={unit.image || place.hero || 'edelweiss'} alt={unit.name + ' di ' + place.name} card sizes="(max-width:640px) 92vw, (max-width:980px) 46vw, 30vw" />
+              <SoldBadge place={place} unit={unit} overlay />
+            </a>
+            <div class="meta-row">
+              <span>{place.name}</span>
+              <span>{unit.floors} lantai</span>
+            </div>
+            <h3><a href={clusterUrl(place, unit.slug)}>{unit.name}</a></h3>
+            <p class="specs">LB {area(unit.building, unit.building_label)}{unit.land ? ` · LT ${area(unit.land, unit.land_label)}` : ''}{unit.bedrooms ? ` · ${unit.bedrooms_label || unit.bedrooms} KT` : ''}</p>
+            {unit.price_label && <p class="price">{unit.price_label}</p>}
+            <div class="estate-line">
+              <a class="estate-link" href={clusterUrl(place, unit.slug)}>Rincian unit</a>
+              {!isSold(place, unit) && (
+                <a class="estate-link" href={`/kontak/?cluster=${encodeURIComponent(place.slug)}&tipe=${encodeURIComponent(unit.name)}&minat=kunjungan#tulis-pesan`}>Jadwalkan survei</a>
+              )}
+              {place.slug === 'gardenville' && unit.slug === 'flora' && (
+                <a class="estate-link" href="/cluster/gardenville/#tipe-flora">Tur 3D</a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+
+    {totalPages > 1 && (
+      <nav class="pager" aria-label="Halaman katalog unit">
+        {page > 1 && <a class="estate-link" href={buildHref({ hal: String(page - 1) })}>Sebelumnya</a>}
+        <span>Halaman {page} dari {totalPages}</span>
+        {page < totalPages && <a class="estate-link" href={buildHref({ hal: String(page + 1) })}>Berikutnya</a>}
+      </nav>
+    )}
+  </section>
+</SiteLayout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.catalog-toolbar');
+  if (form) {
+    const qInput = form.querySelector<HTMLInputElement>('input[name="q"]')!;
+    const jenisSel = form.querySelector<HTMLSelectElement>('select[name="jenis"]')!;
+    const statusSel = form.querySelector<HTMLSelectElement>('select[name="status"]')!;
+    const clusterCards = [...document.querySelectorAll<HTMLElement>('.cluster-card')];
+    const unitCards = [...document.querySelectorAll<HTMLElement>('.unit-card')];
+    const clusterCountEl = document.querySelector<HTMLElement>('#klaster-semua .estate-meta');
+    const unitCountEl = document.querySelector<HTMLElement>('#unit-semua .estate-meta');
+    const hasPager = Boolean(document.querySelector('.pager'));
+
+    function applyLiveFilter() {
+      if (hasPager) return;
+      const q = qInput.value.trim().toLowerCase();
+      const j = jenisSel.value;
+      const st = statusSel.value;
+
+      let cShown = 0;
+      for (const card of clusterCards) {
+        const ok =
+          (!j || card.dataset.cat === j) &&
+          (!st || card.dataset.sold === st) &&
+          (!q || (card.dataset.search ?? '').includes(q));
+        card.hidden = !ok;
+        if (ok) cShown++;
+      }
+      if (clusterCountEl) clusterCountEl.textContent = `${cShown} klaster`;
+
+      let uShown = 0;
+      for (const card of unitCards) {
+        const ok =
+          (!j || card.dataset.cat === j) &&
+          (!st || card.dataset.sold === st) &&
+          (!q || (card.dataset.search ?? '').includes(q));
+        card.hidden = !ok;
+        if (ok) uShown++;
+      }
+      if (unitCountEl) unitCountEl.textContent = `${uShown} tipe`;
+    }
+
+    qInput.addEventListener('input', applyLiveFilter);
+    jenisSel.addEventListener('change', () => form.requestSubmit());
+    statusSel.addEventListener('change', () => form.requestSubmit());
+    form.querySelector<HTMLSelectElement>('select[name="urut"]')?.addEventListener('change', () => form.requestSubmit());
+  }
+</script>
+<style>
+  .catalog-quick-actions { margin-top:8px }
+  .catalog-hero { padding-top:calc(var(--nav-height) + clamp(32px,4.5vw,76px)); padding-bottom:clamp(32px,3.8vw,58px); background:linear-gradient(155deg,#e2eff9,#f7f9f5 62%) }
+  .catalog-hero .estate-meta { color:var(--fern); display:block; margin-bottom:14px }
+  .catalog-hero h1 { font-size:clamp(46px,6.2vw,112px); margin-bottom:16px }
+  .catalog-stats { display:flex; gap:clamp(22px,3vw,46px); flex:none }
+  .catalog-stats div { display:flex; flex-direction:column; border-left:1px solid var(--rule); padding-left:20px }
+  .catalog-stats b { font-size:clamp(28px,2.8vw,48px); font-weight:500; letter-spacing:-.04em; line-height:1.05; color:var(--forest) }
+  .catalog-stats span { font-size:13px; color:var(--quiet); margin-top:4px }
+  .catalog-toolbar { display:grid; grid-template-columns:1.6fr repeat(3,minmax(0,1fr)) auto; gap:14px 20px; align-items:end; margin-top:34px }
+  .search-box { display:flex; align-items:center; gap:10px; border-bottom:1px solid #7f897d; padding:10px 0 }
+  .search-box input { flex:1; min-width:0; border:0; background:transparent; font:inherit; font-size:15px; color:inherit }
+  .filter-submit { min-height:44px; padding:0 24px; border-radius:32px; background:var(--forest); color:white; font-size:14px; font-weight:560; transition:background-color .25s }
+  .filter-submit:hover { background:#2b4a3e }
+  .quick-chips { margin-top:22px }
+  .chip-link { border:1px solid var(--rule); border-radius:32px; padding:10px 18px; min-height:42px; display:inline-flex; align-items:center; font-size:14px; font-weight:540; transition:background .25s,color .25s,border-color .25s }
+  .chip-link:hover { border-color:var(--forest) }
+  .chip-link[aria-current="true"] { background:var(--forest); color:white; border-color:var(--forest) }
+  .catalog-section { background:var(--wash) }
+  .catalog-units { background:white }
+  .cluster-grid,.unit-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:44px 2vw }
+  .cluster-card .estate-frame,.unit-card .estate-frame { display:block; aspect-ratio:1.45; position:relative }
+  .meta-row { display:flex; justify-content:space-between; gap:10px; margin:16px 0 8px; font-size:12px; font-weight:600; color:var(--fern); text-transform:uppercase; letter-spacing:.05em }
+  .cluster-card h3,.unit-card h3 { display:flex; justify-content:space-between; gap:10px; font-size:clamp(22px,1.9vw,34px); font-weight:500; letter-spacing:-.04em; line-height:1.15; margin:0 }
+  .cluster-card p,.specs { font-size:14px; color:var(--quiet); line-height:1.6; margin:8px 0 6px }
+  .cluster-card small { font-size:13px; color:var(--forest); font-weight:560 }
+  .price { font-size:14px; color:var(--ink); font-weight:580; margin:0 0 10px }
+  .unit-card .estate-line { margin-top:10px }
+  .empty-state { padding:24px 0; display:grid; gap:16px; justify-items:start }
+  .pager { display:flex; justify-content:center; align-items:center; gap:24px; margin-top:46px; font-size:14px; color:var(--quiet) }
+  @media(max-width:980px) {
+    .catalog-toolbar { grid-template-columns:1fr 1fr }
+    .search-box { grid-column:1/-1 }
+    .filter-submit { grid-column:1/-1; justify-self:start }
+    .cluster-grid,.unit-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 20px }
+  }
+  @media(max-width:640px) {
+    .catalog-toolbar { grid-template-columns:1fr }
+    .cluster-grid,.unit-grid { grid-template-columns:1fr; gap:30px }
+    .catalog-stats div { padding-left:14px }
+  }
+</style>

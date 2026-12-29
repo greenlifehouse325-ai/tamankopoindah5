@@ -15,7 +15,7 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
       <a class="map-link" href="#peta-kawasan">Peta kawasan <span aria-hidden="true">↓</span></a>
     </div>
     <div class="collection">
-      {publications.map(({ id, brochure, subtitle, cover },i) =>
+      {publications.map(({ id, cluster, brochure, subtitle, cover },i) =>
         <article id={id} aria-labelledby={id+'-title'}>
           <a class="cover" href={brochure.file} aria-label={'Buka PDF '+brochure.title+' di tab baru'}
             target="_blank" rel="noopener noreferrer" data-astro-prefetch="false">
@@ -28,6 +28,7 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
           </div>
           <p class="estate-copy">{subtitle}</p>
           <BrochureActions item={brochure}/>
+          {cluster && <a class="estate-link cluster-back" href={'/cluster/'+cluster+'/'}>Lihat klaster</a>}
           {id==='gardenville' && <details>
             <summary>Versi cetak <span aria-hidden="true">+</span></summary>
             {printEditions.map(item=><div class="edition">
@@ -82,6 +83,7 @@ const mapImage = '/images/brosur/peta-kawasan-besar.webp';
   summary:focus-visible { outline:2px solid var(--forest); outline-offset:4px }
   details[open] summary span { transform:rotate(45deg) }
   .edition { padding:16px 0; border-top:1px solid var(--rule) }
+  .cluster-back { margin-top:10px }
   h3 { font-size:15px; margin:0 0 6px; font-weight:600 }
   .map { background:var(--wash) }
   .area-map { position:relative; cursor:zoom-in }

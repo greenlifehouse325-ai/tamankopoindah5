@@ -55,8 +55,7 @@ pub struct TokenClaims {
     pub aud: Option<String>,
     #[serde(default)]
     pub jti: Option<Uuid>,
-    #[serde(default)]
-    pub ver: Option<i32>,
+    pub ver: i32,
     pub iat: usize,
     pub exp: usize,
 }
@@ -103,6 +102,25 @@ pub trait IamRepository: Send + Sync {
         token_hash: &str,
     ) -> Result<Option<RefreshTokenRecord>, String>;
     async fn revoke_refresh_token(&self, id: Uuid) -> Result<bool, String>;
+    async fn rotate_refresh_token(
+        &self,
+        old_id: Uuid,
+        new_id: Uuid,
+        family_id: Uuid,
+        user_id: Uuid,
+        new_token_hash: &str,
+        new_expires_at: DateTime<Utc>,
+    ) -> Result<bool, String> {
+        if !self.revoke_refresh_token(old_id).await? {
+            return Ok(false);
+        }
+        self.insert_refresh_token(new_id, family_id, user_id, new_token_hash, new_expires_at)
+            .await?;
+        Ok(true)
+    }
+    async fn purge_expired_refresh_tokens(&self) -> Result<u64, String> {
+        Ok(0)
+    }
     async fn revoke_refresh_family(&self, family_id: Uuid) -> Result<(), String>;
     async fn record_failed_login(
         &self,

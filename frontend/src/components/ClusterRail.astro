@@ -1,17 +1,19 @@
 ---
 import DeferredSource from './DeferredSource.astro';
-import { homes, shops, clusterUrl } from '../data/estate';
+import { homes, shops, clusterUrl, featuredClusters } from '../data/estate';
 import Photo from './Photo.astro';
 import SoldBadge from './SoldBadge.astro';
 import RailControls from './RailControls.astro';
 import '../styles/estate.css';
 const { home=false } = Astro.props as {home?:boolean};
-const places = home ? [...homes,...shops] : homes;
+const allPlaces = home ? [...homes,...shops] : homes;
+const places = home ? featuredClusters(allPlaces, 6) : allPlaces;
 ---
 <section id="klaster" class="estate-block" aria-labelledby="cluster-title">
   <div class="estate-head" data-scroll-reveal>
     <h2 class="estate-title" id="cluster-title">{home ? 'Hunian dan ruang usaha' : 'Pilihan klaster'}</h2>
     <div class="estate-line">
+      <a class="estate-link" href="/katalog/">{allPlaces.length > places.length ? `Semua properti (${allPlaces.length})` : 'Semua properti'}</a>
       <a class="estate-link" href={(home?'/hunian/':'')+'#bandingkan'}>Bandingkan rumah</a>
       <a class="estate-link" href="/brosur/">Brosur</a>
       <RailControls target="daftar-klaster" label="Klaster"/>

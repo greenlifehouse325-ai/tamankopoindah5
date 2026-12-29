@@ -2,50 +2,89 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Photo from '../../components/Photo.astro';
 import PlanViewer from '../../components/PlanViewer.astro';
+import ElaraFilm from '../../components/ElaraFilm.astro';
 import FloraButton from '../../components/FloraButton.astro';
 import { publications, unitSheet } from '../../data/brochures';
 import RailControls from '../../components/RailControls.astro';
 import SoldBadge from '../../components/SoldBadge.astro';
 import { homes,shops,type Cluster,area,clusterUrl,photo,whatsapp,isSold } from '../../data/estate';
+import { buildClusterJsonLd } from '../../lib/seo';
 import '../../styles/estate.css';
 
 export function getStaticPaths() {
   return [...homes,...shops].map(place => ({ params:{ slug:place.slug }, props:{place} }));
 }
-interface Props { place:Cluster }
-const {place}=Astro.props;
-const {slug,name,units,siteplan,gallery}=place;
+interface Props { place?:Cluster }
+const place = Astro.props.place ?? [...homes, ...shops].find(item => item.slug === Astro.params.slug);
+if (!place) {
+  return Astro.rewrite('/404/');
+}
+const {slug,name,siteplan}=place;
+const units = place.units ?? [];
+const gallery = place.gallery ?? [];
+const captions = place.captions ?? [];
+const features = place.features ?? [];
 const residential=place.category==='residential';
 const publication=publications.find(item=>item.cluster===slug);
-const cover=place.hero;
+const cover=place.hero || 'edelweiss';
 const list=residential ? homes : shops;
-const next=list[(list.findIndex(c=>c.slug===slug)+1)%list.length];
+const next=list.length > 0 ? list[(Math.max(0, list.findIndex(c=>c.slug===slug))+1)%list.length] : place;
 const parent=residential ? '/hunian/' : '/komersial/';
-const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
+const photos=gallery.map((file,i)=>({file,caption:captions[i] ?? name}));
+const siteOrigin = (Astro.site?.toString() ?? 'https://tamankopoindah.co.id').replace(/\/$/, '');
+const clusterSchema = buildClusterJsonLd(siteOrigin, place, `${siteOrigin}${photo(cover, 1600)}`);
 ---
-<SiteLayout title={name} description={place.description} place={place}>
+<SiteLayout title={name} description={place.description} place={place} ogImage={photo(cover, 1600)} jsonLd={clusterSchema}>
   <div class="intro">
     <a class="back" href={parent}>← &nbsp; {residential?'Semua rumah':'Komersial'}</a>
     <div class="mast">
-      <h1>{name} <SoldBadge place={place}/></h1>
+      <div>
+        <h1>{name} <SoldBadge place={place}/></h1>
+        {place.tagline && place.tagline.trim() !== place.description.trim() && (
+          <p class="cluster-tagline">{place.tagline}</p>
+        )}
+      </div>
       <p class="estate-copy">{place.description}</p>
     </div>
     <nav aria-label={'Isi halaman '+name}>
-      <a href="#tipe">{units.length} tipe unit</a><a href="#galeri">Galeri</a>
-      <a href="#fasilitas">{slug==='grand-sommerville'?'Desain':'Fasilitas'}</a>
+      <a href="#tipe">{units.length > 0 ? `${units.length} tipe unit` : 'Daftar minat'}</a>
+      {photos.length > 0 && <a href="#galeri">Galeri</a>}
+      {features.length > 0 && <a href="#fasilitas">{slug==='grand-sommerville'?'Desain':'Fasilitas'}</a>}
       {siteplan && <a href="#peta">Peta blok</a>}
       {slug==='gardenville' && <FloraButton compact />}
       {publication && <a href={'/brosur/#'+publication.id}>Brosur {publication.brochure.title}</a>}
+      <a href="/katalog/">Katalog properti</a>
       <a href="#tim">Hubungi tim</a>
     </nav>
   </div>
   <div class:list={['cover','estate-frame','estate-pan',{soho:!residential}]}><Photo file={cover} sizes="100vw" alt={'Tampak depan '+name} eager /></div>
   <section class="estate-block units" id="tipe" aria-labelledby="spec-title">
     <div class="estate-head" data-scroll-reveal>
-      <h2 class="estate-title" id="spec-title">{residential?'Tipe rumah':'Spesifikasi unit'}</h2>
+      <h2 class="estate-title" id="spec-title">{units.length === 0 ? 'Informasi peluncuran' : (residential?'Tipe rumah':'Spesifikasi unit')}</h2>
       {units.length>1 && <nav aria-label="Langsung ke tipe unit">{units.map(unit=><a href={'#tipe-'+unit.slug}>{unit.name}</a>)}</nav>}
     </div>
-    {units.map(unit => {
+    {units.length === 0 ? (
+      <div class="prelaunch-card" data-scroll-reveal>
+        <div>
+          <h3>{isSold(place) ? 'Seluruh unit terjual' : 'Unit sedang dipersiapkan'}</h3>
+          <p class="estate-copy">
+            {isSold(place)
+              ? 'Klaster ini sudah terjual habis. Lihat pilihan klaster aktif lainnya di katalog Taman Kopo Indah V.'
+              : 'Rincian denah dan spesifikasi unit akan segera dirilis. Daftarkan minat Anda untuk menerima informasi awal, pricelist, dan jadwal survei.'}
+          </p>
+        </div>
+        <div class="estate-line">
+          {isSold(place) ? (
+            <a class="estate-link" href="/katalog/">Lihat pilihan lain</a>
+          ) : (
+            <>
+              <a class="estate-link" href={whatsapp('saya ingin mendaftarkan minat dan meminta info awal tentang '+name+'.')} target="_blank" rel="noopener noreferrer">Tanya via WhatsApp</a>
+              <a class="estate-link" href={'/kontak/?cluster='+encodeURIComponent(slug)+'&minat=kunjungan#tulis-pesan'}>Jadwalkan konsultasi</a>
+            </>
+          )}
+        </div>
+      </div>
+    ) : units.map(unit => {
       const details: [string, string|number|null|false][] = [
         ['Bangunan',area(unit.building, unit.building_label)],['Tanah',unit.land ? area(unit.land, unit.land_label) : false],
         ['Kamar tidur',unit.bedrooms_label || unit.bedrooms],['Kamar mandi',unit.bathrooms_label || unit.bathrooms],
@@ -65,12 +104,15 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
             ? <p class="variation">{unit.note}</p>
             : (unit.slug==='calista' && <p class="variation">Luas bangunan 72 m² untuk tanah 66 m², atau 83 m² untuk tanah 72 m². Denah yang ditampilkan untuk lahan 6 × 11 m.</p>)}
           <div class="estate-line">
-            {slug==='gardenville' && unit.slug==='flora' && <FloraButton />}
+            {slug==='gardenville' && (unit.slug==='flora' || unit.slug==='elara') && <FloraButton model={unit.slug} />}
             {plan && <a class="estate-link" aria-label={'Perbesar denah '+unit.name} data-plan={'Denah '+unit.name} href={photo(plan,1600)}>Perbesar denah</a>}
             {sheet && <a class="estate-link" href={sheet} target="_blank" rel="noopener" data-astro-prefetch="false" aria-label={'Buka brosur '+unit.name+' di tab baru'}>Brosur PDF</a>}
             {isSold(place,unit)
               ? <a class="estate-link" href={residential ? '/hunian/#bandingkan' : '/cluster/pinewood-soho/'}>Lihat pilihan lain</a>
-              : <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>}
+              : <>
+                  <a class="estate-link" aria-label={'Tanya via WhatsApp tentang '+unit.name} href={whatsapp('saya ingin mengetahui ketersediaan tipe '+unit.name+' di '+name+'.')} target="_blank" rel="noopener">Tanya via WhatsApp</a>
+                  <a class="estate-link" href={'/kontak/?cluster='+encodeURIComponent(slug)+'&tipe='+encodeURIComponent(unit.name)+'&minat=kunjungan#tulis-pesan'}>Jadwalkan survei</a>
+                </>}
           </div>
         </div>
         <div class="pair">
@@ -81,10 +123,11 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
             <Photo file={plan} alt={'Denah lengkap '+unit.name} sizes="(max-width:760px) 38vw, 23vw"/>
           </a>}
         </div>
+        {slug==='gardenville' && unit.slug==='elara' && <ElaraFilm />}
       </article>;
     })}
   </section>
-  <section class="estate-block estate-dark" id="galeri" aria-labelledby="photos-title">
+  {photos.length > 0 && <section class="estate-block estate-dark" id="galeri" aria-labelledby="photos-title">
     <div class="estate-head" data-scroll-reveal>
       <h2 class="estate-title" id="photos-title">Galeri {name}</h2>
       <div class="estate-line">
@@ -97,11 +140,11 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
         <span>{caption}<span aria-hidden="true">↗</span></span>
       </a>)}
     </div>
-  </section>
-  <section class="estate-block amenities" id="fasilitas">
+  </section>}
+  {features.length > 0 && <section class="estate-block amenities" id="fasilitas">
     <h2 class="estate-title" data-scroll-reveal>{slug==='grand-sommerville'?'Desain Alpine':'Fasilitas'}</h2>
-    <ul>{place.features.map((label,i)=><li data-scroll-reveal><small>{String(i+1).padStart(2,'0')}</small>{label}</li>)}</ul>
-  </section>
+    <ul>{features.map((label,i)=><li data-scroll-reveal><small>{String(i+1).padStart(2,'0')}</small>{label}</li>)}</ul>
+  </section>}
   {siteplan && <section class="estate-block estate-twocol siteplan" id="peta">
     <div data-scroll-reveal>
       <h2 class="estate-title">Peta {name}</h2>
@@ -124,6 +167,9 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
 </SiteLayout>
 <style>
   .variation { margin:0 0 22px; line-height:1.6; color:var(--quiet); font-size:14px }
+  .cluster-tagline { margin:14px 0 0; font-size:clamp(16px,1.3vw,22px); font-weight:500; color:var(--fern); letter-spacing:-.02em }
+  .prelaunch-card { border:1px solid var(--rule); border-radius:var(--photo-radius); background:var(--wash); padding:clamp(24px,3.2vw,48px); display:flex; align-items:center; justify-content:space-between; gap:28px; flex-wrap:wrap }
+  .prelaunch-card .estate-copy { margin-top:12px; max-width:52ch }
   .cover.soho { width:min(100% - var(--side) * 2, 940px); height:auto; margin:auto; aspect-ratio:1.3 }
   .cover :global(img[alt*="Pinewood"]) { object-position:50% 51% }
   .photos :global(img[alt*="denah"]) { object-fit:contain; background:white }
@@ -139,6 +185,7 @@ const photos=gallery.map((file,i)=>({file,caption:place.captions[i]}));
   .cover { height:clamp(390px,47vw,82svh) }
   .units nav { max-width:56% }
   article { display:grid; grid-template-columns:38% minmax(0,1fr); gap:6%; align-items:center; border-top:1px solid var(--rule); padding:clamp(30px,4vw,64px) 0 }
+  #tipe-elara { row-gap:clamp(26px,3vw,48px) }
   article:last-child { padding-bottom:0 }
   h3 { margin:0; font-size:clamp(28px,3vw,54px); line-height:1.1; letter-spacing:-.055em; font-weight:480 }
   dl { display:grid; grid-template-columns:1fr 1fr; gap:22px 15px; margin:32px 0 }

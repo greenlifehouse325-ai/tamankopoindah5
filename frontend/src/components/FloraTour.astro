@@ -6,14 +6,28 @@ const dimensions:Record<string,string>={flora:'7 × 12 m',elara:'6 × 13 m',edel
 const types3d=(garden?.units ?? []).filter(unit=>Object.hasOwn(dimensions,unit.slug))
   .map(unit=>({unit,key:unit.slug==='peony-c'?'peony':unit.slug}));
 import { interiors } from '../data/interior';
+import { elaraTour } from '../data/films';
 const views = ['Tampak luar','Lantai 1','Lantai 2','Rumah terbuka'];
+// Street elevations from the Gardenville brochure. All five stay sharp at
+// small sizes, without fetching another model or photo for the selector.
+const elevations: Record<string,string> = {
+  elara: 'M4 39V21l6-8h36l6 8v18M4 21h48M16 39V26h11v13m5 0V24h14v15M39 24v15M8 22v17',
+  edelweiss: 'M9 39V10h11L33 3l14 7v29M20 39V10m0 13h27M26 23V13h15v10M34 13v10M27 39V27h12v12M14 14v6m0 8v9',
+  calista: 'M6 39V10l4-5h36l4 5v29M6 10h44M6 24h44M11 24V13h14v11M18 13v11m17-11h9v11h-9zm-6 0v11m2 15V28h14v11M38 28v11m-26 0V28h8v11',
+  flora: 'M3 39V9l5-5h40l5 5v30M3 9h50M3 23h50v2H3M9 23V12h9v11m7 0V12h17v11M33 12v11m12-11v11M10 39V28h11v11m9 0V28h15v11M37 28v11',
+  peony: 'M4 39V10L21 2l17 8h14v29M38 10v15H4m6-1V12h22v12M21 12v12M5 19h33M10 39V29h16v10M18 29v10m19 0V28h9v11m-2-18v-8h3v8',
+};
 const rooms=[
   [1,'tamu','Ruang keluarga'],[1,'makan','Ruang makan'],[1,'taman','Dapur dan taman'],
+  [1,'studio-makan','Dapur dan ruang makan'],[1,'studio-tamu','Ruang keluarga'],
   [2,'utama','Kamar utama'],[2,'kamar','Kamar anak']
 ];
+const elaraRooms = [
+  ['keluarga','Ruang keluarga'],['makan','Dapur dan ruang makan'],['kamar','Kamar tidur'],
+];
 const actions = [
-  ['left','Putar ke kiri','M10 6 4 12l6 6M4 12h16'],
-  ['right','Putar ke kanan','m14 6 6 6-6 6M4 12h16'],
+  ['left','Putar ke kiri','M8 6 4 10l4 4M4 10h9c9 0 9 9 0 9h-2'],
+  ['right','Putar ke kanan','m16 6 4 4-4 4m4-4h-9c-9 0-9 9 0 9h2'],
   ['minus','Perkecil rumah','M5 12h14'],
   ['plus','Perbesar rumah','M5 12h14M12 5v14'],
   ['reset','Kembali ke sudut awal','M4 5v6h6M4 11a8 8 0 1 1 2 6']
@@ -42,28 +56,46 @@ const actions = [
         data-label={unit.name} data-spec={dimensions[unit.slug]+' · '+unit.floors+' lantai'}
         data-url={clusterUrl(garden!,unit.slug)} data-image={photo(unit.image)}
         data-mood={'/media/flora/'+key+'-mood.webp'} data-mesh={'/media/flora/'+key+'.bin'} data-light={'/media/flora/'+(key==='flora'?'light':key)+'.webp'}
-        data-mobile={'/media/flora/'+(key==='flora'?'light':key)+'-mobile.webp'}>{unit.name}</button>)}
+        data-mobile={'/media/flora/'+(key==='flora'?'light':key)+'-mobile.webp'}>
+        <svg viewBox="0 0 56 42" aria-hidden="true"><path d={elevations[key]+' M1 39h54'}/></svg>
+        {unit.name}
+    </button>)}
   </div>
   {[-1,1].map(step=><button type="button" class="change" data-step={step} aria-label={step<0?'Tipe sebelumnya':'Tipe berikutnya'}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     <span></span>
   </button>)}
-  <button type="button" class="return">← &nbsp; Gardenville 3D</button>
+  <button type="button" class="return">← &nbsp; Kembali ke kawasan</button>
   <div class="views" role="group" aria-label="Tampilan rumah">
     {views.map((label,i)=><button type="button" data-view={i} aria-pressed={i===0?'true':'false'}>{label}</button>)}
-    <button type="button" class="visit">Masuk <span aria-hidden="true">↗</span></button>
+    <button type="button" class="visit">Masuk
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v16h-7M3 12h12m-5-5 5 5-5 5"/></svg>
+    </button>
   </div>
   <nav class="walk-nav" aria-label="Jelajahi interior" hidden>
     <button type="button" class="exit-room">← Denah</button>
     <div class="destinations"></div>
   </nav>
+  <button type="button" class="stairs" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h6v-5h5v-5h5V5h4M3 12l7-7m-6 0h6v6"/></svg>
+    <span>Naik tangga</span>
+  </button>
   <aside class="interiors" aria-label="Gambar interior Flora" hidden>
+    <div class="photo-source" role="group" aria-label="Sumber gambar interior" hidden>
+      <button type="button" data-source="brosur" aria-pressed="true">Brosur</button>
+      <button type="button" data-source="studio" aria-pressed="false">Render 3D</button>
+    </div>
     <button type="button" class="room-picture" aria-label="Perbesar gambar interior" aria-expanded="false">
-      <img alt="" width="960" height="720" />
+      <img alt="" width="960" height="720" loading="lazy" decoding="async" />
       <span aria-hidden="true">↗</span>
     </button>
     <div class="room-list">
-      {rooms.map(([floor,file,label])=><button type="button" data-room={floor} data-image={'/images/flora-'+file+'.960.webp'}>
+      {rooms.map(([floor,file,label])=><button type="button" data-room={floor}
+        data-set={String(file).startsWith('studio-')?'studio':'brosur'} data-image={'/images/flora-'+file+'.960.webp'}>
+        {label}<span aria-hidden="true">↗</span>
+      </button>)}
+      {elaraRooms.map(([file,label])=><button type="button" data-room="1" data-set="elara"
+        data-image={'/images/elara-'+file+'.1200.webp'} hidden>
         {label}<span aria-hidden="true">↗</span>
       </button>)}
     </div>
@@ -79,6 +111,12 @@ const actions = [
     <h2 id="flora-title">Flora</h2>
     <p>7 × 12 m &nbsp; · &nbsp; 2 lantai</p>
   </div>
+  <button type="button" class="tour-film" data-file={elaraTour.video} data-small={elaraTour.mobileVideo} data-poster={elaraTour.poster}
+    aria-label="Putar video tur Elara" aria-controls="elara-cinema">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.8a1 1 0 0 1 1.5-.87l10.3 6.2a1 1 0 0 1 0 1.74l-10.3 6.2A1 1 0 0 1 5 16.2Z"/></svg>
+    Tur Elara <span>{elaraTour.duration}</span>
+  </button>
+  <video id="elara-cinema" aria-label="Video tur Elara" playsinline controls preload="none" hidden></video>
   <button type="button" class="dismiss" aria-label="Tutup tampilan 3D" autofocus>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
   </button>
@@ -91,6 +129,13 @@ const actions = [
   </div>
   <div class="panel">
     <p class="status" role="status">Menyiapkan Flora…</p>
+    <button type="button" class="open-photos" aria-label="Lihat interior" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <circle cx="9" cy="10" r="1.4" /><path d="m4 18 5-5 3 3 4-5 5 5" />
+      </svg>
+      <span>Lihat interior</span>
+    </button>
     <div class="controls" role="group" aria-label="Kontrol tampilan rumah" hidden>
       {actions.map(([id,label,path])=>
         <button type="button" data-action={id} aria-label={label} title={label}>
@@ -107,6 +152,7 @@ const actions = [
 </dialog>
 <script>
   import type { interiors } from '../data/interior';
+  import { playInline, releaseVideo } from '../scripts/inline-video';
   type Plan=ReturnType<typeof interiors>[number];
   function setup(dialog:HTMLDialogElement) {
     const stage=dialog.querySelector<HTMLElement>('.stage')!;
@@ -120,7 +166,10 @@ const actions = [
     const views=[...dialog.querySelectorAll<HTMLButtonElement>('.views [data-view]')];
     const rooms=[...dialog.querySelectorAll<HTMLButtonElement>('[data-room]')];
     const gallery=dialog.querySelector<HTMLElement>('.interiors')!;
+    const sources=gallery.querySelector<HTMLElement>('.photo-source')!;
+    const sourceButtons=[...sources.querySelectorAll<HTMLButtonElement>('button')];
     const picture=gallery.querySelector<HTMLButtonElement>('.room-picture')!;
+    const openPhotos=dialog.querySelector<HTMLButtonElement>('.open-photos')!;
     const image=picture.querySelector('img')!;
     const types=[...dialog.querySelectorAll<HTMLButtonElement>('.types button')];
     const steps=[...dialog.querySelectorAll<HTMLButtonElement>('.change')];
@@ -169,14 +218,69 @@ const actions = [
     const walkNav=dialog.querySelector<HTMLElement>('.walk-nav')!;
     const leave=dialog.querySelector<HTMLButtonElement>('.exit-room')!;
     const spots=dialog.querySelector<HTMLElement>('.destinations')!;
+    const stairButton=dialog.querySelector<HTMLButtonElement>('.stairs')!;
+    let takeStairs:((incoming:boolean,manual:boolean)=>boolean)|undefined;
+    let fromArea=false;
     let look:((pose?:number[])=>void)|undefined;
     let points:Plan['rooms']=[];
     let floor=0, selected=flora;
+    const tourFilm=dialog.querySelector<HTMLButtonElement>('.tour-film')!;
+    const cinema=dialog.querySelector<HTMLVideoElement>('#elara-cinema')!;
+    // Keep the same WebGL surface and camera while playing the film in place.
+    tourFilm.onclick=()=>{
+      dialog.classList.add('watching');
+      cinema.hidden=false;
+      playInline(cinema,tourFilm.dataset.file!,tourFilm.dataset.poster!,tourFilm.dataset.small);
+      close.focus({preventScroll:true});
+      describeBack();
+    };
+    function stopFilm(){
+      if(cinema.hidden)return;
+      releaseVideo(cinema);
+      cinema.hidden=true;
+      dialog.classList.remove('watching');
+      if(dialog.open)tourFilm.focus({preventScroll:true});
+      describeBack();
+    }
+    function describeBack(){
+      const hint=!cinema.hidden?'Kembali ke model 3D':
+        dialog.classList.contains('view-photo')?'Kembali ke denah':
+        !walkNav.hidden?(selected===-1?'Kembali ke kawasan':'Kembali ke denah'):
+        dialog.classList.contains('on-stairs')?'Kembali ke denah':floor?'Kembali ke tampak luar':selected!==-1 && fromArea?'Kembali ke kawasan':'Tutup tampilan 3D';
+      close.setAttribute('aria-label',hint);
+      close.title=hint;
+    }
+    function climb(incoming=false,manual=false){
+      if(!takeStairs?.(incoming,manual))return;
+      dialog.classList.add('on-stairs','walking');
+      walkNav.hidden=false;
+      stairButton.hidden=true;
+      spots.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
+      status.textContent='Menuju lantai '+(incoming?floor:3-floor)+'…';
+      if(!manual && !incoming && !motion.matches)stage.animate?.([{opacity:.4},{opacity:1}],{duration:300});
+      leave.focus({preventScroll:true});
+      describeBack();
+    }
+    stairButton.onclick=()=>climb();
+    function onStair(event:'enter'|'cross'|'land'){
+      if(event==='enter')climb(false,true);
+      else if(event==='cross')void start(undefined,3-floor,selected,false,false,true);
+      else {
+        dialog.classList.remove('on-stairs');
+        stairButton.hidden=false;
+        status.textContent='Lantai '+floor+' · '+types[selected].dataset.label;
+        leave.focus({preventScroll:true});
+        describeBack();
+      }
+    }
     function walk(index:number){
       const on=index>=0;
       if(on && (!look || !points[index])) return;
       dialog.classList.toggle('walking',on);
       walkNav.hidden=!on;
+      dialog.classList.remove('on-stairs');
+      stairButton.hidden=!on || !takeStairs;
+      describeBack();
       spots.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
       if(!motion.matches && stage.animate) stage.animate([{opacity:.42,transform:'scale(1.035)'},{opacity:1,transform:'scale(1)'}],{duration:430,easing:'ease-out'});
       look?.(points[index]?.pose);
@@ -194,29 +298,55 @@ const actions = [
     };
     const nextIndex=(step:number)=>(selected+step+types.length)%types.length;
     function expand(open:boolean) {
+      const wasOpen=dialog.classList.contains('view-photo');
       dialog.classList.toggle('view-photo',open);
       picture.setAttribute('aria-label',open?'Kembali ke denah 3D':'Perbesar gambar interior');
       picture.setAttribute('aria-expanded',String(open));
+      if(wasOpen && !open && openPhotos.offsetWidth)openPhotos.focus({preventScroll:true});
+      describeBack();
     }
     function showRoom(item:HTMLButtonElement) {
       image.src=item.dataset.image!;
-      image.alt=item.firstChild!.textContent!.trim()+' Flora';
+      image.alt=item.firstChild!.textContent!.trim()+' '+name.textContent;
       rooms.forEach(button=>button.setAttribute('aria-pressed',String(item===button)));
     }
     picture.onclick=()=>expand(!dialog.classList.contains('view-photo'));
     rooms.forEach(item=>item.onclick=()=>showRoom(item));
-    dialog.addEventListener('keydown',event=>{
-      if(event.key!=='Escape') return;
-      if(!walkNav.hidden){
-        event.preventDefault();
-        walk(-1);
+    function showPhotos(floor:number, source='brosur') {
+      if(types[selected]?.dataset.key==='elara') source='elara';
+      sources.hidden=floor!==1 || source==='elara';
+      sourceButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.source===source)));
+      for(const item of rooms) item.hidden=Number(item.dataset.room)!==floor || item.dataset.set!==source;
+      const first=rooms.find(item=>!item.hidden);
+      if(first)showRoom(first);
+    }
+    sourceButtons.forEach(button=>button.onclick=()=>showPhotos(1,button.dataset.source));
+    openPhotos.onclick=()=>{
+      showPhotos(floor,floor===1?'studio':'brosur');
+      expand(true);
+      picture.focus({preventScroll:true});
+    };
+    function previousView(){
+      if(!cinema.hidden){stopFilm();return}
+      if(dialog.classList.contains('view-photo')){expand(false);return}
+      if(!walkNav.hidden && look){walk(-1);return}
+      if(dialog.classList.contains('on-stairs')){
+        void start(undefined,floor,selected);
         return;
       }
-      if(!dialog.classList.contains('view-photo')) return;
+      if(floor){void start(undefined,0,selected);return}
+      if(selected!==-1 && fromArea){void start(undefined,0,-1,true);return}
+      dialog.close();
+    }
+    // Handle the keyboard here so Escape cannot also reset the map behind
+    // the dialog. Native back requests (e.g. Android) still dispatch cancel.
+    dialog.addEventListener('keydown',event=>{
+      if(event.key!=='Escape')return;
       event.preventDefault();
       event.stopPropagation();
-      expand(false);
+      if(!event.repeat)previousView();
     });
+    dialog.addEventListener('cancel',event=>{event.preventDefault();previousView()});
 
     function flyFromPlan(map:HTMLImageElement,area:boolean) {
       const rect=map.getBoundingClientRect();
@@ -238,8 +368,13 @@ const actions = [
       ],{duration:1230,easing:'cubic-bezier(.56,.02,.22,1)',fill:'forwards'});
     }
 
-    async function start(trigger?:HTMLElement,level=0,index=flora,throughClouds=false,enterRoom=false) {
-      dialog.classList.remove('walking');
+    async function start(trigger?:HTMLElement,level=0,index=flora,throughClouds=false,enterRoom=false,landing=false) {
+      if(trigger)fromArea=trigger.dataset.flora!=='detail';
+      if(index===-1)fromArea=true;
+      takeStairs=undefined;
+      stairButton.hidden=true;
+      dialog.classList.toggle('on-stairs',landing);
+      dialog.classList.toggle('walking',landing);
       walkNav.hidden=true;
       look=undefined;
       illumination=undefined;
@@ -293,17 +428,17 @@ const actions = [
         const b=document.createElement('button');
         b.type='button';
         b.textContent=label;
+        b.setAttribute('aria-pressed','false');
         b.onclick=()=>walk(i);
         return b;
       }));
-      const withPhotos=index===floraIndex && (level===1 || level===2);
+      const withPhotos=(index===floraIndex && (level===1 || level===2)) || (unit.key==='elara' && level===1);
+      if(withPhotos)gallery.setAttribute('aria-label','Gambar interior '+title);
       dialog.classList.toggle('inside',withPhotos);
       dialog.classList.toggle('sectioned',level>0);
       gallery.hidden=!withPhotos;
-      if(withPhotos){
-        rooms.forEach(item=>item.hidden=Number(item.dataset.room)!==level);
-        showRoom(rooms.find(item=>!item.hidden)!);
-      }
+      openPhotos.hidden=!withPhotos;
+      if(withPhotos)showPhotos(level);
       const prior=active;
       const session=active=new AbortController();
       const {signal}=session;
@@ -332,10 +467,11 @@ const actions = [
         prior?.abort();
         aerial.replaceChildren();
       }
-      status.textContent='Menyiapkan '+title+'…';
+      status.textContent=landing?'Menuju lantai '+level+'…':'Menyiapkan '+title+'…';
       controls.hidden=retry.hidden=true;
       dialog.classList.remove('ready','flying','fallback','crossing');
       if (!dialog.open) {
+        document.querySelectorAll('video').forEach(video=>{ if(!video.paused) video.pause() });
         dialog.showModal();
         window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
       }
@@ -367,6 +503,10 @@ const actions = [
       function fallback() {
         if(signal.aborted || active!==session || !dialog.open) return;
         session.abort();
+        dialog.classList.remove('on-stairs','walking');
+        walkNav.hidden=stairButton.hidden=true;
+        look=takeStairs=undefined;
+        describeBack();
         const photo=new Image();
         photo.src=level?unit.planImage!:unit.image!;
         photo.alt=level?'Denah '+unit.label:'Tampak depan '+unit.label;
@@ -389,10 +529,19 @@ const actions = [
           surface:dialog.dataset.surface!,surfaceSmall:dialog.dataset.surfaceSmall!,
           neighborhood:level===1 || level===2 ? {...row,house:across.mesh!,light:across.mobile!,mood:across.mood!}:undefined,
           street:street?row:undefined
-        },signal,framing,level,()=>time);
+        },signal,framing,level,()=>time,event=>{
+          // The previous canvas may still be fading out during a floor change.
+          if(active===session && dialog.open && !signal.aborted)onStair(event);
+        });
         await entry;
         if(!camera || signal.aborted || active!==session || !dialog.open) return;
         look=camera.look;
+        if(plan && level!==3 && plans.length>1){
+          takeStairs=camera.stairs;
+          stairButton.querySelector('span')!.textContent=level===1?'Naik tangga':'Turun tangga';
+          stairButton.setAttribute('aria-label',level===1?'Naik tangga ke lantai 2':'Turun tangga ke lantai 1');
+          stairButton.classList.toggle('descending',level===2);
+        }
         visit.disabled=stroll.disabled=false;
         illumination=camera.setTime;
         illumination(time);
@@ -400,10 +549,15 @@ const actions = [
           button.addEventListener('click',camera[button.dataset.action as 'left'|'right'|'plus'|'minus'|'reset'],{signal});
         });
         if(fly) camera.arrive();
-        status.textContent=street?'Geser untuk memutar kawasan':level?'Ilustrasi interior · Geser untuk memutar':'Geser untuk memutar rumah';
+        status.textContent=street?'Geser untuk memutar kawasan':'Geser untuk memutar';
         controls.hidden=false;
+        if(landing){
+          climb(true);
+          // Let the destination render at stair height before removing the previous floor.
+          await new Promise<number>(requestAnimationFrame);
+          if(signal.aborted || active!==session || !dialog.open)return;
+        }else if(enterRoom)walk(0);
         reveal();
-        if(enterRoom) walk(0);
       } catch {
         await entry;
         fallback();
@@ -411,9 +565,11 @@ const actions = [
     }
 
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-flora]')) {
-      if(button.dataset.flora==='detail' && floraIndex<0) continue;
+      const direct=button.dataset.flora==='detail';
+      const index=direct ? types.findIndex(type=>type.dataset.key===(button.dataset.model || 'flora')) : -1;
+      if(direct && index<0) continue;
       if(!button.closest('.plan-sheet')) button.hidden=false;
-      button.addEventListener('click',()=>start(button,0,button.dataset.flora==='detail'?flora:-1));
+      button.addEventListener('click',()=>start(button,0,index));
     }
     views.forEach((button,i)=>button.onclick=()=>{
       if(floor!==i) void start(undefined,i,selected);
@@ -447,21 +603,24 @@ const actions = [
       switchTo(nextIndex(step),step);
     });
     dialog.addEventListener('keydown',event=>{
+      if(!cinema.hidden || dialog.classList.contains('view-photo'))return;
       if(!walkNav.hidden || selected===-1 || event.target instanceof HTMLCanvasElement || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       const step=event.key==='ArrowLeft'?-1:1;
       switchTo(nextIndex(step),step);
     });
     retry.onclick=()=>start(undefined,floor,selected);
-    close.onclick=()=>dialog.close();
+    close.onclick=previousView;
     dialog.querySelector<HTMLAnchorElement>('.details')!.onclick=()=>{
       dialog.close();
       document.querySelector<HTMLDialogElement>('.plan-dialog[open]')?.close();
     };
     dialog.addEventListener('close',()=>{
       if(dialog.open) return;
+      stopFilm();
       active?.abort();
       active=undefined;
+      takeStairs=undefined;
       illumination=undefined;
       look=undefined;
       if(ownsScreen && document.fullscreenElement) void document.exitFullscreen().catch(()=>{});
@@ -478,7 +637,7 @@ const actions = [
 </script>
 <style>
   :global(html:has(#flora-tour[open])) { scrollbar-gutter:auto }
-  #flora-tour { --edge:clamp(20px,3.6vw,72px); position:fixed; inset:0; width:100%; height:100%; height:100dvh; width:100vw; max-width:none; max-height:none; border:0; padding:0; margin:0; color:var(--forest); background:radial-gradient(ellipse 80% 55% at 24% 33%,#ffffff80,transparent),linear-gradient(#c8deed,#f6f8f6 45%,#eeeae3 70%,#e8e5de); overflow:hidden; overscroll-behavior:contain }
+  #flora-tour { --edge:clamp(20px,3.6vw,72px); position:fixed; inset:0; width:100%; height:100%; height:100dvh; width:100vw; max-width:none; max-height:none; border:0; padding:0; margin:0; color:var(--forest); background:radial-gradient(ellipse 85% 70% at 31% 28%,#fffef7da,transparent),linear-gradient(155deg,#e6e8df,#f5f4ee 56%,#d6dbd1); overflow:hidden; overscroll-behavior:contain }
   #flora-tour::backdrop { background:#233e48a6 }
   #flora-tour [hidden] { display:none }
   .framing { position:absolute; visibility:hidden; pointer-events:none; inset:max(73px,9%) 0 max(112px,13%) }
@@ -489,6 +648,11 @@ const actions = [
   .stage :global(img) { position:absolute; width:100%; height:100%; object-fit:contain }
   .identity,.dismiss,.details { position:absolute; top:max(var(--edge),env(safe-area-inset-top)); left:var(--edge); z-index:2 }
   .identity { pointer-events:none }
+  #flora-tour button { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+  #flora-tour :is(button,a):focus-visible { outline:2px solid currentColor; outline-offset:3px }
+  :is(.views,.dismiss,.fullscreen,.time,.stroll,.enter,.exit-room,.destinations,.open-photos) { box-shadow:0 1px 2px #1c332b09,0 6px 18px #1c332b0b }
+  .estate-meta { font-weight:620; letter-spacing:.13em }
+  .identity p { opacity:.82; font-variant-numeric:tabular-nums }
   .identity h2 { font-size:clamp(44px,5vw,92px); font-weight:460; line-height:1.1; letter-spacing:-.06em; margin:3px 0 10px }
   .identity p,.details { font-size:15px; font-weight:510; letter-spacing:-.025em }
   .details { top:auto; bottom:max(32px,env(safe-area-inset-bottom)); display:flex; align-items:center; gap:12px; padding-block:10px; border-bottom:1px solid }
@@ -539,11 +703,15 @@ const actions = [
   .ready .clouds i { transform:translate3d(var(--out),0) scale(1.45) }
   @keyframes gather { from { translate:var(--from); opacity:0 } to { translate:var(--to); opacity:1 } }
   @keyframes appear { from { opacity:0 } to { opacity:1 } }
-  .views { position:absolute; top:max(22px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:3; display:flex; padding:5px; border-radius:36px; background:#ffffffdc; white-space:nowrap; box-shadow:0 3px 20px #1c332b0a }
-  .views button { border-radius:28px; padding:0 23px; height:44px; font-size:14px; font-weight:560; transition:background .25s,color .25s }
+  .views { position:absolute; top:max(23px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:3; display:flex; padding:5px; border-radius:36px; background:#ffffffdc; white-space:nowrap; box-shadow:0 3px 20px #1c332b0a }
+  .views button { border-radius:28px; padding:0 17px; height:42px; font-size:14px; font-weight:560; transition:background .25s,color .25s }
   .views button:hover { background:#e7efeb }
   .views [aria-pressed=true],.views [aria-pressed=true]:hover { background:var(--forest); color:white }
   .interiors { position:absolute; top:50%; right:var(--edge); transform:translateY(-50%); width:min(23vw,380px,40vh); z-index:3 }
+  .open-photos { display:none }
+  .photo-source:not([hidden]) { display:flex; margin-bottom:12px; padding:3px; border-radius:30px; background:#f4f6f1 }
+  .photo-source button { flex:1; min-height:40px; border-radius:30px; color:var(--forest); font-size:14px }
+  .photo-source [aria-pressed=true] { background:var(--forest); color:white }
   .room-picture { position:relative; width:100%; padding:0; display:block }
   .room-picture img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:13px }
   .room-picture span { position:absolute; bottom:10px; right:10px; border-radius:50%; background:white; width:38px; height:38px; display:grid; place-items:center; font-size:19px }
@@ -555,8 +723,8 @@ const actions = [
   .inside .framing { right:22% }
 
   @media(min-width:851px) and (min-height:541px) {
-    .inside .panel { left:39% }
     .inside .identity { z-index:1 }
+    .view-photo :is(.views,.types) { visibility:hidden }
   }
   .view-photo .room-picture { position:absolute; right:calc(100% + 4vw); width:min(60vw,86vh); top:50%; transform:translateY(-50%) }
   .view-photo .identity p { visibility:hidden }
@@ -566,7 +734,21 @@ const actions = [
   @media(max-width:850px),(max-height:540px) {
     .interiors { display:none }
     .inside .framing { right:0 }
-    .view-photo .stage,.view-photo .panel,.view-photo .identity,.view-photo .identity p { visibility:visible }
+    .inside.ready:not(.walking) .status { display:none }
+    .inside.ready:not(.walking) .open-photos { display:flex; gap:8px; align-items:center; background:#fffffff2; color:var(--forest); padding:0 16px; min-height:44px; font-size:14px; border-radius:30px; white-space:nowrap }
+    .open-photos svg { fill:none; stroke:currentColor; stroke-width:1.7 }
+    #flora-tour.view-photo :is(.panel,.types,.views,.return,.details,.identity,.change,.time,.fullscreen) { visibility:hidden }
+    #flora-tour.view-photo .dismiss { z-index:6 }
+    .view-photo .interiors { display:flex; flex-direction:column; justify-content:safe center; position:absolute; inset:0; transform:none; width:min(100%,480px); margin:auto; padding:68px 20px max(18px,env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain }
+    .view-photo .room-picture { position:relative; top:auto; right:auto; transform:none; width:100% }
+    .view-photo .interiors > * { flex-shrink:0 }
+    .view-photo .room-list { margin:6px 0 }
+    .view-photo .room-list button { min-height:44px; padding:10px 0 }
+    .view-photo .interiors p { font-size:12px }
+  }
+  @media(max-height:540px) and (orientation:landscape) {
+    .view-photo .interiors { width:100%; padding:16px 76px 16px 50%; }
+    .view-photo .room-picture { position:absolute; top:50%; left:3%; transform:translateY(-50%); width:min(44%,110vh) }
   }
   @media(max-width:850px),(max-aspect-ratio:1/1) {
     .views { top:max(128px,calc(103px + env(safe-area-inset-top))) }
@@ -597,13 +779,23 @@ const actions = [
   @media(prefers-reduced-motion:reduce) {
     .ready .stage { transition:none }
   }
-  .types { display:flex; touch-action:pan-y; align-items:center; gap:8px; position:absolute; z-index:2; top:24px; left:50%; transform:translateX(-50%) }
-  .types button { color:#264335; border-bottom:1px solid transparent; white-space:nowrap; font-size:15px; font-weight:540; padding:11px 12px }
-  .types button:hover,.types button[aria-pressed=true] { color:#121e13; border-color:currentColor }
-  .types button[aria-pressed=true] { font-weight:680 }
-  .views { top:86px }
+  /* The facades form a compact strip, leaving the model unobstructed. */
+  .types { display:flex; align-items:stretch; gap:4px; position:absolute; z-index:2; bottom:max(20px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) }
+  .types button { position:relative; color:inherit; display:grid; align-content:center; justify-items:center; gap:6px;
+    font-weight:540; font-size:14px; white-space:nowrap; width:clamp(78px,7.25vw,112px); padding:9px 2px 11px; border-radius:16px; transition:background .22s, color .22s }
+  .types svg { width:52px; height:39px; stroke-width:1.45; transition:transform .3s var(--ease) }
+  .types button[aria-pressed=true] { background:var(--forest); color:#fff; font-weight:620 }
+  .types button[aria-pressed=true] svg { stroke:#d7f1ba }
+  @media(hover:hover) {
+    .types button[aria-pressed=false]:hover { background:#fff9; color:var(--forest) }
+    .types button:hover svg { transform:translateY(-2px) }
+    .enter:hover span,.visit:hover svg { transform:translateX(3px) }
+  }
   .identity h2 { font-size:clamp(38px,4vw,78px) }
-  .return { position:absolute; right:var(--edge); bottom:max(32px,env(safe-area-inset-bottom)); font-size:15px; font-weight:520; padding:13px 0; border-bottom:1px solid; z-index:2 }
+  .return { position:absolute; left:var(--edge); bottom:max(66px,calc(env(safe-area-inset-bottom) + 44px)); font-size:14px; font-weight:550; padding:10px 0; z-index:2 }
+  .return:hover,.details:hover { text-decoration:underline; text-underline-offset:4px }
+  .details { bottom:max(24px,env(safe-area-inset-bottom)); border:0; font-weight:600 }
+  .change span { font-size:13px; font-weight:560 }
   .change { position:absolute; left:var(--edge); top:50%; transform:translateY(-50%); display:grid; justify-items:center; gap:10px; z-index:2; padding:0; font-size:14px }
   .change[data-step="1"] { left:auto; right:var(--edge) }
   .change svg { width:58px; height:58px; padding:17px; background:#fff; color:var(--forest); border-radius:50%; box-shadow:0 3px 15px #2338240d; transition:color .25s,background .25s }
@@ -616,44 +808,55 @@ const actions = [
   [data-time=malam] .stroll { background:#193d32; color:white }
   [data-time=malam] .stroll:hover { background:#285744 }
   .enter { padding:17px 24px; border-radius:40px; font-weight:640; background:var(--forest); color:#fff; display:flex; gap:30px; align-items:center; transition:background .25s }
-  .enter span { color:#c3fa94; font-size:23px; line-height:1 }
+  .enter span { color:#c3fa94; font-size:23px; line-height:1; transition:transform .25s }
   .enter:hover { background:#305745 }
   :not(.street)#flora-tour .enter,.street :is(.return,.types,.views,.change),.inside .change,.street:not(.ready) .enter { display:none }
-  #flora-tour:not(.street) .framing { top:max(136px,13%) }
-  .street .framing { inset:6% 0 14% }
+  #flora-tour:not(.street) .framing { top:max(94px,11%); bottom:max(114px,14%) }
+  .street .framing { inset:8% 0 12% }
   .street .panel { gap:10px }
   .street .status { display:none }
   .street:not(.ready) .status,.street.fallback .status { display:block }
-  .walking.street .controls { background:var(--forest); color:white; padding:4px }
-  .walking.street .controls button:hover { background:#ffffff24 }
-  .walking.street .controls button::before { background:#ffffff54 }
-  .street .controls { background:transparent; color:var(--forest); padding:0; box-shadow:none }
-  .street .controls button { width:42px; height:42px }
-  .street .controls button:hover { background:white }
-  .street .controls button::before { background:#1c332b33 }
+  @media(min-width:851px) and (min-height:551px) and (aspect-ratio > 1/1) {
+    #flora-tour.ready:not(.walking,.fallback) .panel { left:auto; right:var(--edge); bottom:max(26px,env(safe-area-inset-bottom)); transform:none }
+    .ready:not(.walking) .controls { padding:4px; color:var(--forest); background:#fffffff0; box-shadow:0 2px 20px #1c332b0d }
+    .ready:not(.walking) .controls button { width:clamp(35px,3.35vw,48px); height:clamp(36px,3.35vw,48px) }
+    .ready:not(.walking) .controls button:hover { background:#ebf0e5 }
+    .ready:not(.walking) .controls button::before { background:#1c332b33 }
+    .ready:not(.walking) .status { font-size:12px; opacity:.82 }
+    .street.ready:not(.walking) .street-actions { position:fixed; bottom:max(24px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); white-space:nowrap }
+    .street.ready:not(.walking) .status { display:block }
+    .identity { top:max(23px,env(safe-area-inset-top)) }
+    .views:has([data-view="2"]:not([hidden])) button { padding-inline:clamp(9px,1.1vw,17px) }
+  }
   .street .identity h2 { font-size:clamp(38px,3.6vw,78px) }
   @media(min-width:851px) { .street .identity { top:clamp(20px,3.4vh,46px) } }
   .ready.switching .stage { animation:slide-in .68s cubic-bezier(.2,.76,.22,1) }
   .backwards { --direction:-1 }
   @keyframes slide-in { from { opacity:0; transform:translateX(calc(var(--direction,1) * 14%)) scale(.97) } to { opacity:1; transform:none } }
-  @media(max-width:1000px) {
-    .types { gap:3px }
-    .types button { font-size:13px; padding:11px 7px }
-    .return { bottom:18px; font-size:13px }
-    .details { font-size:13px }
+  @media(max-width:1070px) {
+    .types button { font-size:13px; width:73px }
+    .return,.details { font-size:13px }
+    .controls button:nth-child(3),.controls button:last-child { margin-left:8px }
+    .controls button:nth-child(3)::before,.controls button:last-child::before { left:-4px }
   }
   @media(max-width:850px),(max-aspect-ratio:1/1) {
-    .types { top:117px; width:100%; justify-content:center; gap:0 }
-    .types button { padding:12px clamp(5px,2.4vw,13px); font-size:clamp(11px,3.3vw,14px) }
-    .views { top:166px }
+    .types { bottom:max(83px,calc(env(safe-area-inset-bottom) + 66px)); width:min(96%,480px); gap:1px; justify-content:center }
+    .types button { padding:6px 1px 8px; gap:4px; font-size:clamp(11px,3.1vw,14px); flex:1 1 0; border-radius:12px }
+    .types svg { width:40px; height:30px; stroke-width:1.7 }
+    .views { top:max(122px,calc(110px + env(safe-area-inset-top))) }
     .dismiss { top:max(12px,env(safe-area-inset-top)); width:44px; height:44px }
-    .return { top:60px; bottom:auto; font-size:12px; padding:6px 0 }
-    .details { top:90px; bottom:auto; padding:3px 0; border:0 }
-    #flora-tour:not(.street) .framing { inset:216px 0 108px }
-
+    .return { top:max(58px,calc(46px + env(safe-area-inset-top))); left:auto; right:var(--edge); bottom:auto; font-size:12px; height:32px; padding:4px 0 }
+    .details { top:max(90px,calc(78px + env(safe-area-inset-top))); bottom:auto; height:32px; padding:4px 0; font-size:12px }
+    .street .details { top:max(62px,calc(50px + env(safe-area-inset-top))) }
+    #flora-tour:not(.street) .framing { inset:max(174px,calc(162px + env(safe-area-inset-top))) 0 max(153px,calc(137px + env(safe-area-inset-bottom))) }
     .street .framing { inset:13% 0 17% }
-    .change { top:auto; bottom:84px; transform:none; font-size:11px; gap:4px }
-    .change svg { width:40px; height:40px; padding:10px }
+    .ready:not(.walking,.fallback) .status { display:none }
+    .inside.ready:not(.walking) .panel { display:flex; flex-direction:row-reverse; gap:8px }
+    .inside.ready:not(.walking) .open-photos { width:48px; height:48px; justify-content:center; padding:0 }
+    .open-photos span,.change span { display:none }
+    .change { bottom:max(21px,calc(env(safe-area-inset-bottom) + 5px)); top:auto; left:max(8px,3vw); transform:none }
+    .change[data-step="1"] { right:max(8px,3vw) }
+    .change svg { width:44px; height:44px; padding:12px }
     .identity h2,.street .identity h2 { font-size:clamp(26px,7.5vw,40px) }
     .status { font-size:12px }
   }
@@ -661,21 +864,29 @@ const actions = [
     .street-actions { gap:6px }
     .street .stroll,.street .enter { padding:14px; font-size:14px; gap:10px; white-space:nowrap }
   }
-  @media(max-width:390px) { .change { bottom:108px } }
-  @media(max-width:340px) { .types button { padding-inline:6px } }
+  @media(max-width:375px) {
+    .controls button { width:clamp(34px,10.35vw,39px) }
+    .change { left:4px }
+    .change[data-step="1"] { right:4px }
+    .types button { letter-spacing:-.04em }
+  }
   @media(max-height:550px) and (orientation:landscape) {
-    .types { top:4px; width:auto }
+    .types { top:4px; bottom:auto; width:auto; gap:2px }
+    .types svg { display:none }
     .views { top:42px }
-    .types button { font-size:12px; padding:8px 5px }
+    .types button { font-size:12px; padding:8px 7px; width:auto; border-radius:20px }
     #flora-tour:not(.street) .framing { inset:81px 14% 0 }
     .street .framing { inset:42px 13% 38px }
     .street .street-actions { position:fixed; bottom:10px; right:74px; gap:6px }
     .street .enter,.street .stroll { padding:10px; font-size:12px; gap:6px; white-space:nowrap }
     .return { top:auto; bottom:11px; right:auto; left:15px }
-    .details { top:auto; bottom:45px; right:auto; left:15px }
+    .inside.ready:not(.walking) .panel { display:grid }
+    .change span { display:none }
+    .details { top:auto; bottom:53px; right:auto; left:15px }
     .change { bottom:36%; left:14px }
-    .change[data-step="1"] { right:70px }
+    .change[data-step="1"] { right:82px }
     .street .controls button { width:35px; height:35px }
+    .street.ready .street-actions { position:fixed; left:50%; right:auto; transform:translateX(-50%) }
   }
   @media(prefers-reduced-motion:reduce) { .ready.switching .stage { animation:none } }
 
@@ -684,7 +895,7 @@ const actions = [
   .sky::before { background:radial-gradient(ellipse at 73% 35%,#fff5ce,transparent 45%),linear-gradient(#a6b9d2,#ffd3a5 46%,#eddaca 72%,#e4d4c3) }
   .sky::after { background:radial-gradient(ellipse at 35% 22%,#345173,transparent 64%),linear-gradient(#101c32,#344661 55%,#152032) }
   [data-time=sore] .sky::before,[data-time=malam] .sky::after { opacity:1 }
-  #flora-tour { transition:color .55s; --wash-top:#e6f3fe; --wash-bottom:#f2ede4 }
+  #flora-tour { transition:color .55s; --wash-top:#f1f2e9; --wash-bottom:#e1e5da }
   #flora-tour[data-time=sore] { --wash-top:#f6dac3; --wash-bottom:#f1d9c4 }
   #flora-tour[data-time=malam] { color:#f6f7fb; --wash-top:#11223d; --wash-bottom:#101d35 }
   .stage::after { background:linear-gradient(var(--wash-top),transparent 25%,transparent 75%,var(--wash-bottom)); transition:opacity .4s }
@@ -703,16 +914,16 @@ const actions = [
   .flying:not(.ready) :is(.time,.fullscreen),.fallback .time { visibility:hidden }
   .flying:not(.ready) .status,.views,.change,.room-picture span { color:#1c332b }
   .change { color:inherit }
-  [data-time=malam] .types button,[data-time=malam] .interiors p,[data-time=malam] .room-list button { color:#e7eef8 }
-  [data-time=malam] .types button[aria-pressed=true],[data-time=malam] .types button:hover { color:white }
+  [data-time=malam] .interiors p,[data-time=malam] .room-list button { color:#e7eef8 }
+  [data-time=malam] .types button[aria-pressed=true] { background:#f4faef; color:var(--forest) }
+  [data-time=malam] .types button[aria-pressed=true] svg { stroke:currentColor }
   [data-time=malam] .room-list button { border-color:#ffffff47 }
   [data-time=malam] .enter,[data-time=malam] .controls { background:#f8fbfa; color:#1d3329 }
   [data-time=malam] .enter span { color:#327047 }
   [data-time=malam] .controls button:hover { background:#dfeae6 }
   [data-time=malam] .controls button::before { background:#15263035 }
-  [data-time=malam].street .controls { padding:0 5px }
   :fullscreen .fullscreen svg { transform:scale(.74) }
-  @media(max-width:1320px) {
+  @media(max-width:1400px) {
     .time button { width:40px; padding:0 }
     .time span { display:none }
   }
@@ -727,24 +938,83 @@ const actions = [
     .stage::after { background:linear-gradient(var(--wash-top) 0%,transparent 32%,transparent 75%,var(--wash-bottom)) }
   }
   @media(max-width:360px) {
+    #flora-tour { --edge:12px }
+    .time { right:calc(var(--edge) + 47px) }
     .time button { width:32px; height:34px }
     .walk-nav .exit-room { padding-inline:9px; font-size:12px }
     .time svg { width:15px }
-    .identity .estate-meta { font-size:9px }
+    .identity .estate-meta { font-size:9px; letter-spacing:.08em }
+    .identity p { font-size:12px }
   }
   @media(max-height:550px) and (orientation:landscape) {
     .time { top:9px; right:67px }
     .time button { width:31px; height:34px }
   }
-  @media(max-height:550px) and (max-width:635px) and (orientation:landscape) {
-    .time { top:64px; right:15px }
+  @media(max-height:550px) and (max-width:730px) and (orientation:landscape) {
+    .identity .estate-meta,.identity p { display:none }
+    .identity h2,.street .identity h2 { font-size:21px }
+    .time { top:65px; right:auto; left:14px }
+    .time button { width:31px }
+  }
+  @media(max-height:385px) and (orientation:landscape) {
+    .controls button { height:clamp(29px,9vh,35px) }
+    .street .controls button { height:31px }
+  }
+  @media(min-width:851px) and (max-width:927px) and (min-height:551px) and (aspect-ratio > 1/1) {
+    .views { left:48% }
   }
   @media(prefers-reduced-motion:reduce) { .sky::before,.sky::after,#flora-tour,.stage::after { transition:none } }
-  .views button { padding-inline:17px }
   .views .visit { background:#cdf597; color:#1b3229; display:flex; gap:7px; align-items:center }
   .views .visit:hover { background:#b7eb75 }
+  .views .visit svg { width:17px; height:17px; transition:transform .25s }
   .visit:disabled { opacity:.65 }
   .sectioned .change,.sectioned .stage:has(:global(.zoomed)) ~ .change { display:none }
+  .tour-film { display:none; align-items:center; gap:9px; position:absolute; z-index:2; bottom:max(65px,calc(env(safe-area-inset-bottom) + 44px)); left:var(--edge); min-height:42px; font-size:14px; font-weight:600; color:inherit }
+  .tour-film svg { border-radius:50%; padding:6px; width:26px; height:26px; background:var(--forest); fill:white; stroke:none; transition:transform .22s }
+  .tour-film:hover svg { transform:scale(1.1) }
+  .tour-film span { font-variant-numeric:tabular-nums; font-size:12px; font-weight:500; opacity:.8 }
+  [data-time=malam] .tour-film svg { background:white; fill:var(--forest) }
+  .ready.street:not(.walking,.fallback) .tour-film,
+  [data-type=elara].ready:not(.walking,.sectioned,.fallback) .tour-film { display:flex }
+  [data-type=elara] .tour-film { top:max(157px,calc(env(safe-area-inset-top) + 130px)); bottom:auto }
+  @media(min-width:1450px) {
+    [data-type=elara] .tour-film { top:calc(108px + 4.2vw) }
+  }
+  @media(max-width:850px),(max-aspect-ratio:1/1) {
+    .identity { top:max(14px,env(safe-area-inset-top)) }
+    .tour-film,[data-type=elara] .tour-film { top:calc(max(14px,env(safe-area-inset-top)) + clamp(86px,calc(59px + 7.6vw),104px)); bottom:auto; font-size:12px; min-height:36px; gap:6px }
+    .tour-film svg { width:22px; height:22px; padding:5px }
+    [data-type=elara]:not(.sectioned) .views { top:calc(max(14px,env(safe-area-inset-top)) + clamp(128px,calc(101px + 7.6vw),146px)) }
+    #flora-tour[data-type=elara]:not(.sectioned) .framing { top:calc(max(14px,env(safe-area-inset-top)) + clamp(182px,calc(155px + 7.6vw),200px)) }
+  }
+  @media(max-height:550px) and (orientation:landscape) {
+    #flora-tour .tour-film { display:none }
+    [data-type=elara]:not(.sectioned) .views { top:42px }
+    #flora-tour[data-type=elara]:not(.sectioned) .framing { top:81px }
+  }
+  #flora-tour.watching > :not(.dismiss,video) { visibility:hidden }
+  #flora-tour.watching .dismiss { z-index:6 }
+  #elara-cinema { display:block; position:absolute; inset:0; width:min(100%,177.7778vh); max-height:100%; max-width:100%; height:auto; margin:auto; aspect-ratio:16/9; object-fit:contain; z-index:5 }
+  #elara-cinema:fullscreen { width:100%; height:100% }
+  .stairs {
+    position:absolute; z-index:3; right:var(--edge); bottom:max(30px,env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:10px; padding:0 19px; height:48px; min-height:44px;
+    background:#fffffff2; color:#182e25; border-radius:32px; font-size:14px; font-weight:550;
+    transition:background .2s,color .2s;
+  }
+  .stairs:hover,.stairs:focus-visible { background:var(--forest); color:white }
+  .stairs svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+  .stairs.descending svg { transform:rotate(180deg) }
+  .on-stairs .walk-nav .destinations,.on-stairs .controls { display:none }
+  #flora-tour.on-stairs .stage,#flora-tour.on-stairs .aerial :global(canvas) { animation:none; transform:none }
+  #flora-tour.on-stairs.ready .stage { opacity:1; transition:opacity .32s ease }
+  #flora-tour.on-stairs .panel { z-index:3 }
+  @media(max-width:800px),(max-aspect-ratio:1/1) {
+    .stairs { bottom:max(129px,calc(env(safe-area-inset-bottom) + 112px)); height:44px; font-size:13px; right:14px; padding-inline:14px }
+  }
+  @media(max-height:450px) {
+    .stairs { bottom:100px; right:14px }
+  }
   .walk-nav { pointer-events:none; position:absolute; top:24px; left:var(--edge); z-index:4; display:flex; gap:15px; align-items:center; color:#182e25 }
   .walk-nav :global(button) { pointer-events:auto; font-size:14px; font-weight:550; border-radius:45px; height:40px; padding:0 18px; white-space:nowrap }
   .destinations,.exit-room { display:flex; align-items:center; border-radius:45px; padding:4px; background:#fffffff2 }
@@ -757,7 +1027,7 @@ const actions = [
   .walking .stage::after { opacity:1; background:linear-gradient(transparent 72%,#11211fbf) }
   .walking .framing { visibility:hidden }
   .walk-drive { display:none }
-  #flora-tour.walking:not(.street):not(.fallback) .walk-drive {
+  #flora-tour.walking:not(.street):not(.fallback):not(.on-stairs) .walk-drive {
     position:absolute; z-index:3; display:grid; justify-items:center; gap:6px; left:max(var(--edge),env(safe-area-inset-left));
     bottom:max(24px,env(safe-area-inset-bottom)); pointer-events:none; color:white;
     font-size:13px; font-weight:600; text-shadow:0 1px 5px #0009; user-select:none;
@@ -794,7 +1064,8 @@ const actions = [
     .views { padding:3px }
     .views button { font-size:clamp(10px,2.97vw,13px); padding-inline:clamp(4px,1.95vw,12px); letter-spacing:-.035em }
     .views .visit { gap:2px }
-    .views .visit span { display:none }
+    .views .visit svg { display:none }
+    .views:has([data-view="2"][hidden]) button { padding-inline:4.2vw; font-size:13px; height:42px }
     .view-photo .panel { visibility:visible }
   }
   @media(max-height:550px) and (orientation:landscape) {
@@ -805,5 +1076,8 @@ const actions = [
     .walk-nav :global(button) { height:32px; font-size:11px; padding-inline:8px }
     .views button { font-size:11px; padding-inline:7px }
     .walking .panel { left:auto }
+    .views .visit svg { display:none }
+    .street .details { top:auto; bottom:14px }
+    #flora-tour.street.ready:not(.walking,.fallback) .street-actions { bottom:9px; gap:6px }
   }
 </style>

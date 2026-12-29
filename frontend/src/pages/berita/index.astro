@@ -33,8 +33,8 @@ const guides = [
       </a>
       <div data-scroll-reveal>
         <time datetime={festival.date} class="estate-meta">{dateText(festival.date)}</time>
-        <h3><a href={articleUrl(festival)}>Kirab Cap Go Meh di Taman Kopo Indah</a></h3>
-        <p class="estate-copy">Warga memadati rute kirab sepanjang lima kilometer untuk menyaksikan barongsai dan liang liong.</p>
+        <h3><a href={articleUrl(festival)}>{festival.title}</a></h3>
+        <p class="estate-copy">{festival.excerpt}</p>
         <a class="estate-link" href={articleUrl(festival)}>Baca liputan</a>
       </div>
     </article>
@@ -42,8 +42,8 @@ const guides = [
   <section class="estate-block estate-twocol local" aria-labelledby="local-title">
     <div data-scroll-reveal>
       <time class="estate-meta" datetime={waste.date}>{dateText(waste.date)}</time>
-      <h2 id="local-title" class="estate-title">Memilah sampah dari rumah</h2>
-      <p class="estate-copy">Warga TKI V bertemu Dinas Lingkungan Hidup Kabupaten Bandung untuk membahas cara mengolah sampah organik.</p>
+      <h2 id="local-title" class="estate-title">{waste.title}</h2>
+      <p class="estate-copy">{waste.excerpt}</p>
       <a class="estate-link" href={articleUrl(waste)}>Baca liputan</a>
     </div>
     <a class="estate-frame" data-scroll-reveal="gallery" href={articleUrl(waste)} aria-label={waste.title}>

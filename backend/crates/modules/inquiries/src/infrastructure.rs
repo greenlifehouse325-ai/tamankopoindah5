@@ -124,16 +124,13 @@ impl InquiryRepository for PgInquiryRepository {
         before: Option<DateTime<Utc>>,
         before_id: Option<Uuid>,
     ) -> Result<Vec<InquiryRecord>, String> {
-        let pattern = q
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| format!("%{}%", s.replace('%', "\\%").replace('_', "\\_")));
+        let pattern = tki_http_common::escape_ilike_pattern(q);
         let rows: Vec<InquiryRow> = sqlx::query_as(
             "SELECT id, created_at, updated_at, name, phone, email, interest, request, message, \
                     consent_at, status, assigned_to, notes \
              FROM inquiries.inquiries \
              WHERE ($1::text IS NULL OR status = $1) \
-               AND ($2::text IS NULL OR (name ILIKE $2 OR phone ILIKE $2 OR email ILIKE $2 OR interest ILIKE $2 OR message ILIKE $2)) \
+               AND ($2::text IS NULL OR (name ILIKE $2 ESCAPE '\\' OR phone ILIKE $2 ESCAPE '\\' OR email ILIKE $2 ESCAPE '\\' OR interest ILIKE $2 ESCAPE '\\' OR message ILIKE $2 ESCAPE '\\')) \
                AND ($3::timestamptz IS NULL OR created_at < $3 \
                     OR ($4::uuid IS NOT NULL AND created_at = $3 AND id < $4)) \
              ORDER BY created_at DESC, id DESC \
@@ -165,18 +162,23 @@ impl InquiryRepository for PgInquiryRepository {
             .map_err(|e| e.to_string())?;
 
         let trend_rows: Vec<(String, i64)> = sqlx::query_as(
-            "WITH days AS ( \
+            "WITH bounds AS ( \
+                 SELECT (NOW() AT TIME ZONE 'Asia/Jakarta')::date AS today_jkt \
+             ), days AS ( \
                  SELECT generate_series( \
-                     (NOW() AT TIME ZONE 'Asia/Jakarta')::date - 6, \
-                     (NOW() AT TIME ZONE 'Asia/Jakarta')::date, \
+                     (SELECT today_jkt - 6 FROM bounds), \
+                     (SELECT today_jkt FROM bounds), \
                      INTERVAL '1 day' \
                  )::date AS d \
+             ), recent AS ( \
+                 SELECT (i.created_at AT TIME ZONE 'Asia/Jakarta')::date AS d \
+                 FROM inquiries.inquiries i, bounds b \
+                 WHERE i.created_at >= ((b.today_jkt - 6)::timestamp AT TIME ZONE 'Asia/Jakarta') \
              ) \
              SELECT to_char(days.d, 'YYYY-MM-DD') AS day_key, \
-                    COUNT(i.id)::bigint AS cnt \
+                    COUNT(recent.d)::bigint AS cnt \
              FROM days \
-             LEFT JOIN inquiries.inquiries i \
-               ON (i.created_at AT TIME ZONE 'Asia/Jakarta')::date = days.d \
+             LEFT JOIN recent ON recent.d = days.d \
              GROUP BY days.d \
              ORDER BY days.d ASC",
         )

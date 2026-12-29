@@ -14,7 +14,7 @@ const views = [
 const fallbackAlbum = views.flatMap(([label,numbers])=>numbers.map((id,i)=>({
   label, index:i, file:'udara-'+id, src:photo('udara-'+id,1600), small:photo('udara-'+id,960)
 }))).sort((a,b)=>a.index-b.index);
-const album = catalogData.estateGallery?.length
+const fullAlbum = catalogData.estateGallery?.length
   ? catalogData.estateGallery.map((g, i) => ({
       label: g.caption || g.group_label,
       index: i,
@@ -23,6 +23,7 @@ const album = catalogData.estateGallery?.length
       small: photo(g.image_key, 960),
     }))
   : fallbackAlbum;
+const album = fullAlbum.slice(0, 18);
 ---
 <section class="estate-block area" id="kawasan" aria-labelledby="area-heading">
   <div data-scroll-reveal>
@@ -30,6 +31,7 @@ const album = catalogData.estateGallery?.length
     <p class="estate-copy">Taman Kopo Indah mulai dikembangkan pada 1987. Di Taman Kopo Indah V, jalan utama menghubungkan klaster hunian dengan area usaha dan akses tol.</p>
     <div class="estate-line">
       <a href="#klaster" class="estate-link">Pilihan properti</a>
+      <a href="/galeri/" class="estate-link">{fullAlbum.length > album.length ? `Galeri (${fullAlbum.length})` : 'Galeri foto'}</a>
       <a class="open-film" href="/media/kawasan.mp4" data-astro-prefetch="false" aria-controls="film-room" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5 17 12 10 16.5Z" fill="currentColor"/></svg>
         <span>Tonton video</span>

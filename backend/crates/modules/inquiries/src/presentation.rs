@@ -1,13 +1,14 @@
 use std::net::SocketAddr;
+use std::sync::Arc;
 
-use axum::extract::{ConnectInfo, Extension, Path, Query, State};
+use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::header::CACHE_CONTROL;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::Value;
-use tki_http_common::{client_ip_key, AppError, CursorPage, CursorQuery, RateLimiter};
+use tki_http_common::{client_ip_key_with_header, AppError, CursorPage, CursorQuery, RateLimiter};
 use tki_iam::presentation::{request_id_from, require_permission};
 use tki_iam::IamService;
 use utoipa::{IntoParams, ToSchema};
@@ -22,6 +23,7 @@ pub struct InquiriesState {
     pub iam: IamService,
     pub submit_limiter: RateLimiter,
     pub trust_proxy: bool,
+    pub trust_proxy_header: Arc<str>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -65,9 +67,36 @@ pub struct UpdateInquiryRequest {
 }
 
 pub fn public_router(state: InquiriesState) -> Router {
+    let limiter_state = state.clone();
     Router::new()
         .route("/inquiries", post(create_inquiry_handler))
         .with_state(state)
+        .layer(axum::middleware::from_fn_with_state(
+            limiter_state,
+            inquiry_rate_limit_mw,
+        ))
+        .layer(axum::extract::DefaultBodyLimit::max(16 * 1024))
+}
+
+async fn inquiry_rate_limit_mw(
+    State(state): State<InquiriesState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let key = client_ip_key_with_header(
+        req.headers(),
+        req.extensions().get::<ConnectInfo<SocketAddr>>(),
+        state.trust_proxy,
+        &state.trust_proxy_header,
+    );
+    if !state.submit_limiter.check(&key) {
+        return AppError::TooManyRequests(
+            "Terlalu banyak permintaan. Coba lagi sebentar.".to_owned(),
+        )
+        .into_response();
+    }
+    next.run(req).await
 }
 
 pub fn admin_router(state: InquiriesState) -> Router {
@@ -90,20 +119,8 @@ pub fn admin_router(state: InquiriesState) -> Router {
 )]
 pub async fn create_inquiry_handler(
     State(state): State<InquiriesState>,
-    headers: HeaderMap,
-    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(payload): Json<Value>,
 ) -> Result<(StatusCode, HeaderMap, Json<InquiryReceipt>), AppError> {
-    let key = client_ip_key(
-        &headers,
-        connect_info.as_ref().map(|Extension(ci)| ci),
-        state.trust_proxy,
-    );
-    if !state.submit_limiter.check(&key) {
-        return Err(AppError::TooManyRequests(
-            "Terlalu banyak permintaan. Coba lagi sebentar.".to_owned(),
-        ));
-    }
     let receipt = state.service.create(&payload).await?;
     let mut response_headers = HeaderMap::new();
     response_headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));

@@ -26,8 +26,15 @@ const subject = place?.name ?? ({
     <div class="tki-footer-grid">
       <nav aria-label="Jelajahi website">
         <h2>Jelajahi</h2>
-        {navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}
-        <a href="/brosur/">Brosur dan peta</a>
+        <div class="tki-footer-links">
+          {navigation.filter(item => item.href !== '/').map(item => <a href={item.href}>{item.title}</a>)}
+          <a href="/katalog/">Katalog properti</a>
+          <a href="/promo/">Promo & program</a>
+          <a href="/galeri/">Galeri kawasan</a>
+          <a href="/faq/">Tanya jawab</a>
+          <a href="/brosur/">Brosur dan peta</a>
+          <button type="button" class="tki-footer-link-btn" data-open-privacy>Kebijakan privasi</button>
+        </div>
       </nav>
       <section class="tki-footer-office">
         <h2>Kantor pemasaran</h2>

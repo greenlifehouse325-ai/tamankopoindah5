@@ -95,14 +95,11 @@ impl AuditRepository for PgAuditRepository {
         before_created_at: Option<DateTime<Utc>>,
         before_id: Option<Uuid>,
     ) -> Result<Vec<AuditLogEntry>, String> {
-        let pattern = q
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| format!("%{}%", s.replace('%', "\\%").replace('_', "\\_")));
+        let pattern = tki_http_common::escape_ilike_pattern(q);
         let rows: Vec<AuditRow> = sqlx::query_as(
             "SELECT id, actor_id, actor_type, action, resource_type, resource_id, summary, request_id, created_at \
              FROM audit.logs \
-             WHERE ($1::text IS NULL OR (action ILIKE $1 OR resource_type ILIKE $1 OR COALESCE(resource_id, '') ILIKE $1 OR COALESCE(request_id, '') ILIKE $1)) \
+             WHERE ($1::text IS NULL OR (action ILIKE $1 ESCAPE '\\' OR resource_type ILIKE $1 ESCAPE '\\' OR COALESCE(resource_id, '') ILIKE $1 ESCAPE '\\' OR COALESCE(request_id, '') ILIKE $1 ESCAPE '\\')) \
                AND ($2::timestamptz IS NULL OR created_at < $2 \
                     OR ($3::uuid IS NOT NULL AND created_at = $2 AND id < $3)) \
              ORDER BY created_at DESC, id DESC \

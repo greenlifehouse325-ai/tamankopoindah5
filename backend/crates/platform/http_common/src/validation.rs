@@ -49,7 +49,7 @@ pub fn is_safe_href(raw: &str, allow_empty: bool) -> bool {
         return allow_empty;
     }
     if has_null_byte(trimmed)
-        || trimmed.len() > 512
+        || trimmed.len() > 1024
         || trimmed.contains('\\')
         || trimmed.bytes().any(|b| b < 0x20 || b == 0x7f)
     {
@@ -172,21 +172,40 @@ pub fn strip_tel_prefix(raw: &str) -> String {
     s.to_owned()
 }
 
-/// Strip directory separators and unsafe characters from user-supplied filenames.
+/// Strip directory separators, consecutive dots, and unsafe characters from user-supplied filenames.
 #[must_use]
 pub fn sanitize_filename(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or("file");
-    let cleaned: String = base
+    let mut cleaned: String = base
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
         .take(120)
         .collect();
+    while cleaned.contains("..") {
+        cleaned = cleaned.replace("..", ".");
+    }
     let trimmed = cleaned.trim_matches('.');
     if trimmed.is_empty() {
         "file".to_owned()
     } else {
         trimmed.to_owned()
     }
+}
+
+/// Build a safe bounded PostgreSQL `ILIKE` pattern escaping `\`, `%`, and `_`, and stripping NUL bytes.
+#[must_use]
+pub fn escape_ilike_pattern(raw: Option<&str>) -> Option<String> {
+    let s = raw.map(str::trim).filter(|s| !s.is_empty())?;
+    let clean: String = s.chars().filter(|&c| c != '\0').take(120).collect();
+    let trimmed = clean.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let escaped = trimmed
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    Some(format!("%{escaped}%"))
 }
 
 /// Truncate a string by Unicode scalar count.
@@ -220,6 +239,15 @@ mod tests {
         assert!(!is_valid_request_id("bad id\r\nforged"));
         assert!(!is_valid_request_id(&"a".repeat(65)));
         assert!(is_safe_href("https://tamankopoindah.co.id", false));
+        let long_maps_url = format!(
+            "https://www.google.com/maps/search/?api=1&query={}",
+            "a".repeat(600)
+        );
+        assert!(is_safe_href(&long_maps_url, false));
+        assert!(!is_safe_href(
+            &format!("https://example.com/{}", "a".repeat(1024)),
+            false
+        ));
         assert!(is_safe_href("/images/hero.webp", false));
         assert!(is_safe_href("tel:+62225400000", false));
         assert!(!is_safe_href("//evil.example/x", false));

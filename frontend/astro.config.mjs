@@ -1,10 +1,12 @@
 // @ts-check
 import http from 'node:http';
 import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
 import react from '@astrojs/react';
 import { tourData } from './tour-data.mjs';
-import { versionMedia } from './version-media.mjs';
+import { buildPackedMeshes, versionMedia } from './version-media.mjs';
 
+const isServer = process.env.ASTRO_OUTPUT === 'server';
 const apiProxyTarget = new URL(process.env.DEV_API_ORIGIN || 'http://127.0.0.1:3000');
 
 /** @returns {import('vite').Plugin} */
@@ -47,14 +49,17 @@ function localApiProxy() {
 }
 
 export default defineConfig({
-  output: 'static',
+  output: isServer ? 'server' : 'static',
+  adapter: isServer ? node({ mode: 'standalone' }) : undefined,
   trailingSlash: 'always',
   // Each HTML document keeps its own CSS even when the active deployment changes.
   build: { inlineStylesheets: 'always' },
   site: process.env.SITE_URL || 'https://tamankopoindah.co.id',
   integrations: [react(), {
     name: 'tki-media',
-    hooks: { 'astro:build:done': ({dir}) => versionMedia(dir) },
+    hooks: {
+      'astro:build:done': ({ dir }) => isServer ? buildPackedMeshes(dir) : versionMedia(dir),
+    },
   }],
   devToolbar: { enabled: false },
   server: { host: '127.0.0.1', port: 4321 },

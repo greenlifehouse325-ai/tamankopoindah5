@@ -4,6 +4,26 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+function ensurePackedMesh(diskPath) {
+  if (!diskPath.endsWith('.bin') || diskPath.endsWith('.packed.bin')) return;
+  const target = diskPath.slice(0, -4) + '.packed.bin';
+  if (!existsSync(target) && existsSync(diskPath)) {
+    writeFileSync(target, gzipSync(readFileSync(diskPath), { level: 9 }));
+  }
+}
+
+// Generate lossless gzipped copies of every 3D floor/house mesh for SSR builds.
+export function buildPackedMeshes(dir) {
+  const root = fileURLToPath(dir);
+  const floraDir = join(root, 'media', 'flora');
+  if (!existsSync(floraDir)) return;
+  for (const name of readdirSync(floraDir)) {
+    if (name.endsWith('.bin') && !name.endsWith('.packed.bin')) {
+      ensurePackedMesh(join(floraDir, name));
+    }
+  }
+}
+
 // Public files keep their original paths. Use the same cache key across pages,
 // inline hero styles, srcsets, video playlists and serialized gallery props.
 export function versionMedia(dir) {

@@ -139,7 +139,7 @@ export function LoginPage() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@tamankopoindah.local"
+                placeholder="admin@tamankopoindah.co.id"
                 className={`mt-1.5 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition ${
                   isDark
                     ? 'border-white/12 bg-[#141619] text-white placeholder:text-zinc-300/30 focus:border-[#22c55e]/60'

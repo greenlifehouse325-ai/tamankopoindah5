@@ -1,6 +1,9 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Photo from '../components/Photo.astro';
+if (!Astro.isPrerendered) {
+  Astro.response.status = 404;
+}
 ---
 <SiteLayout title="Halaman tidak ditemukan" description="Kembali ke Beranda Taman Kopo Indah atau lihat pilihan rumah." footer={false} noindex>
   <section class="missing" aria-labelledby="missing-title">

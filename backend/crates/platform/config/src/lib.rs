@@ -44,6 +44,10 @@ pub struct AppConfig {
     pub max_json_body_bytes: usize,
     pub deploy_webhook_url: Option<String>,
     pub local_build_command: Option<String>,
+    pub railway_deploy_token: Option<String>,
+    pub railway_website_service_id: Option<String>,
+    pub railway_website_env_id: Option<String>,
+    pub auto_publish_debounce_secs: u64,
     pub database: DatabaseConfig,
     pub storage: StorageConfig,
     pub auth: AuthConfig,
@@ -176,6 +180,16 @@ impl AppConfig {
             validate_http_url("DEPLOY_WEBHOOK_URL", url)?;
         }
         let local_build_command = read_opt(&get, "LOCAL_BUILD_COMMAND");
+        let railway_deploy_token = read_opt(&get, "RAILWAY_DEPLOY_TOKEN");
+        let railway_website_service_id = read_opt(&get, "RAILWAY_WEBSITE_SERVICE_ID");
+        let railway_website_env_id = read_opt(&get, "RAILWAY_WEBSITE_ENV_ID");
+        let auto_publish_debounce_secs: u64 = read_parsed(&get, "AUTO_PUBLISH_DEBOUNCE_SECS", 0)?;
+        if auto_publish_debounce_secs > 3600 {
+            return Err(ConfigError::Invalid {
+                key: "AUTO_PUBLISH_DEBOUNCE_SECS",
+                reason: "maksimal 3600 detik".to_owned(),
+            });
+        }
 
         let database_url = read_string(
             &get,
@@ -390,6 +404,10 @@ impl AppConfig {
             max_json_body_bytes,
             deploy_webhook_url,
             local_build_command,
+            railway_deploy_token,
+            railway_website_service_id,
+            railway_website_env_id,
+            auto_publish_debounce_secs,
             database,
             storage,
             auth,

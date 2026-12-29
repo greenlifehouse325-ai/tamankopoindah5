@@ -94,13 +94,36 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
   disk('WC','ceramic',X-.307,y+.453,.493,.019,.179,.246)
   box('Rain shower','metal',X-.104,Y-.114,.082,X-.074,Y-.074,1.131)
   disk('Rain shower','metal',X-.179,Y-.185,1.104,.024,.116)
- def upperStairs(x,y):
-  for j in range(10):
-   z=-.12-j*.119
-   box('Stairs','oaklight',x,y-j*.235,z-.135,x+.897,y+.238-j*.235,z)
-  box('Window','iron',x,y-2.18,0,x+.046,y+.25,.886)
-  box('Railing','glass',x,y-2.18,.02,x+.019,y+.32,.794)
-  box('Handrail','walnut',x,y-2.18,.794,x+.044,y+.32,.839)
+ def upperStairs(x,start,end,landing,edge):
+  # Stop the guard before the side exit, leaving a level landing at the top.
+  # A closed stringer and a sill below the steps hide the void to the lower floor.
+  stop=end-landing
+  count=round((stop-start)/.232)
+  depth=(stop-start)/count
+  rise=1.29/count
+  for j in range(count):
+   a=start+j*depth
+   h=-1.29+rise*j
+   box('Stairs','walnut',x,a,h-rise,x+.895,a+depth,h-.032)
+   box('Treads','oaklight',x,a-.012,h-.032,x+.895,a+depth,h)
+   if j%2==0:
+    u=x+.016 if edge>0 else x+.875
+    box('Step light','light',u,a+.041,h+.092,u+.005,a+depth-.04,h+.109)
+  if landing:box('Landing','oaklight',x,stop,-.16,x+.895,end,0)
+  a=x if edge<0 else x+.86
+  box('Handrail','walnut',a,start,.812,a+.043,stop,.856)
+  for j in range(5):
+   b=start+.015+(stop-start-.055)*j/4
+   box('Spindle','iron',a+.007,b,0,a+.035,b+.026,.82)
+  for a in (x,x+.882):
+   box('Stairwell','plaster',a,start,-1.57,a+.017,end,0)
+  if edge>0:
+   # Close the gap between the bathroom wall and the first riser at Edelweiss.
+   box('Stairwell','plaster',.118,1.829,-1.57,.982,start,0)
+   box('Stringer','walnut',.118,1.829,-.027,.982,start,.035)
+   box('Stringer','walnut',.118,start,-.028,x+.022,end,.017)
+  box('Stairwell','plaster',x,start-.018,-1.57,x+.895,start,0)
+  box('Stairwell','plaster',x,start,-1.6,x+.895,stop,-1.57)
  if home=='elara':
   slab(0,1.55,3,9);slab(3,0,6,9)
   along(0,1.55,9);along(5.879,0,9);across(.113,5.88,8.88)
@@ -151,7 +174,7 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
    bed(1.602,False,'leather');bed(5.75,True,'sage')
    wardrobe(.223,2.869,1.499);plant(2.299,4.057,0,.783)
    across(3.11,5.902,1.536);door(3.158,1.508,-1.33);wc(3.132,.12,5.86,1.504)
-   upperStairs(4.969,4.23);across(3.944,5.89,4.4);door(3.071,4.511,1.44)
+   upperStairs(4.969,2.58,4.39,.71,-1);across(3.944,5.89,4.4);door(3.071,4.511,1.44)
  if home=='edelweiss':
   if level==1:
    across(.11,1.778,0);pane(1.779,.015,3.48);across(4.321,4.88,0);door(3.49,.105,1.44)
@@ -165,7 +188,7 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
   else:
    across(.11,2.208,0);pane(2.21,.015,3.78);across(3.78,4.891,0)
    across(.11,1.16,1.718);along(1.986,.11,1.78);door(1.931,1.751,-1.841)
-   wc(.132,.122,1.969,1.692);upperStairs(.124,5.765)
+   wc(.132,.122,1.969,1.692);upperStairs(.124,3.41,5.95,.75,1)
    along(2.,1.81,2.386);along(2.,3.208,3.884);along(2.,4.754,6.48)
    across(2.071,4.891,3.481);across(.1,1.19,5.953);door(1.949,5.989,1.9)
    bed(1.514,True,'leather');bed(5.064,True,'sage')
@@ -189,7 +212,7 @@ def build_rooms(home,level,w,box,wall,pane,door,soft,disk,plant,bed,wardrobe,med
    bed(1.547,False,'leather');bed(1.547,True,'olive');media(3.744,1.644);wardrobe(1.068,2.865,1.934)
    wc(.139,3.592,2.002,5.866);along(2.014,3.572,5.92)
    across(.132,1.211,5.919);pane(2.121,5.912,3.006);door(1.271,5.957,-1.14,.682)
-   upperStairs(5.961,6.41);across(3.055,3.984,5.94);along(4.844,5.985,7.386)
+   upperStairs(5.961,3.58,6,0,-1);across(3.055,3.984,5.94);along(4.844,5.985,7.386)
    plant(3.636,6.854,0,.863);plant(2.509,4.791,0,.743)
 
 if __name__=='__main__':

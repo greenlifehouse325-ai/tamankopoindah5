@@ -60,7 +60,9 @@ const STATUS_LABEL: Record<string, string> = {
 type UploadStage = 'idle' | 'presign' | 'put' | 'verify' | 'done';
 
 function inferMime(file: File): string {
-  if (file.type) return file.type;
+  // Strip optional MIME parameters (e.g. `; charset=utf-8`) so S3 SigV4 Content-Type matches presign.
+  const normalized = file.type.split(';')[0].trim().toLowerCase();
+  if (normalized) return normalized;
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.glb')) return 'model/gltf-binary';
   if (lower.endsWith('.gltf')) return 'model/gltf+json';

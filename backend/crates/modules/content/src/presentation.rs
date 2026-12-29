@@ -600,18 +600,27 @@ pub async fn get_articles_handler(
 pub async fn get_article_handler(
     State(state): State<ContentState>,
     Path(slug): Path<String>,
-) -> Result<Json<ArticleDetail>, AppError> {
-    Ok(Json(state.service.get_article(&slug)?))
+) -> Result<impl IntoResponse, AppError> {
+    let article = state.service.get_article(&slug)?;
+    Ok((StatusCode::OK, public_cache_headers(), Json(article)))
 }
 
 #[utoipa::path(get, path = "/api/brochures", responses((status = 200, body = Vec<BrochureRecord>)), tag = "content")]
-pub async fn get_brochures_handler(State(state): State<ContentState>) -> Json<Vec<BrochureRecord>> {
-    Json(state.service.get_brochures())
+pub async fn get_brochures_handler(State(state): State<ContentState>) -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        public_cache_headers(),
+        Json(state.service.get_brochures()),
+    )
 }
 
 #[utoipa::path(get, path = "/api/videos", responses((status = 200, body = Vec<VideoRecord>)), tag = "content")]
-pub async fn get_videos_handler(State(state): State<ContentState>) -> Json<Vec<VideoRecord>> {
-    Json(state.service.get_videos())
+pub async fn get_videos_handler(State(state): State<ContentState>) -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        public_cache_headers(),
+        Json(state.service.get_videos()),
+    )
 }
 
 #[utoipa::path(get, path = "/api/destinations", responses((status = 200, body = Vec<DestinationRecord>)), tag = "content")]
@@ -687,12 +696,32 @@ pub async fn get_page_sections_handler(State(state): State<ContentState>) -> imp
     )
 }
 
-pub async fn export_catalog_handler(State(state): State<ContentState>) -> impl IntoResponse {
-    (
-        StatusCode::OK,
-        public_cache_headers(),
-        Json(state.service.export_catalog()),
-    )
+pub async fn export_catalog_handler(
+    State(state): State<ContentState>,
+    req_headers: HeaderMap,
+) -> impl IntoResponse {
+    let (bytes, etag) = state.service.get_export_catalog_bytes_and_etag();
+    let mut headers = public_cache_headers();
+    if let Ok(etag_val) = HeaderValue::from_str(&etag) {
+        headers.insert(axum::http::header::ETAG, etag_val);
+    }
+    let matched = req_headers
+        .get(axum::http::header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|raw| {
+            raw.trim() == "*"
+                || raw
+                    .split(',')
+                    .any(|tag| tag.trim().strip_prefix("W/").unwrap_or(tag.trim()) == etag)
+        });
+    if matched {
+        return (StatusCode::NOT_MODIFIED, headers).into_response();
+    }
+    headers.insert(
+        CONTENT_TYPE,
+        HeaderValue::from_static("application/json; charset=utf-8"),
+    );
+    (StatusCode::OK, headers, bytes).into_response()
 }
 
 pub async fn refresh_cache_handler(

@@ -5,9 +5,22 @@ import { heroAssets } from '../../data/heroes';
 import UnitDirectory from '../../components/UnitDirectory.astro';
 import Photo from '../../components/Photo.astro';
 import PhotoPanels from '../../components/PhotoPanels.astro';
-import { shops, clusterUrl } from '../../data/estate';
+import SoldBadge from '../../components/SoldBadge.astro';
+import { clusterStatusLabel, shops, clusterUrl } from '../../data/estate';
 import '../../styles/estate.css';
-const [pine]=shops;
+const pine = shops[0] ?? {
+  slug: 'pinewood-soho',
+  name: 'S.O.H.O. Pinewood',
+  category: 'commercial',
+  tagline: 'Tempat usaha dan hunian',
+  description: 'Ruang usaha dan hunian dua lantai di kawasan Taman Kopo Indah V.',
+  hero: 'soho-sudut',
+  gallery: [],
+  captions: [],
+  features: [],
+  units: [],
+};
+const extraShops = shops.slice(1);
 const panels = [
   {file:'soho-kafe',title:'Kafe',text:'Area duduk dan meja layanan di lantai dasar.'},
   {file:'soho-bersama',title:'Ruang kerja bersama',text:'Meja panjang untuk bekerja dan berdiskusi.'},
@@ -24,14 +37,46 @@ const panels = [
       <div class="estate-line">
         <a class="estate-link" href={clusterUrl(pine)}>Lihat {pine.name}</a>
         <a class="estate-link" href="/brosur/#pinewood">Brosur Pinewood</a>
+        {extraShops.length > 0 && <a class="estate-link" href="/katalog/?jenis=commercial">Semua ruang usaha</a>}
       </div>
     </div>
     <a class="estate-frame" href={clusterUrl(pine)} data-scroll-reveal="gallery"><Photo file="soho-sudut" alt="Fasad S.O.H.O. Pinewood di sudut jalan"/></a>
   </section>
+  {extraShops.length > 0 && (
+    <section class="estate-block extra-shops" id="ruang-usaha-lain" aria-labelledby="extra-shops-title">
+      <div class="estate-head" data-scroll-reveal>
+        <h2 class="estate-title" id="extra-shops-title">Pilihan ruang usaha lainnya</h2>
+        <a class="estate-link" href="/katalog/?jenis=commercial">Lihat katalog</a>
+      </div>
+      <div class="extra-grid">
+        {extraShops.map((place) => (
+          <article data-scroll-reveal>
+            <a href={clusterUrl(place)}>
+              <div class="estate-frame">
+                <Photo file={place.hero || 'soho-sudut'} alt={'Tampak ' + place.name} card sizes="(max-width:640px) 92vw, (max-width:980px) 46vw, 30vw" />
+                <SoldBadge place={place} overlay />
+              </div>
+              <span class="shop-status">{clusterStatusLabel(place)}</span>
+              <h3>{place.name} <span aria-hidden="true">↗</span></h3>
+              <p>{place.tagline}</p>
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
   <UnitDirectory commercial />
   <PhotoPanels id="interior" title="Pilihan tata ruang" intro="Contoh penataan lantai dasar dan ruang tinggal di S.O.H.O. Pinewood." panels={panels}/>
 </SiteLayout>
 <style>
   #lokasi-usaha .estate-frame { aspect-ratio:1.05 }
   #lokasi-usaha :global(img) { object-position:50% 73% }
+  .extra-shops { background:var(--wash) }
+  .extra-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:36px 2vw }
+  .extra-grid .estate-frame { aspect-ratio:1.45; position:relative }
+  .shop-status { display:block; margin:16px 0 8px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--fern) }
+  .extra-grid h3 { display:flex; justify-content:space-between; gap:10px; font-size:clamp(22px,1.9vw,34px); font-weight:500; letter-spacing:-.04em; line-height:1.15; margin:0 }
+  .extra-grid p { margin:8px 0 0; font-size:14px; color:var(--quiet); line-height:1.6 }
+  @media(max-width:930px) { .extra-grid { grid-template-columns:1fr 1fr } }
+  @media(max-width:600px) { .extra-grid { grid-template-columns:1fr } }
 </style>

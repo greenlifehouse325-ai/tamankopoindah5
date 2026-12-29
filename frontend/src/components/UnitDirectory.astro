@@ -54,7 +54,10 @@ const floorOptions = [...new Set(units.map(u => Number(u.unit.floors) || 1))].so
             {unit.floorplan && <a href={photo(unit.floorplan,1600)} data-plan={'Denah '+unit.name} class="estate-link" aria-label={'Lihat denah '+unit.name+' di '+place.name}>Lihat denah</a>}
             {place.siteplan && <a href={photo(place.siteplan,1600)} data-plan={'Peta '+place.name} class="estate-link" aria-label={'Peta blok '+place.name}>Peta blok</a>}
           </div>
-          <a class="ask" href={clusterUrl(place,unit.slug)} aria-label={'Lihat rincian '+unit.name+' di '+place.name}>Lihat rincian <span aria-hidden="true">↗</span></a>
+          <div class="unit-cta-row">
+            <a class="ask" href={clusterUrl(place,unit.slug)} aria-label={'Lihat rincian '+unit.name+' di '+place.name}>Lihat rincian <span aria-hidden="true">↗</span></a>
+            {!isSold(place, unit) && <a class="ask secondary-ask" href={'/kontak/?cluster='+encodeURIComponent(place.slug)+'&tipe='+encodeURIComponent(unit.name)+'&minat=kunjungan#tulis-pesan'}>Jadwalkan survei</a>}
+          </div>
         </div>
       </div>
     </details>)}
@@ -129,7 +132,10 @@ const floorOptions = [...new Set(units.map(u => Number(u.unit.floors) || 1))].so
   .details .estate-frame { aspect-ratio:1.55 }
   ul { display:grid; grid-template-columns:1fr 1fr; list-style:none; padding:0; margin:22px 0; gap:12px; color:var(--quiet); font-size:15px; line-height:1.6 }
   li:only-child { grid-column:1/-1 }
-  .ask { display:inline-flex; gap:24px; padding:14px 20px; background:var(--forest); color:white; margin-top:25px; font-size:14px }
+  .unit-cta-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:25px }
+  .ask { display:inline-flex; gap:24px; padding:14px 20px; background:var(--forest); color:white; font-size:14px }
+  .secondary-ask { background:transparent; color:var(--forest); border:1px solid var(--forest) }
+  .secondary-ask:hover { background:#e7efe4 }
   .empty { padding:30px 0 }
   @media(prefers-reduced-motion:no-preference) { [open] .details { animation:estate-enter .5s var(--ease) } }
   @media(prefers-reduced-motion:reduce) { .thumb :global(img),i::after { transition:none } }

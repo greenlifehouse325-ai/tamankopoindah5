@@ -5,6 +5,12 @@
   "buildCommand": "npm run check --workspace frontend && npm run build --workspace frontend && node ../scripts/check-site.mjs",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://backend-tki-production.up.railway.app/api/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/_astro/(.*)",

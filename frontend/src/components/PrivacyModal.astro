@@ -1,0 +1,196 @@
+---
+import { site } from '../data/estate';
+---
+<dialog id="privacy-dialog" class="privacy-dialog" aria-labelledby="privacy-dialog-title" aria-modal="true" data-lenis-prevent>
+  <div class="privacy-card">
+    <div class="privacy-head">
+      <div>
+        <span class="privacy-kicker">Taman Kopo Indah V</span>
+        <h2 id="privacy-dialog-title">Kebijakan privasi &amp; ketentuan informasi</h2>
+      </div>
+      <button type="button" class="privacy-x" data-close-privacy aria-label="Tutup kebijakan privasi">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="privacy-body" data-lenis-prevent>
+      <p class="privacy-lead">Komitmen Taman Kopo Indah dalam melindungi data pribadi calon penghuni serta menjaga transparansi informasi properti.</p>
+
+      <section>
+        <h3>1. Pengumpulan &amp; penggunaan data pribadi</h3>
+        <p>Ketika Anda mengirim formulir pertanyaan atau penjadwalan kunjungan di situs resmi Taman Kopo Indah V, kami hanya mengumpulkan informasi yang Anda berikan secara sukarela: nama, nomor telepon/WhatsApp, alamat email (opsional), minat klaster, dan isi pesan.</p>
+        <p>Data tersebut semata-mata digunakan oleh tim pemasaran dan layanan pengelolaan resmi Taman Kopo Indah untuk menanggapi pertanyaan Anda, mengirimkan brosur resmi, atau mengatur jadwal kunjungan unit.</p>
+      </section>
+
+      <section>
+        <h3>2. Perlindungan &amp; penyimpanan data</h3>
+        <p>Kami tidak menjual, menyewakan, atau membagikan data kontak Anda kepada pihak ketiga di luar kebutuhan tindak lanjut resmi yang Anda minta (seperti konsultasi pembiayaan dengan bank rekanan atas persetujuan Anda). Akses sistem dibatasi hanya bagi personel resmi dengan pencatatan audit keamanan.</p>
+      </section>
+
+      <section>
+        <h3>3. Hak perubahan &amp; penghapusan data</h3>
+        <p>Sesuai prinsip Perlindungan Data Pribadi (UU PDP), Anda berhak meminta pembaruan atau penghapusan data pertanyaan Anda kapan saja dengan menghubungi kantor pemasaran kami melalui email <a href={`mailto:${site.email}`}>{site.email}</a> atau telepon <a href={`tel:${site.phoneHref}`}>{site.phone}</a>.</p>
+      </section>
+
+      <section>
+        <h3>4. Ketentuan informasi spesifikasi &amp; harga</h3>
+        <p>Seluruh visualisasi 3D, foto, ilustrasi tata ruang, ukuran denah, ketersediaan kavling, dan program promo di situs ini disajikan sebagai referensi informasi awal. Harga jual resmi, pajak, biaya akad, ketentuan suku bunga bank rekanan, serta spesifikasi teknis akhir mengacu pada dokumen pemesanan resmi pada saat transaksi.</p>
+      </section>
+    </div>
+
+    <div class="privacy-foot">
+      <span>Ada pertanyaan soal data Anda? <a href={`mailto:${site.email}`}>{site.email}</a></span>
+      <button type="button" class="privacy-close-btn" data-close-privacy>Tutup</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#privacy-dialog');
+  if (dialog) {
+    let lastTrigger: HTMLElement | null = null;
+
+    const openPrivacy = (trigger?: HTMLElement | null) => {
+      if (trigger) lastTrigger = trigger;
+      if (!dialog.open) {
+        dialog.showModal();
+        document.documentElement.classList.add('privacy-modal-open');
+        const body = dialog.querySelector<HTMLElement>('.privacy-body');
+        if (body) body.scrollTop = 0;
+        dialog.querySelector<HTMLButtonElement>('.privacy-x')?.focus({ preventScroll: true });
+      }
+    };
+
+    const closePrivacy = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as Element | null;
+      if (!target) return;
+      const opener = target.closest<HTMLElement>('[data-open-privacy]');
+      if (opener) {
+        event.preventDefault();
+        event.stopPropagation();
+        openPrivacy(opener);
+        return;
+      }
+      if (target.closest('[data-close-privacy]')) {
+        event.preventDefault();
+        closePrivacy();
+        return;
+      }
+      if (event.target === dialog) {
+        closePrivacy();
+      }
+    });
+
+    window.addEventListener('tki:open-privacy', (event) => {
+      const detail = (event as CustomEvent<{ trigger?: HTMLElement | null }>).detail;
+      openPrivacy(detail?.trigger ?? (document.activeElement as HTMLElement | null));
+    });
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('privacy-modal-open');
+      if (lastTrigger && document.contains(lastTrigger)) {
+        lastTrigger.focus({ preventScroll: true });
+      }
+      lastTrigger = null;
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (dialog.open) dialog.close();
+      document.documentElement.classList.remove('privacy-modal-open');
+    });
+  }
+</script>
+
+<style>
+  :global(html.privacy-modal-open) { overflow:hidden }
+  .privacy-dialog {
+    padding:0; border:0; background:transparent; color:var(--ink, #1c2420);
+    width:min(720px, calc(100vw - 28px)); max-width:720px; max-height:min(86vh, 780px);
+    margin:auto; overflow:visible;
+  }
+  .privacy-dialog::backdrop {
+    background:rgba(11, 24, 19, 0.62); backdrop-filter:blur(6px);
+  }
+  .privacy-card {
+    display:flex; flex-direction:column; max-height:min(86vh, 780px);
+    background:#fff; border-radius:clamp(18px, 2vw, 26px);
+    box-shadow:0 28px 80px rgba(10, 24, 19, 0.3); overflow:hidden;
+    border:1px solid rgba(28, 51, 43, 0.12);
+  }
+  .privacy-head {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:clamp(20px, 2.6vw, 30px) clamp(20px, 2.8vw, 34px) 18px;
+    border-bottom:1px solid var(--rule, #dde3de);
+    background:linear-gradient(160deg, #f2f6f2, #fff 72%);
+  }
+  .privacy-kicker {
+    display:block; font-size:12px; font-weight:600; letter-spacing:0.04em;
+    text-transform:uppercase; color:var(--fern, #1c6b49); margin-bottom:6px;
+  }
+  .privacy-head h2 {
+    margin:0; font-size:clamp(22px, 2.2vw, 30px); line-height:1.15;
+    font-weight:580; letter-spacing:-0.035em; color:var(--forest, #1c332b);
+  }
+  .privacy-x {
+    flex:none; display:inline-flex; align-items:center; justify-content:center;
+    width:40px; height:40px; border-radius:50%; border:1px solid var(--rule, #d5ddd7);
+    background:#fff; color:var(--forest, #1c332b); cursor:pointer;
+    transition:background .2s, border-color .2s, transform .2s;
+  }
+  .privacy-x:hover { background:#edf3ee; border-color:var(--forest, #1c332b) }
+  .privacy-x:focus-visible { outline:2px solid var(--forest, #1c332b); outline-offset:2px }
+  .privacy-body {
+    padding:clamp(18px, 2.4vw, 26px) clamp(20px, 2.8vw, 34px);
+    overflow-y:auto; overscroll-behavior:contain;
+    display:grid; gap:20px;
+  }
+  .privacy-lead {
+    margin:0; font-size:15px; line-height:1.68; color:var(--quiet, #4e5952);
+  }
+  .privacy-body section h3 {
+    margin:0 0 8px; font-size:17px; font-weight:600; letter-spacing:-0.025em;
+    color:var(--forest, #1c332b);
+  }
+  .privacy-body section p {
+    margin:0 0 10px; font-size:14.5px; line-height:1.72; color:#313831;
+  }
+  .privacy-body section p:last-child { margin-bottom:0 }
+  .privacy-body a, .privacy-foot a {
+    color:var(--forest, #1c332b); text-decoration:underline;
+    text-underline-offset:3px; font-weight:550;
+  }
+  .privacy-foot {
+    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:16px clamp(20px, 2.8vw, 34px);
+    border-top:1px solid var(--rule, #dde3de); background:#f8faf8;
+    font-size:13px; color:var(--quiet, #4e5952);
+  }
+  .privacy-close-btn {
+    border:0; border-radius:999px; background:var(--forest, #1c332b); color:#fff;
+    padding:10px 22px; font:inherit; font-size:14px; font-weight:580; cursor:pointer;
+    transition:background .2s;
+  }
+  .privacy-close-btn:hover { background:#13251e }
+  .privacy-close-btn:focus-visible { outline:2px solid var(--forest, #1c332b); outline-offset:2px }
+  @media(prefers-reduced-motion:no-preference) {
+    .privacy-dialog[open] .privacy-card {
+      animation:privacy-pop .24s var(--ease, cubic-bezier(.22,1,.36,1));
+    }
+    @keyframes privacy-pop {
+      from { opacity:0; transform:translateY(12px) scale(.985) }
+      to { opacity:1; transform:none }
+    }
+  }
+  @media(max-width:640px) {
+    .privacy-dialog { width:calc(100vw - 20px); max-height:88vh }
+    .privacy-card { max-height:88vh; border-radius:18px }
+    .privacy-foot { flex-direction:column; align-items:stretch; text-align:center }
+    .privacy-close-btn { width:100% }
+  }
+</style>

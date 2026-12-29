@@ -8,11 +8,13 @@ export function releaseVideo(player:HTMLVideoElement) {
   player.load();
 }
 
-export function playInline(player:HTMLVideoElement,url:string,poster:string) {
+export function playInline(player:HTMLVideoElement,url:string,poster:string,mobileVideo?:string) {
   if (current && current!==player) current.pause();
   current=player;
   player.poster=poster;
-  player.src=url;
+  // A narrow window can still be a high-density screen or go fullscreen.
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  player.src=mobileVideo && connection?.saveData ? mobileVideo : url;
   player.play().catch(()=>{ /* Native controls stay available if autoplay is blocked. */ });
 }
 

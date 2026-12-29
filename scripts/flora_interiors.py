@@ -3,7 +3,7 @@ Local Y starts at the front bedroom. Positive Y points towards the indoor garden
 """
 from math import cos, sin, pi
 import random
-from interior_details import joinery, throw, window_trim, daylight_lamp
+from interior_details import halo_pendant, headwall, chair_shell, media_wall, joinery, throw, window_trim, daylight_lamp
 
 palette={
  'tile':'eee4d4','grout':'998a7c','bath':'949696','porcelain':'fffdfa',
@@ -279,6 +279,7 @@ def furnish(level,box,shape,home='flora'):
   roundtop(name,'light',x,y,z-.012,.011,r*.936)
   roundtop(name,'brass',x,y,z+h-.004,.008,r*profiles[-1][0])
  def pendant(x,y):
+  if home=='flora':return halo_pendant(x,y,shape,box)
   roundtop('Loft','iron',x,y,2.033,.684,.006)
   roundtop('Loft','brass',x,y,2.012,.07,.026)
   shade(x,y,1.794,.237,.223,True)
@@ -292,8 +293,8 @@ def furnish(level,box,shape,home='flora'):
   box('Loft','laminate',x,y,1.57,x+length,y+.32,2.62)
   for i in range(4):
    a=x+i*length/4
-   box('Loft','oaklight',a+.006,y-.031,1.554,a+length/4-.006,y,2.61)
-   box('Loft','walnut',a+.02,y-.037,1.581,a+length/4-.02,y-.031,1.594)
+   box('Loft','wool' if home=='flora' else 'oaklight',a+.006,y-.031,1.554,a+length/4-.006,y,2.61)
+   box('Loft','brass' if home=='flora' else 'walnut',a+.02,y-.037,1.581,a+length/4-.02,y-.031,1.594)
   box('Loft','light',x+.02,y+.022,1.53,x+length-.02,y+.054,1.557)
  def bed(y,right,accent):
   u=width-.158 if right else .158
@@ -301,6 +302,7 @@ def furnish(level,box,shape,home='flora'):
   panels(u,y-.89,direction);panels(u,y+.469,direction)
   box('Loft','walnut',u-.013,y-.477,1.043,u+.013,y+.476,2.705)
   box('Loft','light',u-.025,y-.887,1.066,u+.025,y+.886,1.082)
+  if home=='flora':headwall(u,y,direction,box,shape,accent=='olive')
   def part(mat,x,a,z,X,A,Z,r=.04):
    if right:x,X=width-X,width-x
    soft('Bed',mat,x,y+a,z,X,y+A,Z,r)
@@ -361,6 +363,7 @@ def furnish(level,box,shape,home='flora'):
    box('Wardrobe','sand',a+.008,y-.035,.06,a+width/3-.008,y,1.16)
    box('Wardrobe','brass',a+.04,y-.059,.66,a+.057,y-.035,1.)
  def media(x,y):
+  if home=='flora':media_wall(x,y,box)
   box('Low console','oaklight',x-.177,y-.76,.15,x+.177,y+.76,.47)
   box('Television','screen',x-.039,y-.56,.48,x+.039,y+.56,1.16)
   plant(x,y+.647,.47,.47)
@@ -423,7 +426,7 @@ def furnish(level,box,shape,home='flora'):
    soft('Sofa','cream',.382,y,.34,1.051,y+.793,.506,.076)
    soft('Sofa','cream',.33,y,.475,.561,y+.79,.875,.086)
   soft('Pillow','sage',.54,1.133,.483,.758,1.568,.884,.085)
-  soft('Pillow','clay',.546,2.169,.486,.735,2.563,.845,.087)
+  soft('Pillow','leather',.546,2.169,.486,.735,2.563,.845,.087)
   soft('Pillow','sage',.693,2.054,.487,.883,2.451,.746,.073)
   n=64
   ribs=[(1.521+cos(i*pi/32)*(.17+.018*(i%2)),1.84+sin(i*pi/32)*(.17+.018*(i%2)),z) for z in (.022,.364) for i in range(n)]
@@ -451,9 +454,15 @@ def furnish(level,box,shape,home='flora'):
     for dx in [-.16,.16]:
      for dy in [-.15,.15]:box('Chair','walnut',a+dx,b+dy,0,a+dx+.035,b+dy+.035,.45)
     soft('Chair','cream',a-.232,b-.221,.411,a+.231,b+.222,.516)
-    soft('Chair','sage',a-.219,b+t*.205-.04,.468,a+.219,b+t*.205+.04,.85)
-  for x in (1.28,2.32):box('Table','walnut',x,3.924,0,x+.115,4.485,.74)
-  soft('Table','oaklight',1.066,3.74,.736,2.632,4.644,.814)
+    chair_shell(a,b,t,shape)
+  for x in (1.28,2.32):
+   box('Table','brass',x+.005,3.938,0,x+.11,4.471,.036)
+   box('Table','walnut',x,3.924,.033,x+.115,4.485,.74)
+   for j in range(14):
+    y=3.933+.039*j
+    for a in (x-.009,x+.114):
+     box('Fluting','walnut',a,y,.04,a+.01,y+.022,.733)
+  soft('Table','tile',1.066,3.74,.736,2.632,4.644,.814)
   plant(1.85,4.192,.814,.56)
   for a in (1.49,2.225):
    for t in (-1,1):
@@ -483,23 +492,41 @@ def furnish(level,box,shape,home='flora'):
   faucet(.207,5.963,.907,True)
   for j in range(2):
    a=5.353+j*.476
-   box('Cupboard','oaklight',.741,a,.12,.762,a+.459,.793)
-   box('Handles','iron',.762,a+.106,.719,.786,a+.358,.741)
+   box('Cupboard','wool',.741,a,.12,.762,a+.459,.793)
+   box('Handles','brass',.762,a+.106,.719,.786,a+.358,.741)
   soft('Fridge','metal',.151,4.587,0,.741,5.218,1.206)
   for i in range(3):
    x=.76+i*.536
-   box('Cupboard','oaklight',x,6.346,.12,x+.522,6.377,.793)
-   box('Handles','iron',x+.116,6.314,.719,x+.41,6.347,.741)
+   box('Cupboard','wool',x,6.346,.12,x+.522,6.377,.793)
+   box('Handles','brass',x+.116,6.314,.719,x+.41,6.347,.741)
   for x in (2.063,2.23):
    roundtop('Canister','stonepot',x,6.752,.907,.16,.073)
    roundtop('Lid','walnut',x,6.752,1.067,.02,.075)
-  box('Splashback','porch',.145,6.948,.912,2.403,6.974,1.205)
+  box('Splashback','tile',.145,6.937,.909,2.403,6.974,1.55)
+  box('Loft','light',.793,6.367,.083,2.357,6.378,.097)
   wall(2.41,5.514,2.547,6.98);wall(4.93,5.51,5.065,6.98)
   pane(2.54,5.531,4.93,.042)
   box('Courtyard','grass',2.547,5.64,.007,4.928,6.97,.026)
-  for j in range(7):plant(2.82+.301*j,6.68,.028,.544 if j else 1.45,.283)
-  for j in range(5):roundtop('Stone','porch',2.822+.434*j,6.045,.032,.027,.163,.126)
-  for j in range(11):plant(2.676+j*.21,6.385,.026,rnd.uniform(.25,.56))
+  # The light well is visible from both the stair and the dining room.
+  # Bookmatched stone with thin shadow gaps, uplights and a planted border.
+  for j in range(3):
+   a=2.559+j*.785
+   box('Loft','tile',a,6.922,.043,a+.778,6.971,2.593)
+   box('Loft','light',a,6.911,2.587,a+.778,6.929,2.61)
+   box('Loft','light',a+.259,6.881,.103,a+.51,6.917,.121)
+  for x in (2.57,4.86):
+   box('Loft','walnut',x,6.43,.027,x+.046,6.92,2.65)
+  for j in range(4):
+   x=2.643+.566*j
+   box('Pavers','porch',x,5.759,.026,x+.509,6.214,.054)
+  box('Planter','slate',2.616,6.282,.027,3.32,6.858,.416)
+  box('Soil','soil',2.636,6.302,.416,3.3,6.838,.422)
+  plant(2.97,6.567,.292,1.98,.332)
+  for j,s in enumerate((.68,.82,.57,.74)):
+   x=3.546+.367*j
+   box('Planter','stonepot',x-.145,6.515,.028,x+.145,6.806,.217)
+   plant(x,6.66,.114,s,.211)
+  for j in range(12):plant(2.667+j*.191,6.343 if j>3 else 6.211,.026,rnd.uniform(.2,.346))
   for j in range(5):
    box('Handrail','iron',5.94,4.27+j*.364,.62+j*.101,5.973,4.31+j*.364,1.236+j*.101)
   shape('Handrail','walnut',[(x,4.27+1.496*i,z+.404*i) for z in (1.228,1.267) for i in (0,1) for x in (5.918,5.991)],
@@ -552,12 +579,16 @@ def furnish(level,box,shape,home='flora'):
   pane(2.545,6.36,4.931,.047);wall(4.931,6.369,5.031,7.86,.976)
   for j in range(7):
    z=-.141-j*.148
-   box('Stairs','oaklight',5.029,5.79+j*.26,z-.15,5.922,6.051+j*.26,z)
+   box('Stairs','oaklight',5.029,5.79+j*.26,z-.15,5.953,6.051+j*.26,z)
+   box('Nosing','walnut',5.03,6.05+j*.26,z-.032,5.951,6.067+j*.26,z)
+   if j%2==0:box('Step light','light',5.033,5.841+j*.26,z+.102,5.046,5.985+j*.26,z+.123)
   for j in range(13):
    z=-2.54+j*.105
    box('Stairs','laminate',5.953,4.211+j*.261,z-.115,6.851,4.473+j*.261,z)
   box('Landing','laminate',5.028,7.611,-1.312,6.854,7.842,-1.179)
   # Stairwell lining, return landing and low guard rail.
+  box('Stairwell','plaster',4.931,5.78,-1.39,5.033,7.86,0)
+  box('Stairwell','plaster',5.034,5.79,-1.435,6.847,7.82,-1.39)
   box('Stairwell','plaster',6.843,4.14,-2.66,6.979,7.881,0)
   box('Stairwell','plaster',5.014,7.826,-1.361,6.843,7.976,0)
   box('Stairwell','plaster',5.848,4.146,-2.657,5.955,5.8,0)

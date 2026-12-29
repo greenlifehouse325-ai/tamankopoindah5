@@ -1,0 +1,23 @@
+{
+  "name": "Taman Kopo Indah V",
+  "short_name": "TKI V",
+  "description": "Hunian, ruang usaha S.O.H.O., dan fasilitas kawasan Taman Kopo Indah V di Bandung Selatan.",
+  "lang": "id-ID",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1c332b",
+  "icons": [
+    {
+      "src": "/brand/tki-mark-small.webp",
+      "sizes": "72x80",
+      "type": "image/webp"
+    },
+    {
+      "src": "/brand/tki-mark.webp",
+      "sizes": "144x160",
+      "type": "image/webp"
+    }
+  ]
+}

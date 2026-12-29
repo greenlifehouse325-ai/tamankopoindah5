@@ -1,4 +1,5 @@
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::header::{CACHE_CONTROL, SET_COOKIE};
@@ -6,7 +7,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use tki_http_common::{client_ip_key, is_valid_request_id, AppError, RateLimiter};
+use tki_http_common::{client_ip_key_with_header, is_valid_request_id, AppError, RateLimiter};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -22,6 +23,7 @@ pub struct AuthState {
     pub login_limiter: RateLimiter,
     pub session_limiter: RateLimiter,
     pub trust_proxy: bool,
+    pub trust_proxy_header: Arc<str>,
     pub secure_cookies: bool,
 }
 
@@ -62,15 +64,19 @@ pub struct LoginResponse {
     pub user: UserProfileDto,
 }
 
-/// Extract a named cookie value from the `Cookie` header.
+/// Extract a named cookie value across all `Cookie` headers (HTTP/1.1 & HTTP/2).
 #[must_use]
 pub fn extract_cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
-    let raw = headers.get(http::header::COOKIE)?.to_str().ok()?;
-    for part in raw.split(';') {
-        let trimmed = part.trim();
-        if let Some((k, v)) = trimmed.split_once('=') {
-            if k.trim() == name && !v.trim().is_empty() {
-                return Some(v.trim());
+    for val in headers.get_all(http::header::COOKIE) {
+        let Ok(raw) = val.to_str() else {
+            continue;
+        };
+        for part in raw.split(';') {
+            let trimmed = part.trim();
+            if let Some((k, v)) = trimmed.split_once('=') {
+                if k.trim() == name && !v.trim().is_empty() {
+                    return Some(v.trim());
+                }
             }
         }
     }
@@ -78,24 +84,33 @@ pub fn extract_cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str>
 }
 
 /// Extract & authenticate a Bearer JWT, `X-API-Key` header, or `tki_access` HttpOnly cookie.
+/// Never silently falls back to browser cookies when an explicit header is present (CSRF guard parity).
 pub async fn authenticate_request(
     iam: &IamService,
     headers: &HeaderMap,
 ) -> Result<AuthPrincipal, AppError> {
-    if let Some(auth_header) = headers
-        .get(http::header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-    {
-        if let Some(token) = auth_header.strip_prefix("Bearer ") {
-            return iam.verify_access_token_live(token.trim()).await;
-        }
+    if let Some(raw) = headers.get(http::header::AUTHORIZATION) {
+        let token = raw
+            .to_str()
+            .ok()
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .ok_or_else(|| {
+                AppError::Unauthorized(
+                    "Format header Authorization harus Bearer <token>.".to_owned(),
+                )
+            })?;
+        return iam.verify_access_token_live(token).await;
     }
 
-    if let Some(api_key) = headers
-        .get("x-api-key")
-        .and_then(|v| v.to_str().ok())
-        .filter(|v| !v.trim().is_empty())
-    {
+    if let Some(raw) = headers.get("x-api-key") {
+        let api_key = raw
+            .to_str()
+            .ok()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| AppError::Unauthorized("Header X-API-Key tidak valid.".to_owned()))?;
         return iam.verify_api_key(api_key).await;
     }
 
@@ -200,10 +215,11 @@ pub async fn login_handler(
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<(HeaderMap, Json<LoginResponse>), AppError> {
-    let key = client_ip_key(
+    let key = client_ip_key_with_header(
         &headers,
         connect_info.as_ref().map(|Extension(ci)| ci),
         state.trust_proxy,
+        &state.trust_proxy_header,
     );
     if !state.login_limiter.check(&key) {
         return Err(AppError::TooManyRequests(
@@ -212,7 +228,7 @@ pub async fn login_handler(
     }
     let issued = state
         .iam
-        .login(&payload.email, &payload.password, request_id_from(&headers))
+        .login_from_ip(&payload.email, &payload.password, &key, request_id_from(&headers))
         .await?;
     let res_headers = build_auth_cookies(
         &issued.access_token,
@@ -256,10 +272,11 @@ pub async fn refresh_handler(
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
     payload: Option<Json<RefreshRequest>>,
 ) -> Result<(HeaderMap, Json<LoginResponse>), AppError> {
-    let key = client_ip_key(
+    let key = client_ip_key_with_header(
         &headers,
         connect_info.as_ref().map(|Extension(ci)| ci),
         state.trust_proxy,
+        &state.trust_proxy_header,
     );
     if !state.session_limiter.check(&key) {
         return Err(AppError::TooManyRequests(
@@ -313,10 +330,11 @@ pub async fn logout_handler(
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
     payload: Option<Json<LogoutRequest>>,
 ) -> Result<(StatusCode, HeaderMap), AppError> {
-    let key = client_ip_key(
+    let key = client_ip_key_with_header(
         &headers,
         connect_info.as_ref().map(|Extension(ci)| ci),
         state.trust_proxy,
+        &state.trust_proxy_header,
     );
     if !state.session_limiter.check(&key) {
         return Err(AppError::TooManyRequests(

@@ -1,12 +1,11 @@
-import { catalogData, type ArticleData, type ClusterData, type FacilityData, type UnitData } from './source';
+import { catalogData, onCatalogChange, type ArticleData, type ClusterData, type ExportCatalog, type FacilityData, type UnitData } from './source';
 
-export const { site, articles, facilities } = catalogData;
 export type Article = ArticleData;
 export type Cluster = ClusterData;
 export type Unit = UnitData;
 export type Facility = FacilityData;
 
-const fallbackArticle: Article = articles[0] ?? {
+const defaultFallbackArticle: Article = {
   slug: 'kabar-kawasan',
   title: 'Kabar Taman Kopo Indah',
   date: '2026-01-01',
@@ -17,31 +16,48 @@ const fallbackArticle: Article = articles[0] ?? {
   readingMinutes: 1,
 };
 
-function story(slug: string, slot?: string): Article {
-  if (slot) {
-    const slotted = articles.find((a) => a.editorial_slot === slot);
-    if (slotted) return slotted;
-  }
-  return articles.find((article) => article.slug === slug) ?? fallbackArticle;
+function buildPicks(list: Article[]) {
+  const fallback = list[0] ?? defaultFallbackArticle;
+  const story = (slug: string, slot?: string): Article => {
+    if (slot) {
+      const slotted = list.find((a) => a.editorial_slot === slot);
+      if (slotted) return slotted;
+    }
+    return list.find((article) => article.slug === slug) ?? fallback;
+  };
+  return {
+    cables: story('tren-perumahan-saluran-kabel-bawah-tanah'),
+    neighborhood: story('waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah'),
+    festival: story('kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah', 'featured_1'),
+    waste: story('sampurasun-wargi-margaasih'),
+    ownership: story('alasan-pentingnya-sertifikat-hak-milik'),
+    flexible: story('ciptakan-rumah-impian-dalam-gaya-hidup-modern'),
+    interior: story('desain-interior-perumahan-taman-kopo-indah', 'featured_2'),
+    survey: story('kriteria-perumahan-ideal', 'featured_3'),
+    upkeep: story('merawat-rumah-sebagai-investasi-jangka-panjang'),
+    choices: story('miliki-hunian-yang-tepat-panduan-memilih-rumah-impian'),
+    rent: story('pilih-mana-sewa-vs-beli-rumah'),
+    renovation: story('tips-renovasi-rumah-untuk-hemat-anggaran'),
+  };
 }
 
-export const picks = {
-  cables: story('tren-perumahan-saluran-kabel-bawah-tanah'),
-  neighborhood: story('waktunya-beralih-ke-hunian-terbaik-di-taman-kopo-indah'),
-  festival: story('kirab-budaya-cap-go-meh-di-kabupaten-bandung-disambut-meriah', 'featured_1'),
-  waste: story('sampurasun-wargi-margaasih'),
-  ownership: story('alasan-pentingnya-sertifikat-hak-milik'),
-  flexible: story('ciptakan-rumah-impian-dalam-gaya-hidup-modern'),
-  interior: story('desain-interior-perumahan-taman-kopo-indah', 'featured_2'),
-  survey: story('kriteria-perumahan-ideal', 'featured_3'),
-  upkeep: story('merawat-rumah-sebagai-investasi-jangka-panjang'),
-  choices: story('miliki-hunian-yang-tepat-panduan-memilih-rumah-impian'),
-  rent: story('pilih-mana-sewa-vs-beli-rumah'),
-  renovation: story('tips-renovasi-rumah-untuk-hemat-anggaran'),
-};
+export let site = catalogData.site;
+export let articles = catalogData.articles;
+export let facilities = catalogData.facilities;
+export let picks = buildPicks(articles);
+export let homes = catalogData.clusters.filter((item) => item.category === 'residential');
+export let shops = catalogData.clusters.filter((item) => item.category === 'commercial');
 
-export const homes = catalogData.clusters.filter((item) => item.category === 'residential');
-export const shops = catalogData.clusters.filter((item) => item.category === 'commercial');
+function syncEstate(next: ExportCatalog) {
+  site = next.site;
+  articles = next.articles;
+  facilities = next.facilities;
+  picks = buildPicks(next.articles);
+  homes = next.clusters.filter((item) => item.category === 'residential');
+  shops = next.clusters.filter((item) => item.category === 'commercial');
+}
+
+onCatalogChange(syncEstate);
 
 export const isSold = (place: Cluster, unit?: Unit) =>
   place.availability === 'Sudah terjual' || Boolean(unit && (place.soldUnits ?? []).includes(unit.slug));
@@ -87,6 +103,67 @@ export const mapsSearch = (query: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query + ', Bandung');
 
 export const articleUrl = (article: Article) => '/berita/' + article.slug + '/';
+
+export const categorySlug = (category: string) =>
+  category
+    .toLocaleLowerCase('id-ID')
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'umum';
+
+export const categoryUrl = (category: string) => '/berita/kategori/' + categorySlug(category) + '/';
+
+export function articleCategories() {
+  const counts = new Map<string, { name: string; slug: string; count: number }>();
+  for (const item of articles) {
+    const slug = categorySlug(item.category);
+    const existing = counts.get(slug);
+    if (existing) existing.count++;
+    else counts.set(slug, { name: item.category, slug, count: 1 });
+  }
+  return [...counts.values()];
+}
+
+/**
+ * Picks homepage featured articles: honours explicit editorial_slot (featured_1/2/3),
+ * then automatically backfills with newest published articles so newly created news
+ * and promos always surface without manual slot configuration.
+ */
+export function latestReadingList(count = 3): Article[] {
+  const sorted = [...articles].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const chosen: Article[] = [];
+  const seen = new Set<string>();
+  const push = (item?: Article) => {
+    if (!item || seen.has(item.slug)) return;
+    seen.add(item.slug);
+    chosen.push(item);
+  };
+  for (const slot of ['featured_1', 'featured_2', 'featured_3']) {
+    push(articles.find((a) => a.editorial_slot === slot));
+  }
+  for (const item of sorted) {
+    if (chosen.length >= count) break;
+    push(item);
+  }
+  return chosen.slice(0, count);
+}
+
+/**
+ * Prioritises featured clusters while bounding homepage rails so the landing page
+ * stays calm and readable even when dozens of clusters exist.
+ */
+export function featuredClusters(list: Cluster[], maxItems = 6): Cluster[] {
+  const featured = list.filter((c) => c.is_featured !== false);
+  const rest = list.filter((c) => c.is_featured === false);
+  return [...featured, ...rest].slice(0, maxItems);
+}
+
+export function clusterStatusLabel(place: Cluster, unit?: Unit): string {
+  if (isSold(place, unit)) return 'Sudah terjual';
+  if (place.availability && place.availability.trim()) return place.availability;
+  if (!unit && (place.units ?? []).length === 0) return 'Segera hadir';
+  return 'Tersedia';
+}
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',

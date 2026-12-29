@@ -103,6 +103,28 @@ impl ObjectStorage for S3Storage {
         })
     }
 
+    async fn presign_put_with_size(
+        &self,
+        key: &str,
+        content_type: &str,
+        expected_size_bytes: u64,
+        ttl: Duration,
+    ) -> Result<PresignedUrl, StorageError> {
+        validate_object_key(key)?;
+        let size_str = expected_size_bytes.to_string();
+        let mut action = PutObject::new(&self.bucket, Some(&self.credentials), key);
+        action.headers_mut().insert("content-type", content_type);
+        action.headers_mut().insert("content-length", &size_str);
+        let url = action.sign(ttl).to_string();
+        let expires_at =
+            Utc::now() + chrono::Duration::from_std(ttl).unwrap_or(chrono::Duration::seconds(900));
+        Ok(PresignedUrl {
+            url,
+            method: "PUT".to_owned(),
+            expires_at,
+        })
+    }
+
     async fn presign_get(&self, key: &str, ttl: Duration) -> Result<PresignedUrl, StorageError> {
         validate_object_key(key)?;
         let action = GetObject::new(&self.bucket, Some(&self.credentials), key);

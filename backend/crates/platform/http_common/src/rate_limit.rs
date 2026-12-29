@@ -132,13 +132,26 @@ fn parse_valid_ip(raw: &str) -> Option<IpAddr> {
 
 fn is_internal_ip(ip: IpAddr) -> bool {
     match ip {
-        IpAddr::V4(v4) => v4.is_private() || v4.is_loopback() || v4.is_link_local(),
+        IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
+            // RFC 6598 Shared Address Space (100.64.0.0/10) used by Railway/Carrier proxy meshes.
+            let is_cgnat = a == 100 && (b & 0b1100_0000) == 0b0100_0000;
+            v4.is_private()
+                || v4.is_loopback()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+                || is_cgnat
+        }
         IpAddr::V6(v6) => {
             if let Some(mapped) = v6.to_ipv4_mapped() {
-                return mapped.is_private() || mapped.is_loopback() || mapped.is_link_local();
+                return is_internal_ip(IpAddr::V4(mapped));
             }
             let first = v6.segments()[0];
-            v6.is_loopback() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || (first & 0xfe00) == 0xfc00
+                || (first & 0xffc0) == 0xfe80
         }
     }
 }
@@ -171,17 +184,23 @@ pub fn client_ip_key_with_header(
                 return ip.to_string();
             }
         }
-        if let Some(raw_xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        let xff_values: Vec<&http::HeaderValue> = headers.get_all("x-forwarded-for").iter().collect();
+        if !xff_values.is_empty() {
             let mut rightmost_valid = None;
-            for part in raw_xff.split(',').rev() {
-                let Some(ip) = parse_valid_ip(part) else {
+            for val in xff_values.into_iter().rev() {
+                let Ok(raw_xff) = val.to_str() else {
                     continue;
                 };
-                if rightmost_valid.is_none() {
-                    rightmost_valid = Some(ip);
-                }
-                if !is_internal_ip(ip) {
-                    return ip.to_string();
+                for part in raw_xff.split(',').rev() {
+                    let Some(ip) = parse_valid_ip(part) else {
+                        continue;
+                    };
+                    if rightmost_valid.is_none() {
+                        rightmost_valid = Some(ip);
+                    }
+                    if !is_internal_ip(ip) {
+                        return ip.to_string();
+                    }
                 }
             }
             if let Some(ip) = rightmost_valid {
@@ -241,6 +260,23 @@ mod tests {
                 .expect("valid header"),
         );
         assert_eq!(client_ip_key(&spoofed, None, true), "203.0.113.9");
+
+        // Railway CGNAT (100.64.0.0/10) internal hop must be skipped to find real client IP.
+        let mut railway_cgnat = HeaderMap::new();
+        railway_cgnat.insert(
+            "x-forwarded-for",
+            "180.252.91.14, 100.64.0.4".parse().expect("valid header"),
+        );
+        assert_eq!(client_ip_key(&railway_cgnat, None, true), "180.252.91.14");
+
+        // Multi-line X-Forwarded-For must inspect rightmost appended header first.
+        let mut multi_xff = HeaderMap::new();
+        multi_xff.append("x-forwarded-for", "1.1.1.1".parse().expect("valid"));
+        multi_xff.append(
+            "x-forwarded-for",
+            "180.252.91.15, 100.64.0.2".parse().expect("valid"),
+        );
+        assert_eq!(client_ip_key(&multi_xff, None, true), "180.252.91.15");
 
         let mut cf = HeaderMap::new();
         cf.insert("cf-connecting-ip", "198.51.100.7".parse().expect("valid"));

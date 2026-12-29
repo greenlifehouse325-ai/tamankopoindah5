@@ -85,13 +85,22 @@ const { id, label, searchable } = Astro.props;
       dialog.style.setProperty('--top',up?'auto':rect.bottom+8+'px');
       dialog.style.setProperty('--bottom',up?innerHeight-rect.top+8+'px':'auto');
     }
+    let openScrollY = 0;
+    function onWindowScroll() {
+      if (!dialog.open || mobile.matches) return;
+      if (Math.abs(window.scrollY - openScrollY) > 24) {
+        dialog.close();
+      }
+    }
     function open() {
       if(search) search.value='';
+      openScrollY = window.scrollY;
       render();
       position();
       dialog.showModal();
       trigger.setAttribute('aria-expanded','true');
       window.addEventListener('resize',position);
+      window.addEventListener('scroll',onWindowScroll,{passive:true});
       window.dispatchEvent(new CustomEvent('tki:menu',{detail:true}));
       const selected=list.querySelector<HTMLButtonElement>('[aria-pressed=true]');
       selected?.scrollIntoView({block:'nearest'});
@@ -115,6 +124,7 @@ const { id, label, searchable } = Astro.props;
     dialog.onclose=()=>{
       trigger.setAttribute('aria-expanded','false');
       window.removeEventListener('resize',position);
+      window.removeEventListener('scroll',onWindowScroll);
       window.dispatchEvent(new CustomEvent('tki:menu',{detail:false}));
     };
   }

@@ -54,9 +54,14 @@ impl MediaService {
         actor_id: Uuid,
         request_id: Option<String>,
     ) -> Result<(AssetRecord, PresignedUrl), AppError> {
-        if size_bytes == 0 || size_bytes > self.max_upload_bytes {
+        if size_bytes == 0 {
+            return Err(AppError::BadRequest(
+                "Ukuran file tidak boleh 0 byte.".to_owned(),
+            ));
+        }
+        if size_bytes > self.max_upload_bytes {
             return Err(AppError::PayloadTooLarge(format!(
-                "Ukuran file harus antara 1 dan {} bytes.",
+                "Ukuran file melebihi batas maksimum {} bytes.",
                 self.max_upload_bytes
             )));
         }
@@ -138,6 +143,18 @@ impl MediaService {
         actor_id: Uuid,
         request_id: Option<String>,
     ) -> Result<(AssetRecord, Option<String>), AppError> {
+        self.complete_upload_scoped(id, actor_id, false, request_id)
+            .await
+    }
+
+    /// Scoped upload completion enforcing object ownership and kind restrictions for `cctv:ingest`-only keys.
+    pub async fn complete_upload_scoped(
+        &self,
+        id: Uuid,
+        actor_id: Uuid,
+        is_cctv_only: bool,
+        request_id: Option<String>,
+    ) -> Result<(AssetRecord, Option<String>), AppError> {
         let asset = self
             .repo
             .find_by_id(id)
@@ -147,6 +164,12 @@ impl MediaService {
 
         if asset.status == "deleted" || asset.status == "archived" {
             return Err(AppError::NotFound("Aset tidak ditemukan.".to_owned()));
+        }
+        if is_cctv_only && (asset.kind != AssetKind::CctvClip.as_str() || asset.uploaded_by != Some(actor_id)) {
+            return Err(AppError::Forbidden(
+                "Kunci perangkat CCTV hanya dapat menyelesaikan unggahan cctv_clip miliknya sendiri."
+                    .to_owned(),
+            ));
         }
         // Idempotent early return prevents parallel complete calls from re-reading 32 MiB objects (M10).
         if asset.status == "active" {
@@ -317,13 +340,18 @@ impl MediaService {
             .is_some_and(|a| a.status == "pending"))
     }
 
-    pub async fn is_object_active(&self, key: &str) -> Result<bool, AppError> {
+    pub async fn active_mime_type(&self, key: &str) -> Result<Option<String>, AppError> {
         Ok(self
             .repo
             .find_by_object_key(key)
             .await
             .map_err(AppError::Internal)?
-            .is_some_and(|a| a.status == "active"))
+            .filter(|a| a.status == "active")
+            .map(|a| a.mime_type))
+    }
+
+    pub async fn is_object_active(&self, key: &str) -> Result<bool, AppError> {
+        Ok(self.active_mime_type(key).await?.is_some())
     }
 
     pub async fn list(
@@ -463,7 +491,10 @@ impl MediaService {
 
 fn validate_header_magic(kind: &str, mime_type: &str, bytes: &[u8]) -> Option<String> {
     if kind == "model3d_mesh" {
-        if bytes.len() >= 4 && &bytes[0..4] == b"glTF" {
+        if mime_type == "model/gltf-binary" {
+            if !(bytes.len() >= 4 && &bytes[0..4] == b"glTF") {
+                return Some("File .glb harus diawali header biner glTF.".to_owned());
+            }
             return None;
         }
         if mime_type == "model/gltf+json" {

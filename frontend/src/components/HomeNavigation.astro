@@ -18,6 +18,11 @@ const active = (href:string) => (href==='/' ? currentPath==='/' : currentPath.st
     <nav class="drawer-links" aria-label="Navigasi ponsel">
       {navigation.map(({title,href})=><a href={href} aria-current={active(href)}>{title}<svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>)}
     </nav>
+    <div class="drawer-sub-links" aria-label="Akses cepat">
+      <a href="/katalog/">Katalog Properti</a>
+      <a href="/promo/">Promo</a>
+      <a href="/brosur/">Brosur & Peta</a>
+    </div>
     <a class="drawer-cta" href={booking} target="_blank" rel="noopener">Atur kunjungan <svg class="nav-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
   </div>
 </dialog>

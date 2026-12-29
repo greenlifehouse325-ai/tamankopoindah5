@@ -1,5 +1,5 @@
 import { photo } from './estate';
-import { catalogData } from './source';
+import { onCatalogChange, type ExportCatalog } from './source';
 
 type Destination = {
   group: string;
@@ -83,19 +83,7 @@ const fallbackDestinations: Destination[] = [
   },
 ];
 
-export const destinations: Destination[] = catalogData.destinations?.length
-  ? catalogData.destinations.map((d) => ({
-      group: d.facility_slug,
-      label: d.label,
-      address: d.address,
-      query: d.query,
-      placeId: d.place_id ?? undefined,
-      image: photo(d.image),
-      alt: d.alt,
-      position: d.position ?? undefined,
-      wide: d.is_wide ?? false,
-    }))
-  : fallbackDestinations;
+export let destinations: Destination[] = fallbackDestinations;
 
 type Landmark = { nearby: [string, string][]; extra: string; caption: string };
 const fallbackLandmarks: Partial<Record<string, Landmark>> = {
@@ -122,11 +110,31 @@ const fallbackLandmarks: Partial<Record<string, Landmark>> = {
   },
 };
 
-export const landmarks: Partial<Record<string, Landmark>> = catalogData.landmarks?.length
-  ? Object.fromEntries(
-      catalogData.landmarks.map((l) => [
-        l.facility_slug,
-        { nearby: Array.isArray(l.nearby) ? l.nearby : [], extra: l.extra, caption: l.caption },
-      ]),
-    )
-  : fallbackLandmarks;
+export let landmarks: Partial<Record<string, Landmark>> = fallbackLandmarks;
+
+function syncPlaces(next: ExportCatalog) {
+  destinations = next.destinations?.length
+    ? next.destinations.map((d) => ({
+        group: d.facility_slug,
+        label: d.label,
+        address: d.address,
+        query: d.query,
+        placeId: d.place_id ?? undefined,
+        image: photo(d.image),
+        alt: d.alt,
+        position: d.position ?? undefined,
+        wide: d.is_wide ?? false,
+      }))
+    : fallbackDestinations;
+
+  landmarks = next.landmarks?.length
+    ? Object.fromEntries(
+        next.landmarks.map((l) => [
+          l.facility_slug,
+          { nearby: Array.isArray(l.nearby) ? l.nearby : [], extra: l.extra, caption: l.caption },
+        ]),
+      )
+    : fallbackLandmarks;
+}
+
+onCatalogChange(syncPlaces);

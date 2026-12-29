@@ -84,6 +84,8 @@ export default function ContactForm({ contact, clusters }: Props) {
       setSelected(['Pengelolaan kawasan']);
     } else if (topic === 'usaha') {
       setSelected(['Ruang usaha']);
+    } else if (topic === 'rumah') {
+      setSelected(['Pilihan rumah']);
     }
     if (chosen) {
       setCluster(chosen.slug);
@@ -200,7 +202,7 @@ export default function ContactForm({ contact, clusters }: Props) {
         </details>
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', marginTop: '14px', cursor: 'pointer' }}>
           <input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} style={{ width: 'auto', marginTop: '3px' }} />
-          <span>Saya bersedia dihubungi tim pemasaran Taman Kopo Indah terkait pesan ini.</span>
+          <span>Saya bersedia dihubungi tim pemasaran Taman Kopo Indah terkait pesan ini sesuai <button type="button" data-open-privacy onClick={event => { event.preventDefault(); event.stopPropagation(); window.dispatchEvent(new CustomEvent('tki:open-privacy', { detail: { trigger: event.currentTarget } })); }} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' }}>Kebijakan Privasi</button>.</span>
         </label>
         {submitState.kind === 'error' && <p role="alert" style={{ color: '#991b1b', fontSize: '13px', marginTop: '10px' }}>{submitState.text}</p>}
         <div className="contact-form-submit">

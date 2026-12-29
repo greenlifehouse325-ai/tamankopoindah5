@@ -5,6 +5,12 @@
   "buildCommand": "npm run check --workspace frontend && npm run build --workspace frontend && node scripts/check-site.mjs",
   "outputDirectory": "frontend/dist",
   "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://backend-tki-production.up.railway.app/api/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/_astro/(.*)",
@@ -67,7 +73,7 @@
         },
         {
           "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
+          "value": "max-age=31536000"
         },
         {
           "key": "Content-Security-Policy",
