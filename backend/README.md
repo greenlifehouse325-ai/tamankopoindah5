@@ -455,3 +455,13 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+---
+
+<div align="center">
+  <sub>TAMAN KOPO INDAH V &#183; <code>backend-tki</code></sub><br>
+  <a href="https://github.com/greenlifehouse325-ai/tamankopoindah5">Monorepo</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/website-tki">website-tki</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/dashboard-tki">dashboard-tki</a> &#183;
+  <strong>backend-tki</strong>
+</div>

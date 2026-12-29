@@ -707,7 +707,7 @@ Sesuai [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md), jangan pern
 
 <div align="center">
   <sub>TAMAN KOPO INDAH V &#183; <code>tamankopoindah5</code> &#183; UNLICENSED</sub><br>
-  <a href="https://github.com/greenlifehouse325-ai/website-tki">website-tki</a> &#183;
-  <a href="https://github.com/greenlifehouse325-ai/dashboard-tki">dashboard-tki</a> &#183;
-  <a href="https://github.com/greenlifehouse325-ai/backend-tki">backend-tki</a>
+  <a href="https://github.com/arieffajar2552-code/website-tki">website-tki</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/dashboard-tki">dashboard-tki</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/backend-tki">backend-tki</a>
 </div>

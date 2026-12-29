@@ -141,3 +141,13 @@ node scripts/prepare-videos.mjs D:\Asset_web
 - **Kontak & konten di mode statis vs SSR:** pada produksi dinamis Railway (`ASTRO_OUTPUT=server`), perubahan konten tampil otomatis setelah TTL 3 detik di `middleware.ts`. Jika menjalankan build statis lokal/Vercel, `live-sync.ts` hanya memperbarui kontak langsung di browser, sedangkan halaman statis baru ikut berubah setelah build ulang.
 - **Form kontak cuma buka WhatsApp/email:** cek respons `POST /api/inquiries` (rate limit `5/menit/IP`) dan rewrite `/api/*`.
 - **Cek tur gagal saat `API_URL` aktif:** pastikan model berstatus published, `cluster_slug = 'gardenville'`, `format = 'tki_bin_v1'`, dan grid walkable cocok dengan [src/data/walkable.json](src/data/walkable.json).
+
+---
+
+<div align="center">
+  <sub>TAMAN KOPO INDAH V &#183; <code>website-tki</code></sub><br>
+  <a href="https://github.com/greenlifehouse325-ai/tamankopoindah5">Monorepo</a> &#183;
+  <strong>website-tki</strong> &#183;
+  <a href="https://github.com/arieffajar2552-code/dashboard-tki">dashboard-tki</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/backend-tki">backend-tki</a>
+</div>

@@ -115,3 +115,13 @@ Catatan produksi:
 - `Caddyfile` memasang `X-Robots-Tag: noindex, nofollow`, hanya mem-proxy `/api/*` (bukan `/api-docs/*`), dan saat ini masih memakai `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` (berbeda dari backend & root `vercel.json` yang memakai `max-age=31536000`).
 - Tautan `/api/docs` di [AdminShell.tsx](src/components/AdminShell.tsx) dan [SettingsPage.tsx](src/pages/SettingsPage.tsx) sudah dibungkus `import.meta.env.DEV`, jadi tidak muncul di build produksi.
 - Deploy backend lebih dulu sebelum merilis form baru di dashboard karena endpoint backend memakai `#[serde(deny_unknown_fields)]`.
+
+---
+
+<div align="center">
+  <sub>TAMAN KOPO INDAH V &#183; <code>dashboard-tki</code></sub><br>
+  <a href="https://github.com/greenlifehouse325-ai/tamankopoindah5">Monorepo</a> &#183;
+  <a href="https://github.com/arieffajar2552-code/website-tki">website-tki</a> &#183;
+  <strong>dashboard-tki</strong> &#183;
+  <a href="https://github.com/arieffajar2552-code/backend-tki">backend-tki</a>
+</div>
