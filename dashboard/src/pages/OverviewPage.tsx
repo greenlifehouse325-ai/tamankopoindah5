@@ -99,48 +99,91 @@ function HairlineTooltip({
   );
 }
 
-function ReadinessGauge({ pct, isDark }: { pct: number; isDark: boolean }) {
+function ReadinessGauge({ pct, isDark, replayKey }: { pct: number; isDark: boolean; replayKey: number }) {
   const clamped = Math.max(0, Math.min(100, pct));
-  const r = 38;
-  const startAngle = Math.PI * 1.08;
-  const endAngle = Math.PI * 1.92;
-  const span = endAngle - startAngle;
-  const needleAngle = startAngle + (clamped / 100) * span;
-  const cx = 50;
-  const cy = 48;
-  const arcX = (a: number) => cx + r * Math.cos(a);
-  const arcY = (a: number) => cy + r * Math.sin(a);
-  const trackD = `M ${arcX(startAngle).toFixed(1)} ${arcY(startAngle).toFixed(1)} A ${r} ${r} 0 0 1 ${arcX(endAngle).toFixed(1)} ${arcY(endAngle).toFixed(1)}`;
-  const activeD = `M ${arcX(startAngle).toFixed(1)} ${arcY(startAngle).toFixed(1)} A ${r} ${r} 0 0 1 ${arcX(needleAngle).toFixed(1)} ${arcY(needleAngle).toFixed(1)}`;
-  const nx = cx + (r - 10) * Math.cos(needleAngle);
-  const ny = cy + (r - 10) * Math.sin(needleAngle);
+  const [animPct, setAnimPct] = useState(0);
+
+  useEffect(() => {
+    setAnimPct(0);
+    const raf1 = window.requestAnimationFrame(() => {
+      const raf2 = window.requestAnimationFrame(() => setAnimPct(clamped));
+      return raf2;
+    });
+    return () => window.cancelAnimationFrame(raf1);
+  }, [clamped, replayKey]);
+
+  const r = 42;
+  const cx = 60;
+  const cy = 54;
+  const startDeg = 185;
+  const sweepDeg = 170;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const pt = (deg: number, radius: number) => ({
+    x: cx + radius * Math.cos(toRad(deg)),
+    y: cy + radius * Math.sin(toRad(deg)),
+  });
+  const start = pt(startDeg, r);
+  const end = pt(startDeg + sweepDeg, r);
+  const trackD = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} A ${r} ${r} 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  const arcLen = (sweepDeg / 360) * 2 * Math.PI * r;
+  const dashOffset = arcLen * (1 - animPct / 100);
+  const needleRot = -85 + (animPct / 100) * 170;
+  const ticks = [0, 25, 50, 75, 100];
 
   return (
-    <svg viewBox="0 0 100 60" className="h-[60px] w-[100px] shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 120 68" className="h-[74px] w-[128px] shrink-0" aria-hidden="true">
+      {/* Subtle outer tick marks */}
+      {ticks.map((t) => {
+        const deg = startDeg + (t / 100) * sweepDeg;
+        const p1 = pt(deg, r + 7);
+        const p2 = pt(deg, r + 11);
+        return (
+          <line
+            key={t}
+            x1={p1.x}
+            y1={p1.y}
+            x2={p2.x}
+            y2={p2.y}
+            stroke={isDark ? 'rgba(148,163,184,0.35)' : '#94a3b8'}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        );
+      })}
+      {/* Soft track */}
       <path
         d={trackD}
         fill="none"
-        stroke={isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0'}
-        strokeWidth="8"
+        stroke={isDark ? 'rgba(148,163,184,0.18)' : '#e2e8f0'}
+        strokeWidth="9"
         strokeLinecap="round"
       />
+      {/* Animated active blue progress arc */}
       <path
-        d={activeD}
+        d={trackD}
         fill="none"
         stroke="#2563eb"
-        strokeWidth="8"
+        strokeWidth="9"
         strokeLinecap="round"
+        strokeDasharray={arcLen}
+        strokeDashoffset={dashOffset}
+        style={{ transition: 'stroke-dashoffset 880ms cubic-bezier(0.22, 1, 0.36, 1)' }}
       />
-      <line
-        x1={cx}
-        y1={cy}
-        x2={nx}
-        y2={ny}
-        stroke={isDark ? '#f8fafc' : '#0f172a'}
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <circle cx={cx} cy={cy} r="4" fill={isDark ? '#0f172a' : '#ffffff'} stroke="#2563eb" strokeWidth="2.2" />
+      {/* Rotating precision speedometer needle */}
+      <g
+        style={{
+          transform: `rotate(${needleRot}deg)`,
+          transformOrigin: `${cx}px ${cy}px`,
+          transition: 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
+        <path
+          d={`M ${cx - 2.6} ${cy} L ${cx} ${cy - (r - 9)} L ${cx + 2.6} ${cy} Z`}
+          fill={isDark ? '#f8fafc' : '#0f172a'}
+        />
+      </g>
+      <circle cx={cx} cy={cy} r="6" fill={isDark ? '#0f172a' : '#ffffff'} stroke="#2563eb" strokeWidth="2.5" />
+      <circle cx={cx} cy={cy} r="2.2" fill="#2563eb" />
     </svg>
   );
 }
@@ -288,8 +331,6 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   );
 
   const totalUnits = stats?.unitsCount ?? 0;
-  const soldUnits = stats?.soldUnitsCount ?? 0;
-  const availableUnits = Math.max(0, totalUnits - soldUnits);
 
   const distributionData = useMemo(
     () => [
@@ -558,7 +599,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     {totalUnits}
                   </span>
                   <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    unit aktif · <strong className="text-blue-700 dark:text-sky-300">{availableUnits} siap jual</strong> · {soldUnits} terjual
+                    unit aktif
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
@@ -633,10 +674,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   %
                 </span>
               </div>
-              <ReadinessGauge pct={readinessPct} isDark={isDark} />
+              <ReadinessGauge pct={readinessPct} isDark={isDark} replayKey={chartReplayKey} />
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-2.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {pendingCount > 0
                 ? `${pendingCount} perubahan siap disinkronkan ke website utama.`
                 : totalUnpublished > 0
@@ -654,19 +695,17 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 onNavigate('guide');
               }
             }}
-            className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/10 dark:bg-[#161c26] dark:text-white"
+            className="mt-4 inline-flex w-fit cursor-pointer items-center gap-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-800 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
           >
-            <span className="inline-flex min-w-0 items-center gap-2 truncate">
-              {pendingCount > 0 && canWriteContent ? (
-                <Rocket className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
-              ) : (
-                <BookOpen className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
-              )}
-              <span className="truncate">
-                {pendingCount > 0 && canWriteContent ? 'Terbitkan sekarang' : 'Panduan & Bantuan'}
-              </span>
+            {pendingCount > 0 && canWriteContent ? (
+              <Rocket className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span>
+              {pendingCount > 0 && canWriteContent ? 'Terbitkan sekarang' : 'Panduan & Bantuan'}
             </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
           </button>
         </section>
       </div>
