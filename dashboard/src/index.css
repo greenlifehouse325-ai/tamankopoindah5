@@ -394,8 +394,7 @@ main {
 }
 
 .tki-sidebar-desktop {
-  overflow: hidden;
-  contain: layout style paint;
+  contain: layout;
   transform: translate3d(0, 0, 0);
   will-change: width;
   transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
