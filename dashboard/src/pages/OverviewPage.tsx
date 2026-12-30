@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -188,25 +188,49 @@ function ReadinessGauge({ pct, isDark, replayKey }: { pct: number; isDark: boole
   );
 }
 
+type OverviewDraftCache = {
+  ts: number;
+  clusters: ClusterDetail[];
+  publishedTotals: { total: number; published: number };
+  draftCounts: {
+    clusters: number;
+    facilities: number;
+    articles: number;
+    models3d: number;
+    resources: number;
+    pendingMedia: number;
+  };
+};
+
+// Short cache stops rapid reloads / tab switches from firing 9 parallel API calls and hitting 429
+let overviewCache: OverviewDraftCache | null = null;
+const OVERVIEW_CACHE_TTL_MS = 30_000;
+
 export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void }) {
   const { stats, refreshStats, hasPermission, showToast, confirmAction } = useAdmin();
   const { isDark } = useAdminTheme();
 
-  const [clusters, setClusters] = useState<ClusterDetail[]>([]);
+  const [clusters, setClusters] = useState<ClusterDetail[]>(() => overviewCache?.clusters ?? []);
   const [chartMode, setChartMode] = useState<ChartMode>('units');
   const [refreshing, setRefreshing] = useState(false);
   const [chartReplayKey, setChartReplayKey] = useState(0);
+  const lastManualRefreshRef = useRef(0);
   const [publishing, setPublishing] = useState(false);
   const [reminderExpanded, setReminderExpanded] = useState(false);
-  const [draftCounts, setDraftCounts] = useState({
-    clusters: 0,
-    facilities: 0,
-    articles: 0,
-    models3d: 0,
-    resources: 0,
-    pendingMedia: 0,
-  });
-  const [publishedTotals, setPublishedTotals] = useState({ total: 0, published: 0 });
+  const [draftCounts, setDraftCounts] = useState(
+    () =>
+      overviewCache?.draftCounts ?? {
+        clusters: 0,
+        facilities: 0,
+        articles: 0,
+        models3d: 0,
+        resources: 0,
+        pendingMedia: 0,
+      },
+  );
+  const [publishedTotals, setPublishedTotals] = useState(
+    () => overviewCache?.publishedTotals ?? { total: 0, published: 0 },
+  );
   const [localDrafts, setLocalDrafts] = useState<SavedDraftSummary[]>([]);
   const [dismissedSig, setDismissedSig] = useState<string | null>(() => getDismissedReminderSig());
 
@@ -217,12 +241,29 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const canReadAudit = hasPermission('audit:read');
 
   const loadDetails = useCallback(async (manual = false) => {
+    const now = Date.now();
+    // 4s cooldown on manual Segarkan prevents hitting rate limit while still replaying every chart animation!
+    if (manual && now - lastManualRefreshRef.current < 4_000) {
+      setChartReplayKey((k) => k + 1);
+      showToast('Grafik diperbarui dari data terbaru.', 'info');
+      return;
+    }
+    if (!manual && overviewCache && now - overviewCache.ts < OVERVIEW_CACHE_TTL_MS) {
+      setClusters(overviewCache.clusters);
+      setPublishedTotals(overviewCache.publishedTotals);
+      setDraftCounts(overviewCache.draftCounts);
+      setLocalDrafts(listSavedDrafts());
+      return;
+    }
+    if (manual) lastManualRefreshRef.current = now;
     setRefreshing(true);
     try {
       setLocalDrafts(listSavedDrafts());
-      await refreshStats();
+      if (manual) {
+        await refreshStats();
+      }
       const [clusterList, articles, facilities, brochures, videos, faqs, models, pendingMedia] = await Promise.all([
-        canReadContent ? apiFetch<ClusterDetail[]>('/api/v1/admin/clusters').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<ClusterDetail[]>('/api/v1/admin/clusters').catch(() => overviewCache?.clusters ?? []) : Promise.resolve([]),
         canReadContent ? apiFetch<ArticleDetail[]>('/api/v1/admin/articles').catch(() => []) : Promise.resolve([]),
         canReadContent ? apiFetch<FacilityRecord[]>('/api/v1/admin/facilities').catch(() => []) : Promise.resolve([]),
         canReadContent ? apiFetch<BrochureRecord[]>('/api/v1/admin/brochures').catch(() => []) : Promise.resolve([]),
@@ -235,7 +276,6 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               .catch(() => 0)
           : Promise.resolve(0),
       ]);
-      setClusters(clusterList);
       const totalItems =
         clusterList.length + articles.length + facilities.length + brochures.length + videos.length + faqs.length + models.length;
       const pubItems =
@@ -246,8 +286,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         videos.filter((v) => v.is_published).length +
         faqs.filter((f) => f.is_published).length +
         models.filter((m) => m.is_published).length;
-      setPublishedTotals({ total: totalItems, published: pubItems });
-      setDraftCounts({
+      const nextPublished = { total: totalItems, published: pubItems };
+      const nextDraftCounts = {
         clusters: clusterList.filter((c) => !c.is_published).length,
         facilities: facilities.filter((f) => !f.is_published).length,
         articles: articles.filter((a) => !a.is_published).length,
@@ -257,7 +297,16 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           videos.filter((v) => !v.is_published).length +
           faqs.filter((f) => !f.is_published).length,
         pendingMedia,
-      });
+      };
+      overviewCache = {
+        ts: Date.now(),
+        clusters: clusterList,
+        publishedTotals: nextPublished,
+        draftCounts: nextDraftCounts,
+      };
+      setClusters(clusterList);
+      setPublishedTotals(nextPublished);
+      setDraftCounts(nextDraftCounts);
       setChartReplayKey((k) => k + 1);
       if (manual) {
         showToast('Data dan grafik berhasil disegarkan.');
@@ -271,6 +320,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     setPublishing(true);
     try {
       await apiFetch('/api/v1/admin/sync/publish', { method: 'POST', body: '{}' });
+      overviewCache = null;
       setDismissedReminderSig(null);
       setDismissedSig(null);
       showToast('Perubahan berhasil dikirim ke proses publikasi website.');
@@ -789,10 +839,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           </div>
 
           <div className="relative min-h-[235px] w-full flex-1">
-            <div className="absolute inset-0">
+            <div key={`${chartMode}-${chartReplayKey}`} className="tki-bars-anim absolute inset-0">
             {chartMode === 'distribution' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart key={`dist-${chartReplayKey}`} data={distributionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                <BarChart data={distributionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis width={30} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
@@ -800,7 +850,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
                     content={<HairlineTooltip />}
                   />
-                  <Bar dataKey="total" name="Total" isAnimationActive animationDuration={700} animationEasing="ease-out" radius={[8, 8, 0, 0]} maxBarSize={56}>
+                  <Bar dataKey="total" name="Total" isAnimationActive={false} radius={[8, 8, 0, 0]} maxBarSize={56}>
                     {distributionData.map((entry, idx) => (
                       <Cell
                         key={entry.name}
@@ -835,9 +885,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <Bar
                     dataKey="Tersedia"
                     stackId="u"
-                    isAnimationActive
-                    animationDuration={700}
-                    animationEasing="ease-out"
+                    isAnimationActive={false}
                     fill={isDark ? '#e2e8f0' : '#0f172a'}
                     radius={[8, 8, 0, 0]}
                     maxBarSize={68}
@@ -845,9 +893,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <Bar
                     dataKey="Terjual"
                     stackId="u"
-                    isAnimationActive
-                    animationDuration={700}
-                    animationEasing="ease-out"
+                    isAnimationActive={false}
                     fill="#2563eb"
                     radius={[8, 8, 0, 0]}
                     maxBarSize={68}
@@ -866,18 +912,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   />
                   <Bar
                     dataKey="Rata LB"
-                    isAnimationActive
-                    animationDuration={650}
-                    animationEasing="ease-out"
+                    isAnimationActive={false}
                     fill={isDark ? '#e2e8f0' : '#0f172a'}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
                   />
                   <Bar
                     dataKey="Rata LT"
-                    isAnimationActive
-                    animationDuration={650}
-                    animationEasing="ease-out"
+                    isAnimationActive={false}
                     fill="#0ea5e9"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}

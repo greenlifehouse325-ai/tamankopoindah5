@@ -49,7 +49,7 @@ function readHashRoute(): RouteKey {
 }
 
 function DashboardRouter() {
-  const { user, authReady, hasPermission, onSessionCleared } = useAdmin();
+  const { user, authReady, authTransientError, retrySessionCheck, hasPermission, onSessionCleared } = useAdmin();
   const [route, setRouteState] = useState<RouteKey>(() => readHashRoute());
 
   const setRoute = useCallback((next: RouteKey) => {
@@ -89,6 +89,31 @@ function DashboardRouter() {
         <p className="text-xs font-medium text-[#526072] dark:text-slate-400">
           Memverifikasi sesi admin...
         </p>
+      </div>
+    );
+  }
+
+  if (authTransientError && !user) {
+    return (
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#f4f9ff] px-6 text-center text-[#0f172a] dark:bg-[#090d12] dark:text-[#f8fafc]">
+        <div className="max-w-sm rounded-3xl border border-slate-200 bg-white p-7 shadow-sm dark:border-white/10 dark:bg-[#11161e]">
+          <h1 className="font-[family-name:var(--font-display)] text-lg font-bold">
+            Koneksi Dibatasi Sementara
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            {authTransientError}
+          </p>
+          <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            Sesi login Anda tetap aman dan tidak perlu masuk ulang.
+          </p>
+          <button
+            type="button"
+            onClick={retrySessionCheck}
+            className="mt-5 inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#0f172a] px-6 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+          >
+            Coba Lagi
+          </button>
+        </div>
       </div>
     );
   }

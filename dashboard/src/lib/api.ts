@@ -12,7 +12,8 @@ export class ApiError extends Error {
   }
 }
 
-let refreshPromise: Promise<boolean> | null = null;
+type RefreshResult = 'ok' | 'unauthorized' | 'retryable';
+let refreshPromise: Promise<RefreshResult> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 
 export function setUnauthorizedHandler(fn: (() => void) | null) {
@@ -25,7 +26,7 @@ const NO_REFRESH_PATHS = new Set([
   '/api/v1/auth/logout',
 ]);
 
-async function attemptRefresh(): Promise<boolean> {
+async function attemptRefresh(): Promise<RefreshResult> {
   if (!refreshPromise) {
     refreshPromise = fetch(`${API_BASE}/api/v1/auth/refresh`, {
       method: 'POST',
@@ -33,8 +34,12 @@ async function attemptRefresh(): Promise<boolean> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
     })
-      .then((res) => res.ok || res.status === 409)
-      .catch(() => false)
+      .then((res): RefreshResult => {
+        if (res.ok || res.status === 409) return 'ok';
+        if (res.status === 429 || res.status >= 500) return 'retryable';
+        return 'unauthorized';
+      })
+      .catch((): RefreshResult => 'retryable')
       .finally(() => {
         refreshPromise = null;
       });
@@ -64,11 +69,18 @@ export async function apiFetch<T>(
 
   const cleanPath = path.split('?')[0] ?? path;
   if (res.status === 401 && retryOn401 && !NO_REFRESH_PATHS.has(cleanPath)) {
-    const refreshed = await attemptRefresh();
-    if (refreshed) {
+    const refreshResult = await attemptRefresh();
+    if (refreshResult === 'ok') {
       return apiFetch<T>(path, options, false);
     }
-    unauthorizedHandler?.();
+    if (refreshResult === 'unauthorized') {
+      unauthorizedHandler?.();
+    } else {
+      throw new ApiError(
+        429,
+        'Server sedang membatasi permintaan sementara. Tunggu sebentar lalu coba lagi (sesi Anda tetap aman).',
+      );
+    }
   }
 
   if (res.status === 204) {

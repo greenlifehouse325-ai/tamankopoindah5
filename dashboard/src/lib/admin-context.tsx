@@ -44,6 +44,8 @@ interface ActiveConfirm extends ConfirmOptions {
 interface AdminContextValue {
   user: AuthPrincipal | null;
   authReady: boolean;
+  authTransientError: string | null;
+  retrySessionCheck: () => void;
   isDark: boolean;
   toggleTheme: (origin?: { clientX: number; clientY: number }) => void;
   setDarkTheme: (val: boolean) => void;
@@ -77,6 +79,8 @@ const AdminContext = createContext<AdminContextValue | null>(null);
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthPrincipal | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authTransientError, setAuthTransientError] = useState<string | null>(null);
+  const [authCheckNonce, setAuthCheckNonce] = useState(0);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [publishingWebsite, setPublishingWebsite] = useState(false);
   const [publishPromptCount, setPublishPromptCount] = useState<number | null>(null);
@@ -271,19 +275,36 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshStats, showToast]);
 
+  const retrySessionCheck = useCallback(() => {
+    setAuthTransientError(null);
+    setAuthReady(false);
+    setAuthCheckNonce((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     let active = true;
     apiFetch<AuthPrincipal>('/api/v1/auth/me')
       .then((profile) => {
         if (!active) return;
         hadUserRef.current = true;
+        setAuthTransientError(null);
         setUser(profile);
         void refreshStats();
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        hadUserRef.current = false;
-        setUser(null);
+        // Only treat real 401/403 as logged out. Never kick the admin out on 429 rate-limit or network blip!
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          hadUserRef.current = false;
+          setAuthTransientError(null);
+          setUser(null);
+        } else {
+          setAuthTransientError(
+            err instanceof Error
+              ? err.message
+              : 'Koneksi ke server sedang sibuk. Tunggu beberapa detik lalu coba lagi.',
+          );
+        }
       })
       .finally(() => {
         if (active) setAuthReady(true);
@@ -291,7 +312,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [refreshStats]);
+  }, [refreshStats, authCheckNonce]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -408,6 +429,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       authReady,
+      authTransientError,
+      retrySessionCheck,
       isDark,
       toggleTheme,
       setDarkTheme: (val: boolean) => setIsDark(val),
@@ -438,6 +461,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     [
       user,
       authReady,
+      authTransientError,
+      retrySessionCheck,
       isDark,
       toggleTheme,
       login,
