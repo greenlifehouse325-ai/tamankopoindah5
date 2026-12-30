@@ -152,6 +152,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const [clusters, setClusters] = useState<ClusterDetail[]>([]);
   const [chartMode, setChartMode] = useState<ChartMode>('units');
   const [refreshing, setRefreshing] = useState(false);
+  const [chartReplayKey, setChartReplayKey] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [reminderExpanded, setReminderExpanded] = useState(false);
   const [draftCounts, setDraftCounts] = useState({
@@ -172,7 +173,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const canReadModels = hasPermission('models3d:read');
   const canReadAudit = hasPermission('audit:read');
 
-  const loadDetails = useCallback(async () => {
+  const loadDetails = useCallback(async (manual = false) => {
     setRefreshing(true);
     try {
       setLocalDrafts(listSavedDrafts());
@@ -214,10 +215,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           faqs.filter((f) => !f.is_published).length,
         pendingMedia,
       });
+      setChartReplayKey((k) => k + 1);
+      if (manual) {
+        showToast('Data dan grafik berhasil disegarkan.');
+      }
     } finally {
       setRefreshing(false);
     }
-  }, [refreshStats, canReadContent, canReadModels, canReadMedia]);
+  }, [refreshStats, canReadContent, canReadModels, canReadMedia, showToast]);
 
   const handlePublishWebsite = async () => {
     setPublishing(true);
@@ -406,7 +411,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void loadDetails()}
+            onClick={() => void loadDetails(true)}
             disabled={refreshing}
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
           >
@@ -766,15 +771,15 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             <div className="absolute inset-0">
             {chartMode === 'distribution' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart key="dist" data={distributionData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart key={`dist-${chartReplayKey}`} data={distributionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis width={28} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis width={30} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
                     content={<HairlineTooltip />}
                   />
-                  <Bar dataKey="total" name="Total" isAnimationActive animationDuration={650} animationEasing="ease-out" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  <Bar dataKey="total" name="Total" isAnimationActive animationDuration={700} animationEasing="ease-out" radius={[8, 8, 0, 0]} maxBarSize={56}>
                     {distributionData.map((entry, idx) => (
                       <Cell
                         key={entry.name}
@@ -798,10 +803,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               </div>
             ) : chartMode === 'units' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart key="units" data={clusterChartData} barGap={6} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart key={`units-${chartReplayKey}`} data={clusterChartData} barGap={6} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis width={28} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
+                  <YAxis width={30} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
                   <Tooltip
                     cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
                     content={<HairlineTooltip unit=" unit" />}
@@ -810,27 +815,27 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     dataKey="Tersedia"
                     stackId="u"
                     isAnimationActive
-                    animationDuration={650}
+                    animationDuration={700}
                     animationEasing="ease-out"
                     fill={isDark ? '#e2e8f0' : '#0f172a'}
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={48}
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={68}
                   />
                   <Bar
                     dataKey="Terjual"
                     stackId="u"
                     isAnimationActive
-                    animationDuration={650}
+                    animationDuration={700}
                     animationEasing="ease-out"
                     fill="#2563eb"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={48}
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={68}
                   />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart key="area" data={clusterChartData} barGap={6} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart key={`area-${chartReplayKey}`} data={clusterChartData} barGap={6} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis width={36} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
@@ -893,23 +898,24 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           </div>
 
           <div className="my-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
-            <div className="relative mx-auto h-[230px] w-full max-w-[250px] sm:col-span-6 xl:h-[290px] xl:max-w-[300px]">
+            <div className="relative mx-auto h-[245px] w-full max-w-[260px] sm:col-span-6 xl:h-[315px] xl:max-w-[320px]">
               {/* Subtle soft backing ring so donut feels framed & polished */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-[9%] rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
+                className="pointer-events-none absolute inset-[8%] rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
               />
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+                <PieChart key={`pie-${chartReplayKey}`}>
                   <Pie
                     data={compositionData.filter((d) => d.value > 0)}
                     dataKey="value"
                     nameKey="name"
                     isAnimationActive
-                    animationDuration={750}
+                    animationBegin={0}
+                    animationDuration={800}
                     animationEasing="ease-out"
                     innerRadius="58%"
-                    outerRadius="90%"
+                    outerRadius="92%"
                     paddingAngle={2.5}
                     stroke="none"
                   >
