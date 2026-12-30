@@ -785,13 +785,12 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 onClick={() => {
                   void (async () => {
                     const goAudit = await confirmAction({
-                      badgeText: 'Tidak Jadi Terbit',
-                      title: `Tidak jadi menerbitkan ${pendingCount} perubahan?`,
-                      description:
-                        'Data yang sudah disimpan tercatat langsung di database, sehingga server belum memiliki tombol batal massal otomatis. Anda bisa memeriksa dan mengembalikan item satu per satu lewat menu Riwayat, atau biarkan dulu tanpa diterbitkan.',
+                      badgeText: 'Belum Diterbitkan',
+                      title: 'Tidak jadi menerbitkan?',
+                      description: `${pendingCount} perubahan tetap tersimpan di server. Cek satu per satu lewat Riwayat Aktivitas.`,
                       confirmLabel: canReadAudit ? 'Buka Riwayat' : 'Tutup Pengingat',
                       cancelLabel: 'Tetap di Sini',
-                      tone: 'warning',
+                      tone: 'danger',
                     });
                     if (!goAudit) return;
                     if (canReadAudit) {

@@ -792,38 +792,62 @@ export function AdminShell({
 
       {/* Confirm Dialog */}
       {confirmDialog && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs">
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs"
+          onClick={() => resolveConfirm(false)}
+        >
           <div
-            className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
+            role="alertdialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className={`animate-modal-in w-full max-w-[400px] rounded-[30px] border p-8 text-center shadow-2xl ${
               isDark ? 'border-white/10 bg-tki-elev-1 text-white' : 'border-tki-ink/10 bg-white text-tki-ink'
             }`}
           >
+            <div
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ring-8 ${
+                confirmDialog.tone === 'danger'
+                  ? 'bg-rose-100 text-rose-600 ring-rose-50 dark:bg-rose-500/20 dark:text-rose-400 dark:ring-rose-500/10'
+                  : 'bg-amber-100 text-amber-600 ring-amber-50 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/10'
+              }`}
+            >
+              <AlertTriangle className="h-8 w-8 stroke-[2.2]" />
+            </div>
+
             {confirmDialog.badgeText && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                <AlertTriangle className="h-3 w-3" />
+              <p
+                className={`mt-5 text-[11px] font-bold tracking-[0.08em] uppercase ${
+                  confirmDialog.tone === 'danger'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-amber-700 dark:text-amber-300'
+                }`}
+              >
                 {confirmDialog.badgeText}
-              </span>
+              </p>
             )}
-            <h3 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold">
+
+            <h3 className={`${confirmDialog.badgeText ? 'mt-2' : 'mt-5'} font-[family-name:var(--font-display)] text-[20px] leading-snug font-bold tracking-tight`}>
               {confirmDialog.title}
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#6b7280] dark:text-zinc-300/65">
+
+            <p className="mx-auto mt-3 max-w-[300px] text-[13px] leading-relaxed text-slate-500 dark:text-slate-300/80">
               {confirmDialog.description}
             </p>
-            <div className="mt-5 flex justify-end gap-2">
+
+            <div className="mt-7 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => resolveConfirm(false)}
-                className="cursor-pointer rounded-full bg-[#f5f6f7] px-4 py-2 text-xs font-semibold text-tki-ink transition hover:bg-[#e8eaee] dark:bg-white/10 dark:text-white"
+                className="h-11 cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-4 text-xs font-semibold text-tki-ink transition hover:bg-slate-100 dark:border-white/12 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/12"
               >
                 {confirmDialog.cancelLabel ?? 'Batal'}
               </button>
               <button
                 type="button"
                 onClick={() => resolveConfirm(true)}
-                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition ${
+                className={`h-11 cursor-pointer rounded-full px-4 text-xs font-semibold transition ${
                   confirmDialog.tone === 'danger'
-                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    ? 'bg-rose-600 text-white shadow-[0_8px_18px_rgba(225,29,72,0.28)] hover:bg-rose-700'
                     : 'bg-tki-ink text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink dark:hover:bg-white'
                 }`}
               >
