@@ -1,10 +1,18 @@
 import { Edit3, Mail, MessageSquareText, Phone } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { DraftStatusBar } from '../components/DraftBanner';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatDateTime } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { CursorPage, InquiryRecord, UserBrief } from '../lib/types';
+
+interface InquiryDraft {
+  status: InquiryRecord['status'];
+  assignedTo: string;
+  notes: string;
+}
 
 const STATUS_TONE: Record<InquiryRecord['status'], 'amber' | 'neutral' | 'green'> = {
   new: 'amber',
@@ -45,6 +53,18 @@ export function InquiriesPage() {
   const [status, setStatus] = useState<InquiryRecord['status']>('new');
   const [assignedTo, setAssignedTo] = useState<string>('');
   const [notes, setNotes] = useState('');
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ savedAt: string; data: InquiryDraft } | null>(null);
+
+  const draftScope = editing ? `inquiry:${editing.id}` : 'inquiry:none';
+  const currentDraft = useMemo<InquiryDraft>(() => ({ status, assignedTo, notes }), [status, assignedTo, notes]);
+  useAutoSaveDraft({
+    enabled: editing !== null && pendingDraft === null,
+    scope: draftScope,
+    data: currentDraft,
+    hasContent: Boolean(notes.trim() || assignedTo || (editing && status !== editing.status)),
+    onSaved: setDraftSavedAt,
+  });
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(search.trim()), 250);
@@ -85,6 +105,9 @@ export function InquiriesPage() {
     setStatus(inq.status);
     setAssignedTo(inq.assigned_to ?? '');
     setNotes(inq.notes ?? '');
+    const saved = loadDraft<InquiryDraft>(`inquiry:${inq.id}`);
+    setPendingDraft(saved);
+    setDraftSavedAt(null);
   };
 
   const save = async (e: FormEvent) => {
@@ -100,6 +123,9 @@ export function InquiriesPage() {
           notes: notes.trim(),
         }),
       });
+      clearDraft(`inquiry:${editing.id}`);
+      setPendingDraft(null);
+      setDraftSavedAt(null);
       setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       showToast('Status prospek diperbarui.');
       setEditing(null);
@@ -215,6 +241,23 @@ export function InquiriesPage() {
       >
         {editing && (
           <form onSubmit={(e) => void save(e)} className="space-y-4">
+            <DraftStatusBar
+              savedAt={draftSavedAt}
+              pendingRestoreAt={pendingDraft?.savedAt ?? null}
+              onRestore={() => {
+                if (!pendingDraft) return;
+                setStatus(pendingDraft.data.status);
+                setAssignedTo(pendingDraft.data.assignedTo);
+                setNotes(pendingDraft.data.notes);
+                setDraftSavedAt(pendingDraft.savedAt);
+                setPendingDraft(null);
+              }}
+              onDiscard={() => {
+                clearDraft(draftScope);
+                setPendingDraft(null);
+                setDraftSavedAt(null);
+              }}
+            />
             <div className="rounded-2xl bg-[#f1efe9] p-3.5 text-xs dark:bg-white/[0.04]">
               <p className="font-semibold text-[#1d242c] dark:text-white">{editing.message}</p>
               <p className="mt-1 text-[11px] text-[#5b646f]">

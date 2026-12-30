@@ -1,9 +1,11 @@
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   Box,
   Building2,
   HardDrive,
+  History,
   MessageSquareText,
   Newspaper,
   Plus,
@@ -29,7 +31,18 @@ import { StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import type { RouteKey } from '../components/AdminShell';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatDateTime } from '../lib/api';
-import type { ClusterDetail } from '../lib/types';
+import { formatDraftTime, listSavedDrafts, type SavedDraftSummary } from '../lib/use-draft';
+import type {
+  ArticleDetail,
+  AssetRecord,
+  BrochureRecord,
+  ClusterDetail,
+  CursorPage,
+  FacilityRecord,
+  FaqRecord,
+  Model3dRecord,
+  VideoRecord,
+} from '../lib/types';
 
 type ChartMode = 'distribution' | 'units' | 'area';
 type ActivityTab = 'inquiries' | 'audit';
@@ -99,10 +112,20 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const [activityTab, setActivityTab] = useState<ActivityTab>('inquiries');
   const [refreshing, setRefreshing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [draftCounts, setDraftCounts] = useState({
+    clusters: 0,
+    facilities: 0,
+    articles: 0,
+    models3d: 0,
+    resources: 0,
+    pendingMedia: 0,
+  });
+  const [localDrafts, setLocalDrafts] = useState<SavedDraftSummary[]>([]);
 
   const canReadContent = hasPermission('content:read');
   const canWriteContent = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
+  const canReadModels = hasPermission('models3d:read');
   const canReadInquiries = hasPermission('inquiries:read');
   const canReadAudit = hasPermission('audit:read');
 
@@ -115,15 +138,38 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const loadDetails = useCallback(async () => {
     setRefreshing(true);
     try {
+      setLocalDrafts(listSavedDrafts());
       await refreshStats();
-      if (canReadContent) {
-        const list = await apiFetch<ClusterDetail[]>('/api/v1/admin/clusters').catch(() => []);
-        setClusters(list);
-      }
+      const [clusterList, articles, facilities, brochures, videos, faqs, models, pendingMedia] = await Promise.all([
+        canReadContent ? apiFetch<ClusterDetail[]>('/api/v1/admin/clusters').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<ArticleDetail[]>('/api/v1/admin/articles').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<FacilityRecord[]>('/api/v1/admin/facilities').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<BrochureRecord[]>('/api/v1/admin/brochures').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<VideoRecord[]>('/api/v1/admin/videos').catch(() => []) : Promise.resolve([]),
+        canReadContent ? apiFetch<FaqRecord[]>('/api/v1/admin/faqs').catch(() => []) : Promise.resolve([]),
+        canReadModels ? apiFetch<Model3dRecord[]>('/api/v1/admin/models3d').catch(() => []) : Promise.resolve([]),
+        canReadMedia
+          ? apiFetch<CursorPage<AssetRecord>>('/api/v1/admin/media?status=pending&limit=50')
+              .then((p) => p.items.length)
+              .catch(() => 0)
+          : Promise.resolve(0),
+      ]);
+      setClusters(clusterList);
+      setDraftCounts({
+        clusters: clusterList.filter((c) => !c.is_published).length,
+        facilities: facilities.filter((f) => !f.is_published).length,
+        articles: articles.filter((a) => !a.is_published).length,
+        models3d: models.filter((m) => !m.is_published).length,
+        resources:
+          brochures.filter((b) => !b.is_published).length +
+          videos.filter((v) => !v.is_published).length +
+          faqs.filter((f) => !f.is_published).length,
+        pendingMedia,
+      });
     } finally {
       setRefreshing(false);
     }
-  }, [refreshStats, canReadContent]);
+  }, [refreshStats, canReadContent, canReadModels, canReadMedia]);
 
   const handlePublishWebsite = async () => {
     setPublishing(true);
@@ -254,6 +300,21 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const gridStroke = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(18,20,23,0.06)';
   const axisTick = { fontSize: 11, fill: isDark ? '#9ca3af' : '#6b7280' };
 
+  const unpublishedItems = useMemo(
+    () =>
+      [
+        { key: 'clusters' as RouteKey, label: 'Klaster masih draf', count: draftCounts.clusters },
+        { key: 'facilities' as RouteKey, label: 'Fasilitas masih draf', count: draftCounts.facilities },
+        { key: 'articles' as RouteKey, label: 'Berita & promo masih draf', count: draftCounts.articles },
+        { key: 'models3d' as RouteKey, label: 'Tur 3D belum terbit', count: draftCounts.models3d },
+        { key: 'resources' as RouteKey, label: 'Brosur/Video/FAQ draf', count: draftCounts.resources },
+        { key: 'media' as RouteKey, label: 'File menunggu verifikasi', count: draftCounts.pendingMedia },
+      ].filter((item) => item.count > 0),
+    [draftCounts],
+  );
+  const totalUnpublished = unpublishedItems.reduce((sum, i) => sum + i.count, 0);
+  const hasReminder = Boolean(stats?.syncState?.dirty) || totalUnpublished > 0 || localDrafts.length > 0;
+
   return (
     <div className="space-y-5">
       {/* Compact Action Row + Sync State */}
@@ -311,6 +372,86 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           )}
         </div>
       </div>
+
+      {/* Pengingat Draf & Perubahan Belum Diterbitkan */}
+      {hasReminder && (
+        <section
+          role="status"
+          aria-label="Pengingat konten belum diterbitkan"
+          className="rounded-2xl border border-[#c4713b]/25 bg-[#faefe6] p-4 sm:p-5 dark:border-[#e39a62]/30 dark:bg-[#e39a62]/12"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c4713b]/15 text-[#9a5226] dark:bg-[#e39a62]/20 dark:text-[#f1b687]">
+                <AlertTriangle className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-bold text-[#7c3f18] dark:text-[#f6c49d]">
+                  Pengingat: Ada konten yang belum diterbitkan atau masih berupa draf
+                </h2>
+                <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#6e4a31] dark:text-zinc-200/85">
+                  {stats?.syncState?.dirty
+                    ? `${stats.syncState.pending_changes} perubahan belum dikirim ke website.`
+                    : 'Beberapa item masih tersimpan sebagai draf dan belum tampil ke pengunjung website.'}
+                </p>
+              </div>
+            </div>
+            {stats?.syncState?.dirty && canWriteContent && (
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => void handlePublishWebsite()}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#1d242c] px-4 text-[11px] font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c]"
+              >
+                <Rocket className="h-3.5 w-3.5" />
+                {publishing ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
+              </button>
+            )}
+          </div>
+
+          {unpublishedItems.length > 0 && (
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              {unpublishedItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigate(item.key)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#c4713b]/20 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-[#1d242c] transition hover:border-[#c4713b]/50 hover:bg-white dark:border-white/10 dark:bg-[#1c1f24] dark:text-zinc-100"
+                >
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c4713b] px-1 text-[10px] font-bold text-white">
+                    {item.count}
+                  </span>
+                  {item.label}
+                  <ArrowRight className="h-3 w-3 opacity-60" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {localDrafts.length > 0 && (
+            <div className="mt-3 border-t border-[#c4713b]/15 pt-3 dark:border-white/10">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#7c3f18] dark:text-[#f6c49d]">
+                <History className="h-3.5 w-3.5" />
+                Draf ketikan di perangkat ini ({localDrafts.length}) yang belum disimpan:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {localDrafts.map((d) => (
+                  <button
+                    key={d.scope}
+                    type="button"
+                    onClick={() => onNavigate(d.route)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[11px] font-medium text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-200"
+                  >
+                    <span className="font-semibold">{d.label}</span>
+                    <span className="text-[10px] text-[#5b646f] dark:text-zinc-400">({formatDraftTime(d.savedAt)})</span>
+                    <ArrowRight className="h-3 w-3 opacity-60" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Top 4 KPI Bento Cards: 3-color Slate Ink + Emerald + Terracotta */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -2,10 +2,25 @@ import { ArrowDown, ArrowUp, Edit3, MapPin, Plus, Trash2, X } from 'lucide-react
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
+import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, slugify } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { FacilityRecord } from '../lib/types';
+
+interface FacilityDraft {
+  step: number;
+  name: string;
+  slug: string;
+  fLabel: string;
+  desc: string;
+  image: string;
+  imageAssetId: string | null;
+  sortOrder: number;
+  items: string[];
+  published: boolean;
+}
 
 export function FacilitiesPage() {
   const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
@@ -31,6 +46,38 @@ export function FacilitiesPage() {
   const [published, setPublished] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ savedAt: string; data: FacilityDraft } | null>(null);
+  const [newDraftMeta, setNewDraftMeta] = useState<string | null>(() => loadDraft<FacilityDraft>('facility:new')?.savedAt ?? null);
+
+  const draftScope = editing ? `facility:${editing.id}` : 'facility:new';
+  const currentDraft = useMemo<FacilityDraft>(
+    () => ({ step, name, slug, fLabel, desc, image, imageAssetId, sortOrder, items, published }),
+    [step, name, slug, fLabel, desc, image, imageAssetId, sortOrder, items, published],
+  );
+  useAutoSaveDraft({
+    enabled: modal && pendingDraft === null,
+    scope: draftScope,
+    data: currentDraft,
+    hasContent: Boolean(name.trim() || desc.trim() || items.length > 0),
+    onSaved: (iso) => {
+      setDraftSavedAt(iso);
+      if (!editing) setNewDraftMeta(iso);
+    },
+  });
+
+  const applyDraft = (d: FacilityDraft) => {
+    setStep(d.step ?? 0);
+    setName(d.name ?? '');
+    setSlug(d.slug ?? '');
+    setFLabel(d.fLabel ?? 'Sekitar Kawasan');
+    setDesc(d.desc ?? '');
+    setImage(d.image || 'udara-127');
+    setImageAssetId(d.imageAssetId ?? null);
+    setSortOrder(d.sortOrder ?? 0);
+    setItems(Array.isArray(d.items) ? d.items : []);
+    setPublished(d.published ?? true);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -55,7 +102,7 @@ export function FacilitiesPage() {
     );
   }, [rows, search]);
 
-  const openModal = (item: FacilityRecord | null) => {
+  const openModal = (item: FacilityRecord | null, autoRestore = false) => {
     setEditing(item);
     setStep(0);
     setShowSlug(false);
@@ -69,6 +116,18 @@ export function FacilitiesPage() {
     setItems(item?.items ?? []);
     setNewPoint('');
     setPublished(item?.is_published ?? true);
+    const saved = loadDraft<FacilityDraft>(item ? `facility:${item.id}` : 'facility:new');
+    if (saved && autoRestore) {
+      applyDraft(saved.data);
+      setPendingDraft(null);
+      setDraftSavedAt(saved.savedAt);
+    } else if (saved) {
+      setPendingDraft(saved);
+      setDraftSavedAt(null);
+    } else {
+      setPendingDraft(null);
+      setDraftSavedAt(null);
+    }
     setModal(true);
   };
 
@@ -111,6 +170,10 @@ export function FacilitiesPage() {
         await apiFetch('/api/v1/admin/facilities', { method: 'POST', body: JSON.stringify(body) });
         showToast('Fasilitas ditambahkan.');
       }
+      clearDraft(draftScope);
+      if (!editing) setNewDraftMeta(null);
+      setPendingDraft(null);
+      setDraftSavedAt(null);
       setModal(false);
       await load();
       void refreshStats();
@@ -153,6 +216,19 @@ export function FacilitiesPage() {
       />
 
       <SearchFilterBar search={search} onSearchChange={setSearch} searchPlaceholder="Cari nama atau kategori fasilitas..." />
+
+      {canWrite && newDraftMeta && (
+        <SavedDraftCard
+          label="fasilitas baru"
+          savedAt={newDraftMeta}
+          onResume={() => openModal(null, true)}
+          onDiscard={() => {
+            clearDraft('facility:new');
+            setNewDraftMeta(null);
+            showToast('Draf fasilitas dihapus.', 'info');
+          }}
+        />
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.length === 0 ? (
@@ -211,6 +287,23 @@ export function FacilitiesPage() {
         submitLabel={editing ? 'Simpan Perubahan' : 'Simpan Fasilitas'}
         canProceed={stepValid}
       >
+        <DraftStatusBar
+          savedAt={draftSavedAt}
+          pendingRestoreAt={pendingDraft?.savedAt ?? null}
+          onRestore={() => {
+            if (!pendingDraft) return;
+            applyDraft(pendingDraft.data);
+            setDraftSavedAt(pendingDraft.savedAt);
+            setPendingDraft(null);
+          }}
+          onDiscard={() => {
+            clearDraft(draftScope);
+            if (!editing) setNewDraftMeta(null);
+            setPendingDraft(null);
+            setDraftSavedAt(null);
+            showToast('Draf dihapus.', 'info');
+          }}
+        />
         {step === 0 ? (
           <div className="space-y-4">
             <div>

@@ -82,7 +82,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => [...prev.slice(-3), { id, tone, message }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3800);
+    }, tone === 'error' ? 6000 : 3800);
   }, []);
 
   const dismissToast = useCallback((id: string) => {

@@ -2,10 +2,32 @@ import { Box, Camera, Edit3, EyeOff, Home, Layers, Map, Plus, Send, Sparkles, Tr
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatDateTime, parseLocaleDecimal, slugify } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { AssetRecord, CursorPage, Model3dRecord } from '../lib/types';
+
+interface ModelDraft {
+  step: number;
+  title: string;
+  slug: string;
+  clusterSlug: string;
+  unitSlug: string;
+  kind: Model3dRecord['kind'];
+  floorLevel: string;
+  format: Model3dRecord['format'];
+  version: string;
+  widthM: string;
+  depthM: string;
+  meshAssetId: string;
+  packedAssetId: string;
+  lightAssetId: string;
+  mobileAssetId: string;
+  moodAssetId: string;
+  isPublished: boolean;
+}
 
 interface RoomPoseDraft {
   label: string;
@@ -84,6 +106,45 @@ export function Models3dPage() {
   const [moodAssetId, setMoodAssetId] = useState('');
   const [isPublished, setIsPublished] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ savedAt: string; data: ModelDraft } | null>(null);
+  const [newDraftMeta, setNewDraftMeta] = useState<string | null>(() => loadDraft<ModelDraft>('model3d:new')?.savedAt ?? null);
+
+  const draftScope = editing ? `model3d:${editing.id}` : 'model3d:new';
+  const currentDraft = useMemo<ModelDraft>(
+    () => ({ step, title, slug, clusterSlug, unitSlug, kind, floorLevel, format, version, widthM, depthM, meshAssetId, packedAssetId, lightAssetId, mobileAssetId, moodAssetId, isPublished }),
+    [step, title, slug, clusterSlug, unitSlug, kind, floorLevel, format, version, widthM, depthM, meshAssetId, packedAssetId, lightAssetId, mobileAssetId, moodAssetId, isPublished],
+  );
+  useAutoSaveDraft({
+    enabled: modal && pendingDraft === null,
+    scope: draftScope,
+    data: currentDraft,
+    hasContent: Boolean(title.trim() || clusterSlug.trim() || meshAssetId),
+    onSaved: (iso) => {
+      setDraftSavedAt(iso);
+      if (!editing) setNewDraftMeta(iso);
+    },
+  });
+
+  const applyDraft = (d: ModelDraft) => {
+    setStep(d.step ?? 0);
+    setTitle(d.title ?? '');
+    setSlug(d.slug ?? '');
+    setClusterSlug(d.clusterSlug ?? '');
+    setUnitSlug(d.unitSlug ?? '');
+    setKind(d.kind ?? 'house');
+    setFloorLevel(d.floorLevel ?? '0');
+    setFormat(d.format ?? 'tki_bin_v1');
+    setVersion(d.version ?? '1');
+    setWidthM(d.widthM ?? '');
+    setDepthM(d.depthM ?? '');
+    setMeshAssetId(d.meshAssetId ?? '');
+    setPackedAssetId(d.packedAssetId ?? '');
+    setLightAssetId(d.lightAssetId ?? '');
+    setMobileAssetId(d.mobileAssetId ?? '');
+    setMoodAssetId(d.moodAssetId ?? '');
+    setIsPublished(Boolean(d.isPublished));
+  };
 
   const [roomsModal, setRoomsModal] = useState<Model3dRecord | null>(null);
   const [roomsDraft, setRoomsDraft] = useState<RoomPoseDraft[]>([]);
@@ -135,7 +196,7 @@ export function Models3dPage() {
     });
   }, [models, search, tab]);
 
-  const openModal = (m: Model3dRecord | null) => {
+  const openModal = (m: Model3dRecord | null, autoRestore = false) => {
     setEditing(m);
     setStep(0);
     setShowSlug(false);
@@ -155,6 +216,18 @@ export function Models3dPage() {
     setMobileAssetId(m?.mobile_asset_id ?? '');
     setMoodAssetId(m?.mood_asset_id ?? '');
     setIsPublished(m?.is_published ?? false);
+    const saved = loadDraft<ModelDraft>(m ? `model3d:${m.id}` : 'model3d:new');
+    if (saved && autoRestore) {
+      applyDraft(saved.data);
+      setPendingDraft(null);
+      setDraftSavedAt(saved.savedAt);
+    } else if (saved) {
+      setPendingDraft(saved);
+      setDraftSavedAt(null);
+    } else {
+      setPendingDraft(null);
+      setDraftSavedAt(null);
+    }
     setModal(true);
   };
 
@@ -204,6 +277,10 @@ export function Models3dPage() {
         await apiFetch('/api/v1/admin/models3d', { method: 'POST', body: JSON.stringify(body) });
         showToast('Model 3D baru dibuat.');
       }
+      clearDraft(draftScope);
+      if (!editing) setNewDraftMeta(null);
+      setPendingDraft(null);
+      setDraftSavedAt(null);
       setModal(false);
       await load();
       void refreshStats();
@@ -339,6 +416,19 @@ export function Models3dPage() {
         ]}
       />
 
+      {canWrite && newDraftMeta && (
+        <SavedDraftCard
+          label="model 3D baru"
+          savedAt={newDraftMeta}
+          onResume={() => openModal(null, true)}
+          onDiscard={() => {
+            clearDraft('model3d:new');
+            setNewDraftMeta(null);
+            showToast('Draf model 3D dihapus.', 'info');
+          }}
+        />
+      )}
+
       <div className="grid gap-4 lg:grid-cols-2">
         {filtered.length === 0 ? (
           <div className={`col-span-full rounded-2xl p-12 text-center text-xs text-[#5b646f] ${card}`}>
@@ -424,6 +514,23 @@ export function Models3dPage() {
         submitLabel={editing ? 'Simpan Perubahan' : 'Simpan Model 3D'}
         canProceed={step === 0 ? Boolean(title.trim()) : true}
       >
+        <DraftStatusBar
+          savedAt={draftSavedAt}
+          pendingRestoreAt={pendingDraft?.savedAt ?? null}
+          onRestore={() => {
+            if (!pendingDraft) return;
+            applyDraft(pendingDraft.data);
+            setDraftSavedAt(pendingDraft.savedAt);
+            setPendingDraft(null);
+          }}
+          onDiscard={() => {
+            clearDraft(draftScope);
+            if (!editing) setNewDraftMeta(null);
+            setPendingDraft(null);
+            setDraftSavedAt(null);
+            showToast('Draf dihapus.', 'info');
+          }}
+        />
         {step === 0 && (
           <div className="space-y-4">
             <div>

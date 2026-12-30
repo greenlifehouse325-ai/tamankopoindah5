@@ -62,7 +62,7 @@ function syncBrochures(next: ExportCatalog) {
         cluster: b.cluster_slug ?? '',
         brochure: { title: b.title, file: b.file_path, pages: b.pages, size: b.size_label },
         subtitle: b.subtitle ?? '',
-        cover: b.cover_path ?? `/images/brosur/${b.slug}.webp`,
+        cover: b.cover_path || `/images/brosur/${b.slug}.webp`,
       }))
     : [
         {

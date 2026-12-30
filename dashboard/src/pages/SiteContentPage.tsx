@@ -339,9 +339,9 @@ export function SiteContentPage() {
     let parsed: unknown;
     try {
       parsed = JSON.parse(lNearbyJson);
-      if (!Array.isArray(parsed)) throw new Error('Daftar tempat sekitar harus berupa array JSON.');
+      if (!Array.isArray(parsed)) throw new Error('Daftar tempat sekitar harus berbentuk susunan daftar yang valid.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Format JSON nearby tidak valid.', 'error');
+      showToast(err instanceof Error && !err.message.includes('JSON') ? err.message : 'Susunan daftar tempat sekitar belum sesuai. Periksa tanda koma atau tanda kurung.', 'error');
       return;
     }
     try {
@@ -457,10 +457,10 @@ export function SiteContentPage() {
     try {
       parsed = JSON.parse(sItemsJson);
       if (parsed === null || typeof parsed !== 'object') {
-        throw new Error('Isi bagian harus berupa array atau objek JSON.');
+        throw new Error('Isi bagian halaman harus berbentuk daftar atau pasangan data yang valid.');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Format JSON tidak valid.', 'error');
+      showToast(err instanceof Error && !err.message.includes('JSON') ? err.message : 'Susunan data bagian halaman belum sesuai. Periksa tanda koma atau tanda kurung.', 'error');
       return;
     }
     try {

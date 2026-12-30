@@ -58,6 +58,8 @@ export default function ContactForm({ contact, clusters }: Props) {
   const [preview, setPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState<{ kind: 'idle' | 'ok' | 'error'; text: string }>({ kind: 'idle', text: '' });
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftLoaded = useRef(false);
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasPreview = useRef(false);
@@ -95,7 +97,47 @@ export default function ContactForm({ contact, clusters }: Props) {
       const unit = type ? 'tipe ' + type : 'unit yang tersedia';
       setMessage(current => current || `Saya ingin informasi ${unit} di ${chosen.name}.`);
     }
+    if (!draftLoaded.current) {
+      draftLoaded.current = true;
+      try {
+        const raw = window.localStorage.getItem('tki_contact_draft_v1');
+        if (raw) {
+          const d = JSON.parse(raw) as Partial<{ name: string; phone: string; email: string; message: string; selected: string[]; cluster: string }>;
+          if (d && (d.name || d.phone || d.email || d.message)) {
+            if (!visit && !chosen) {
+              if (typeof d.message === 'string') setMessage(d.message);
+              if (Array.isArray(d.selected)) setSelected(d.selected.filter((x): x is string => typeof x === 'string'));
+              if (typeof d.cluster === 'string') setCluster(d.cluster);
+            }
+            if (typeof d.name === 'string') setName(d.name);
+            if (typeof d.phone === 'string') setPhone(d.phone);
+            if (typeof d.email === 'string') setEmail(d.email);
+            setDraftRestored(true);
+          }
+        }
+      } catch {
+        // Abaikan jika localStorage diblokir.
+      }
+    }
   }, [clusters]);
+
+  useEffect(() => {
+    if (!draftLoaded.current) return;
+    if (!name.trim() && !phone.trim() && !email.trim() && !message.trim()) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('tki_contact_draft_v1', JSON.stringify({ name, phone, email, message, selected, cluster }));
+      } catch {
+        // Abaikan jika ruang penyimpanan penuh.
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [name, phone, email, message, selected, cluster]);
+
+  function clearContactDraft() {
+    try { window.localStorage.removeItem('tki_contact_draft_v1'); } catch { /* ignore */ }
+    setName(''); setPhone(''); setEmail(''); setMessage(''); setSelected([]); setCluster(''); setDraftRestored(false);
+  }
 
   useEffect(() => {
     if (preview) { draftHeading.current?.focus(); hasPreview.current = true; }
@@ -147,9 +189,19 @@ export default function ContactForm({ contact, clusters }: Props) {
         throw new Error('Pesan belum terkirim. Kirim draf di bawah ini melalui WhatsApp atau email.');
       }
       if (!res.ok) {
+        if (res.status === 429) {
+          throw new Error('Terlalu banyak pesan dikirim dalam waktu singkat. Mohon tunggu sebentar atau hubungi kami lewat WhatsApp.');
+        }
+        if (res.status === 413) {
+          throw new Error('Pesan terlalu panjang. Mohon persingkat isi pesan Anda lalu coba kembali.');
+        }
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message || 'Pesan belum dapat dikirim saat ini.');
+        const raw = typeof body?.message === 'string' ? body.message : '';
+        const clean = /mime|json|http|csrf|origin|sql|payload|bytes|cursor/i.test(raw) ? '' : raw;
+        throw new Error(clean || 'Pesan belum dapat dikirim saat ini. Anda tetap dapat mengirim draf di bawah lewat WhatsApp atau email.');
       }
+      try { window.localStorage.removeItem('tki_contact_draft_v1'); } catch { /* ignore */ }
+      setDraftRestored(false);
       setSubmitState({ kind: 'ok', text: 'Terima kasih, pesan Anda sudah diterima tim Taman Kopo Indah.' });
       setPreview(true);
     } catch (err) {
@@ -188,6 +240,12 @@ export default function ContactForm({ contact, clusters }: Props) {
         <div className="contact-direct"><a className="contact-primary" href={whatsapp} target="_blank" rel="noopener noreferrer">Buka WhatsApp <Icon name="arrow" size={17} /></a><CopyButton text={draft} label="Salin pesan" /></div>
         <div className="contact-draft-links"><button type="button" onClick={() => setPreview(false)}>Ubah pesan</button><a href={mailto}>Buka email <Icon name="arrow" size={14} /></a></div>
       </> : <form onSubmit={submitInquiry}>
+        {draftRestored && (
+          <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', padding: '10px 14px', marginBottom: '14px', borderRadius: '12px', background: '#e7f4ec', color: '#174830', fontSize: '12.5px' }}>
+            <span>Draf pesan Anda sebelumnya dipulihkan otomatis.</span>
+            <button type="button" onClick={clearContactDraft} style={{ background: 'none', border: 0, padding: 0, color: '#174830', font: 'inherit', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>Hapus draf</button>
+          </div>
+        )}
         <div className="contact-form-pair">
           <label htmlFor="contact-name">Nama<input ref={nameInput} id="contact-name" name="name" required autoComplete="name" value={name} minLength={2} maxLength={100} onChange={event => { setName(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 2 ? '' : 'Tulis nama minimal 2 karakter.'); }} /></label>
           <label htmlFor="contact-phone">WhatsApp<input id="contact-phone" name="phone" required type="tel" autoComplete="tel" value={phone} minLength={8} maxLength={22} placeholder="0812xxxxxxxx" onChange={event => { setPhone(event.target.value); event.target.setCustomValidity(event.target.value.trim().length >= 8 ? '' : 'Tulis nomor WhatsApp yang valid.'); }} /></label>

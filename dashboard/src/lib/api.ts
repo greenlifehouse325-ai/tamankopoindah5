@@ -1,3 +1,5 @@
+import { toFriendlyErrorMessage } from './error-messages';
+
 export const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
@@ -84,11 +86,11 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    const msg =
+    const rawMsg =
       typeof parsed === 'object' && parsed !== null && 'message' in parsed
         ? String((parsed as { message: unknown }).message)
         : `Permintaan gagal (HTTP ${res.status}).`;
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, toFriendlyErrorMessage(rawMsg, res.status));
   }
 
   return parsed as T;

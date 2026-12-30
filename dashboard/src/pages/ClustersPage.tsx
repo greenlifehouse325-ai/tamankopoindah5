@@ -3,10 +3,58 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
+import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal, NumberStepper } from '../components/GuidedFlowModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, parseLocaleDecimal, slugify } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { ClusterDetail, UnitRecord } from '../lib/types';
+
+interface ClusterDraft {
+  step: number;
+  name: string;
+  slug: string;
+  cat: 'residential' | 'commercial';
+  tagline: string;
+  desc: string;
+  hero: string;
+  heroAssetId: string | null;
+  siteplan: string;
+  siteplanAssetId: string | null;
+  video: string;
+  videoAssetId: string | null;
+  source: string;
+  label: string;
+  avail: string;
+  features: string[];
+  published: boolean;
+  featured: boolean;
+  sortOrder: number;
+}
+
+interface UnitDraft {
+  step: number;
+  name: string;
+  slug: string;
+  building: string;
+  land: string;
+  buildingLabel: string;
+  landLabel: string;
+  beds: number;
+  baths: number;
+  bedsLabel: string;
+  bathsLabel: string;
+  cars: number;
+  floors: number;
+  note: string;
+  priceLabel: string;
+  image: string;
+  imageAssetId: string | null;
+  floorplan: string;
+  floorplanAssetId: string | null;
+  sold: boolean;
+  sortOrder: number;
+}
 
 const SUGGESTED_FEATURES = [
   'Keamanan 24 jam',
@@ -99,6 +147,78 @@ export function ClustersPage() {
   // Asset Picker Context
   const [pickerTarget, setPickerTarget] = useState<null | 'cHero' | 'cSiteplan' | 'uImage' | 'uFloorplan' | 'gallery'>(null);
 
+  // Draft states (Cluster + Unit)
+  const [cDraftSavedAt, setCDraftSavedAt] = useState<string | null>(null);
+  const [cPendingDraft, setCPendingDraft] = useState<{ savedAt: string; data: ClusterDraft } | null>(null);
+  const [cNewDraftMeta, setCNewDraftMeta] = useState<string | null>(() => loadDraft<ClusterDraft>('cluster:new')?.savedAt ?? null);
+  const [uDraftSavedAt, setUDraftSavedAt] = useState<string | null>(null);
+  const [uPendingDraft, setUPendingDraft] = useState<{ savedAt: string; data: UnitDraft } | null>(null);
+
+  const cDraftScope = editingCluster ? `cluster:${editingCluster.id}` : 'cluster:new';
+  const cCurrentDraft = useMemo<ClusterDraft>(
+    () => ({
+      step: clusterStep, name: cName, slug: cSlug, cat: cCat, tagline: cTagline, desc: cDesc,
+      hero: cHero, heroAssetId: cHeroAssetId, siteplan: cSiteplan, siteplanAssetId: cSiteplanAssetId,
+      video: cVideo, videoAssetId: cVideoAssetId, source: cSource, label: cLabel, avail: cAvail,
+      features: cFeatures, published: cPublished, featured: cFeatured, sortOrder: cSortOrder,
+    }),
+    [clusterStep, cName, cSlug, cCat, cTagline, cDesc, cHero, cHeroAssetId, cSiteplan, cSiteplanAssetId, cVideo, cVideoAssetId, cSource, cLabel, cAvail, cFeatures, cPublished, cFeatured, cSortOrder],
+  );
+  useAutoSaveDraft({
+    enabled: clusterModal && cPendingDraft === null,
+    scope: cDraftScope,
+    data: cCurrentDraft,
+    hasContent: Boolean(cName.trim() || cTagline.trim() || cDesc.trim() || cFeatures.length > 0),
+    onSaved: (iso) => {
+      setCDraftSavedAt(iso);
+      if (!editingCluster) setCNewDraftMeta(iso);
+    },
+  });
+
+  const uDraftScope = unitModal ? `unit:${unitModal.clusterId}:${unitModal.unit?.id ?? 'new'}` : 'unit:none';
+  const uCurrentDraft = useMemo<UnitDraft>(
+    () => ({
+      step: unitStep, name: uName, slug: uSlug, building: uBuilding, land: uLand,
+      buildingLabel: uBuildingLabel, landLabel: uLandLabel, beds: uBeds, baths: uBaths,
+      bedsLabel: uBedsLabel, bathsLabel: uBathsLabel, cars: uCars, floors: uFloors,
+      note: uNote, priceLabel: uPriceLabel, image: uImage, imageAssetId: uImageAssetId,
+      floorplan: uFloorplan, floorplanAssetId: uFloorplanAssetId, sold: uSold, sortOrder: uSortOrder,
+    }),
+    [unitStep, uName, uSlug, uBuilding, uLand, uBuildingLabel, uLandLabel, uBeds, uBaths, uBedsLabel, uBathsLabel, uCars, uFloors, uNote, uPriceLabel, uImage, uImageAssetId, uFloorplan, uFloorplanAssetId, uSold, uSortOrder],
+  );
+  useAutoSaveDraft({
+    enabled: unitModal !== null && uPendingDraft === null,
+    scope: uDraftScope,
+    data: uCurrentDraft,
+    hasContent: Boolean(uName.trim() || uNote.trim() || uPriceLabel.trim()),
+    onSaved: setUDraftSavedAt,
+  });
+
+  const applyClusterDraft = (d: ClusterDraft) => {
+    setClusterStep(d.step ?? 0); setCName(d.name ?? ''); setCSlug(d.slug ?? '');
+    setCCat(d.cat ?? 'residential'); setCTagline(d.tagline ?? ''); setCDesc(d.desc ?? '');
+    setCHero(d.hero || 'edelweiss'); setCHeroAssetId(d.heroAssetId ?? null);
+    setCSiteplan(d.siteplan ?? ''); setCSiteplanAssetId(d.siteplanAssetId ?? null);
+    setCVideo(d.video ?? ''); setCVideoAssetId(d.videoAssetId ?? null);
+    setCSource(d.source ?? ''); setCLabel(d.label ?? ''); setCAvail(d.avail ?? 'Konsultasikan ketersediaan');
+    setCFeatures(Array.isArray(d.features) ? d.features : []);
+    setCPublished(d.published ?? true); setCFeatured(d.featured ?? true);
+    setCSortOrder(d.sortOrder ?? 0);
+  };
+
+  const applyUnitDraft = (d: UnitDraft) => {
+    setUnitStep(d.step ?? 0); setUName(d.name ?? ''); setUSlug(d.slug ?? '');
+    setUBuilding(d.building ?? '46'); setULand(d.land ?? '78');
+    setUBuildingLabel(d.buildingLabel ?? ''); setULandLabel(d.landLabel ?? '');
+    setUBeds(d.beds ?? 2); setUBaths(d.baths ?? 1);
+    setUBedsLabel(d.bedsLabel ?? ''); setUBathsLabel(d.bathsLabel ?? '');
+    setUCars(d.cars ?? 1); setUFloors(d.floors ?? 1);
+    setUNote(d.note ?? ''); setUPriceLabel(d.priceLabel ?? '');
+    setUImage(d.image || 'elara'); setUImageAssetId(d.imageAssetId ?? null);
+    setUFloorplan(d.floorplan ?? ''); setUFloorplanAssetId(d.floorplanAssetId ?? null);
+    setUSold(Boolean(d.sold)); setUSortOrder(d.sortOrder ?? 0);
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -124,7 +244,7 @@ export function ClustersPage() {
     });
   }, [clusters, search, tab]);
 
-  const openClusterModal = (c: ClusterDetail | null) => {
+  const openClusterModal = (c: ClusterDetail | null, autoRestore = false) => {
     setEditingCluster(c);
     setClusterStep(0);
     setShowCSlug(false);
@@ -147,6 +267,14 @@ export function ClustersPage() {
     setCPublished(c?.is_published ?? true);
     setCFeatured(c?.is_featured ?? true);
     setCSortOrder(c?.sort_order ?? clusters.length);
+    const saved = loadDraft<ClusterDraft>(c ? `cluster:${c.id}` : 'cluster:new');
+    if (saved && autoRestore) {
+      applyClusterDraft(saved.data); setCPendingDraft(null); setCDraftSavedAt(saved.savedAt);
+    } else if (saved) {
+      setCPendingDraft(saved); setCDraftSavedAt(null);
+    } else {
+      setCPendingDraft(null); setCDraftSavedAt(null);
+    }
     setClusterModal(true);
   };
 
@@ -204,6 +332,10 @@ export function ClustersPage() {
         });
         showToast('Klaster baru berhasil ditambahkan.');
       }
+      clearDraft(cDraftScope);
+      if (!editingCluster) setCNewDraftMeta(null);
+      setCPendingDraft(null);
+      setCDraftSavedAt(null);
       setClusterModal(false);
       await load();
       void refreshStats();
@@ -258,6 +390,9 @@ export function ClustersPage() {
     setUFloorplanAssetId(unit?.floorplan_asset_id ?? null);
     setUSold(unit?.is_sold ?? false);
     setUSortOrder(unit?.sort_order ?? parent?.units.length ?? 0);
+    const saved = loadDraft<UnitDraft>(`unit:${clusterId}:${unit?.id ?? 'new'}`);
+    setUPendingDraft(saved);
+    setUDraftSavedAt(null);
   };
 
   const saveUnit = async () => {
@@ -315,6 +450,9 @@ export function ClustersPage() {
         });
         showToast('Unit baru berhasil ditambahkan.');
       }
+      clearDraft(uDraftScope);
+      setUPendingDraft(null);
+      setUDraftSavedAt(null);
       setUnitModal(null);
       await load();
       void refreshStats();
@@ -419,6 +557,19 @@ export function ClustersPage() {
           { key: 'commercial', label: 'Komersial' },
         ]}
       />
+
+      {canWrite && cNewDraftMeta && (
+        <SavedDraftCard
+          label="klaster baru"
+          savedAt={cNewDraftMeta}
+          onResume={() => openClusterModal(null, true)}
+          onDiscard={() => {
+            clearDraft('cluster:new');
+            setCNewDraftMeta(null);
+            showToast('Draf klaster dihapus.', 'info');
+          }}
+        />
+      )}
 
       {loading ? (
         <div className={`rounded-2xl p-10 text-center text-xs text-[#5b646f] ${card}`}>
@@ -573,6 +724,23 @@ export function ClustersPage() {
         submitLabel={editingCluster ? 'Simpan Perubahan' : 'Simpan Klaster'}
         canProceed={clusterCanProceed}
       >
+        <DraftStatusBar
+          savedAt={cDraftSavedAt}
+          pendingRestoreAt={cPendingDraft?.savedAt ?? null}
+          onRestore={() => {
+            if (!cPendingDraft) return;
+            applyClusterDraft(cPendingDraft.data);
+            setCDraftSavedAt(cPendingDraft.savedAt);
+            setCPendingDraft(null);
+          }}
+          onDiscard={() => {
+            clearDraft(cDraftScope);
+            if (!editingCluster) setCNewDraftMeta(null);
+            setCPendingDraft(null);
+            setCDraftSavedAt(null);
+            showToast('Draf klaster dihapus.', 'info');
+          }}
+        />
         {clusterStep === 0 && (
           <div className="space-y-4">
             <div>
@@ -779,6 +947,22 @@ export function ClustersPage() {
         submitLabel={unitModal?.unit ? 'Simpan Unit' : 'Tambahkan Unit'}
         canProceed={unitCanProceed}
       >
+        <DraftStatusBar
+          savedAt={uDraftSavedAt}
+          pendingRestoreAt={uPendingDraft?.savedAt ?? null}
+          onRestore={() => {
+            if (!uPendingDraft) return;
+            applyUnitDraft(uPendingDraft.data);
+            setUDraftSavedAt(uPendingDraft.savedAt);
+            setUPendingDraft(null);
+          }}
+          onDiscard={() => {
+            clearDraft(uDraftScope);
+            setUPendingDraft(null);
+            setUDraftSavedAt(null);
+            showToast('Draf unit dihapus.', 'info');
+          }}
+        />
         {unitStep === 0 && (
           <div className="space-y-4">
             <div>

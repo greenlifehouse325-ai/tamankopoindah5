@@ -18,6 +18,11 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, assetPublicUrl, formatBytes, formatDateTime } from '../lib/api';
+import {
+  ASSET_FORMAT_META,
+  toFriendlyErrorMessage,
+  validateUploadFileClient,
+} from '../lib/error-messages';
 import type { AssetKind, AssetRecord, CursorPage, PresignUploadResponse } from '../lib/types';
 
 interface KindChoice {
@@ -131,8 +136,11 @@ export function MediaPage() {
     setDragging(false);
     const dropped = e.dataTransfer.files?.[0];
     if (dropped) {
-      if (dropped.size <= 0) {
-        showToast('File kosong (0 byte) tidak dapat diunggah.', 'error');
+      const validationErr = validateUploadFileClient(kind, dropped, inferMime(dropped));
+      if (validationErr) {
+        setFile(null);
+        setStage('idle');
+        showToast(validationErr, 'error');
         return;
       }
       setFile(dropped);
@@ -145,12 +153,13 @@ export function MediaPage() {
       showToast('Pilih file terlebih dahulu.', 'error');
       return;
     }
-    if (file.size <= 0) {
-      showToast('File kosong (0 byte) tidak dapat diunggah.', 'error');
+    const mimeType = inferMime(file);
+    const validationErr = validateUploadFileClient(kind, file, mimeType);
+    if (validationErr) {
+      showToast(validationErr, 'error');
       return;
     }
     try {
-      const mimeType = inferMime(file);
       setStage('presign');
       const presign = await apiFetch<PresignUploadResponse>('/api/v1/admin/media/presign-upload', {
         method: 'POST',
@@ -191,7 +200,10 @@ export function MediaPage() {
       window.setTimeout(() => setStage('idle'), 2000);
     } catch (err) {
       setStage('idle');
-      showToast(err instanceof Error ? err.message : 'Upload gagal.', 'error');
+      showToast(
+        err instanceof Error ? toFriendlyErrorMessage(err.message) : 'File belum berhasil diunggah. Silakan coba lagi.',
+        'error',
+      );
     }
   };
 
@@ -343,11 +355,20 @@ export function MediaPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
+                    accept={ASSET_FORMAT_META[kind].acceptAttr}
                     className="hidden"
                     onChange={(e) => {
                       const picked = e.target.files?.[0] ?? null;
-                      if (picked && picked.size <= 0) {
-                        showToast('File kosong (0 byte) tidak dapat diunggah.', 'error');
+                      e.target.value = '';
+                      if (!picked) {
+                        setFile(null);
+                        return;
+                      }
+                      const validationErr = validateUploadFileClient(kind, picked, inferMime(picked));
+                      if (validationErr) {
+                        setFile(null);
+                        setStage('idle');
+                        showToast(validationErr, 'error');
                         return;
                       }
                       setFile(picked);
@@ -518,6 +539,62 @@ export function MediaPage() {
           </button>
         </div>
       )}
+
+      <section className={`rounded-2xl p-5 sm:p-6 ${card}`} aria-labelledby="media-docs-heading">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/[0.06] pb-4 dark:border-white/[0.08]">
+          <div>
+            <h2 id="media-docs-heading" className="text-sm font-bold">
+              Dokumentasi &amp; Panduan Unggah File
+            </h2>
+            <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+              Panduan format file, batas ukuran, dan solusi cepat jika unggahan ditolak.
+            </p>
+          </div>
+          <span className="rounded-full bg-[#e6f4ed] px-3 py-1 text-[11px] font-semibold text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+            Batas maks. 250 MB / file
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {KIND_CHOICES.map((opt) => {
+            const meta = ASSET_FORMAT_META[opt.value];
+            return (
+              <div
+                key={opt.value}
+                className="rounded-xl border border-black/[0.06] bg-[#fafbfc] p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]"
+              >
+                <p className="text-xs font-semibold">{opt.title}</p>
+                <p className="mt-1 text-[11px] font-medium text-[#16603f] dark:text-[#34d399]">{meta.acceptedText}</p>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#5b646f] dark:text-zinc-400">{meta.exampleTip}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 rounded-xl border border-[#c4713b]/20 bg-[#faefe6]/70 p-4 dark:border-[#e39a62]/25 dark:bg-[#e39a62]/10">
+          <p className="text-xs font-semibold text-[#9a5226] dark:text-[#e39a62]">
+            Masalah yang sering terjadi &amp; cara mengatasinya
+          </p>
+          <ul className="mt-2 grid gap-1.5 text-[11.5px] leading-relaxed text-[#4f3a29] dark:text-zinc-200 sm:grid-cols-2">
+            <li>
+              <strong>Mengunggah Word (.docx) ke Brosur PDF:</strong> buka file di Microsoft Word atau Google Docs, pilih{' '}
+              <em>Simpan sebagai / Ekspor ke PDF</em>, lalu unggah hasil <code>.pdf</code>.
+            </li>
+            <li>
+              <strong>File ditolak karena isi tidak cocok:</strong> jangan hanya mengganti nama ekstensi file (misalnya{' '}
+              <code>.jpg</code> diubah ke <code>.pdf</code>). Gunakan ekspor asli dari aplikasi pembuatnya.
+            </li>
+            <li>
+              <strong>Gambar terlalu besar atau lambat dimuat:</strong> kompres terlebih dahulu ke WebP/JPG (umumnya di bawah 2 MB
+              untuk foto galeri agar website cepat).
+            </li>
+            <li>
+              <strong>Status &quot;Menunggu verifikasi&quot;:</strong> jika koneksi sempat terputus saat unggah, klik tombol{' '}
+              <em>Verifikasi ulang</em> pada baris file tersebut.
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }

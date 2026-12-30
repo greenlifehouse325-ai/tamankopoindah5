@@ -1,10 +1,18 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, BookOpen, Edit3, Plus, Trash2, UserCheck } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { PageHeader, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { DraftStatusBar } from '../components/DraftBanner';
 import { useAdmin } from '../lib/admin-context';
 import { API_BASE, apiFetch, parseLocaleDecimal } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { MarketingContact, SiteSettings } from '../lib/types';
+
+interface SiteSettingsDraft {
+  name: string; tagline: string; phone: string; phoneHref: string; email: string;
+  address: string; hoursText: string; instagram: string; maps: string;
+  officeLat: string; officeLng: string; officeMapsUrl: string;
+}
 
 export function SettingsPage() {
   const { user, showToast, confirmAction, hasPermission } = useAdmin();
@@ -31,6 +39,23 @@ export function SettingsPage() {
   const [editContactPhone, setEditContactPhone] = useState('');
   const [editContactActive, setEditContactActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [siteLoaded, setSiteLoaded] = useState(false);
+  const [siteDraftAt, setSiteDraftAt] = useState<string | null>(null);
+  const [sitePending, setSitePending] = useState<{ savedAt: string; data: SiteSettingsDraft } | null>(() =>
+    loadDraft<SiteSettingsDraft>('site_settings'),
+  );
+
+  const siteDraftData = useMemo<SiteSettingsDraft>(
+    () => ({ name, tagline, phone, phoneHref, email, address, hoursText, instagram, maps, officeLat, officeLng, officeMapsUrl }),
+    [name, tagline, phone, phoneHref, email, address, hoursText, instagram, maps, officeLat, officeLng, officeMapsUrl],
+  );
+  useAutoSaveDraft({
+    enabled: canWrite && siteLoaded && sitePending === null,
+    scope: 'site_settings',
+    data: siteDraftData,
+    hasContent: Boolean(name.trim() || phone.trim() || email.trim() || address.trim()),
+    onSaved: setSiteDraftAt,
+  });
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +73,7 @@ export function SettingsPage() {
       setOfficeLng(site.office_lng !== null && site.office_lng !== undefined ? String(site.office_lng) : '');
       setOfficeMapsUrl(site.office_maps_url ?? '');
       setContacts(site.marketing ?? []);
+      setSiteLoaded(true);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal memuat pengaturan situs.', 'error');
     }
@@ -91,6 +117,9 @@ export function SettingsPage() {
           office_maps_url: officeMapsUrl.trim() || null,
         }),
       });
+      clearDraft('site_settings');
+      setSitePending(null);
+      setSiteDraftAt(null);
       showToast('Pengaturan situs diperbarui.');
       await load();
     } catch (err) {
@@ -194,6 +223,21 @@ export function SettingsPage() {
       <div className="grid gap-5 xl:grid-cols-3">
         <form onSubmit={(e) => void saveSite(e)} className={`space-y-4 rounded-[28px] p-6 xl:col-span-2 ${card}`}>
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Profil Situs Publik</h2>
+          {canWrite && (
+            <DraftStatusBar
+              savedAt={siteDraftAt}
+              pendingRestoreAt={sitePending?.savedAt ?? null}
+              onRestore={() => {
+                if (!sitePending) return;
+                const d = sitePending.data;
+                setName(d.name); setTagline(d.tagline); setPhone(d.phone); setPhoneHref(d.phoneHref);
+                setEmail(d.email); setAddress(d.address); setHoursText(d.hoursText); setInstagram(d.instagram);
+                setMaps(d.maps); setOfficeLat(d.officeLat); setOfficeLng(d.officeLng); setOfficeMapsUrl(d.officeMapsUrl);
+                setSiteDraftAt(sitePending.savedAt); setSitePending(null);
+              }}
+              onDiscard={() => { clearDraft('site_settings'); setSitePending(null); setSiteDraftAt(null); }}
+            />
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className={label}>Nama Properti</label><input className={input} disabled={!canWrite} value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div><label className={label}>Tagline</label><input className={input} disabled={!canWrite} value={tagline} onChange={(e) => setTagline(e.target.value)} /></div>

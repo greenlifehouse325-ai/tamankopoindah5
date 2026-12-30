@@ -91,6 +91,7 @@ export function AdminShell({
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [clockText, setClockText] = useState('');
+  const [docOpen, setDocOpen] = useState(false);
   const [dateText, setDateText] = useState('');
 
   useEffect(() => {
@@ -116,6 +117,10 @@ export function AdminShell({
           resolveConfirm(false);
           return;
         }
+        if (docOpen) {
+          setDocOpen(false);
+          return;
+        }
         setMobileOpen(false);
         setCmdOpen(false);
         setCmdQuery('');
@@ -123,7 +128,7 @@ export function AdminShell({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmDialog, resolveConfirm]);
+  }, [confirmDialog, resolveConfirm, docOpen]);
 
   const visibleNav = useMemo(
     () => NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission)),
@@ -159,7 +164,7 @@ export function AdminShell({
     const ok = await confirmAction({
       badgeText: 'Konfirmasi Keluar',
       title: 'Keluar dari sesi Admin TKI?',
-      description: 'Token sesi HttpOnly pada perangkat ini akan dicabut di server.',
+      description: 'Anda perlu masuk kembali untuk mengelola konten website setelah keluar.',
       confirmLabel: 'Ya, Keluar',
       cancelLabel: 'Batal',
       tone: 'warning',
@@ -480,7 +485,50 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">
+          {children}
+          <footer
+            className={`mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-xs ${
+              isDark
+                ? 'border-white/[0.08] bg-[#141619]/80 text-zinc-400'
+                : 'border-black/[0.07] bg-white/80 text-[#5b646f]'
+            }`}
+          >
+            <div>
+              <p className={`font-semibold ${isDark ? 'text-zinc-100' : 'text-[#1d242c]'}`}>
+                Dokumentasi Panel Admin Taman Kopo Indah
+              </p>
+              <p className="mt-0.5 text-[11px]">
+                Panduan singkat format file, langkah menerbitkan perubahan, dan arti pesan kendala umum.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDocOpen(true)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold transition ${
+                  isDark
+                    ? 'bg-[#eceae4] text-[#1d242c] hover:bg-white'
+                    : 'bg-[#1d242c] text-white hover:bg-[#27303a]'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                Baca Dokumentasi
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('media')}
+                className={`cursor-pointer rounded-full border px-3.5 py-2 text-[11px] font-semibold transition ${
+                  isDark
+                    ? 'border-white/15 text-zinc-200 hover:bg-white/10'
+                    : 'border-black/10 text-[#1d242c] hover:bg-[#f1efe9]'
+                }`}
+              >
+                Panduan Upload File
+              </button>
+            </div>
+          </footer>
+        </main>
       </div>
 
       {/* Command Palette (Ctrl+K) */}
@@ -579,14 +627,82 @@ export function AdminShell({
         </div>
       )}
 
+      {/* Documentation Modal */}
+      {docOpen && (
+        <div
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs"
+          onClick={() => setDocOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`animate-modal-in flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border shadow-2xl ${
+              isDark ? 'border-white/10 bg-[#141619] text-zinc-100' : 'border-black/10 bg-white text-[#1d242c]'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] px-6 py-4 dark:border-white/[0.08]">
+              <div>
+                <p className="text-[11px] font-semibold tracking-wide text-[#1b7f52] uppercase dark:text-[#34d399]">
+                  Dokumentasi Operator
+                </p>
+                <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold">
+                  Panduan Penggunaan &amp; Pesan Error
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDocOpen(false)}
+                className="cursor-pointer rounded-full bg-[#f1efe9] px-3 py-1.5 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:bg-white/10 dark:text-white"
+              >
+                Tutup
+              </button>
+            </div>
+            <div className="space-y-4 overflow-y-auto px-6 py-5 text-xs leading-relaxed">
+              <section>
+                <h4 className="font-bold">1. Format File yang Didukung</h4>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
+                  <li><strong>Foto, Banner Hero, Denah, Tekstur 3D:</strong> JPG, PNG, WebP, atau AVIF.</li>
+                  <li><strong>Brosur PDF:</strong> hanya file PDF (.pdf). Dokumen Word (.docx/.doc) atau Excel harus diekspor ke PDF terlebih dahulu.</li>
+                  <li><strong>Video:</strong> MP4, WebM, atau MOV (disarankan MP4 H.264).</li>
+                  <li><strong>Model 3D:</strong> .bin, .glb, .gltf, serta .packed.bin/.gz khusus tur 3D.</li>
+                  <li><strong>Batas ukuran:</strong> maksimal 250 MB per file dan tidak boleh kosong.</li>
+                </ul>
+              </section>
+              <section>
+                <h4 className="font-bold">2. Alur Mengubah Konten Website</h4>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
+                  <li>Unggah foto atau dokumen terlebih dahulu melalui menu <strong>Foto &amp; File</strong>.</li>
+                  <li>Buka menu konten terkait (<strong>Klaster &amp; Rumah</strong>, <strong>Fasilitas</strong>, <strong>Berita &amp; Promo</strong>, dll.) lalu simpan perubahan.</li>
+                  <li>Website utama memuat pembaruan secara otomatis dari database tanpa perlu membangun ulang manual.</li>
+                </ol>
+              </section>
+              <section>
+                <h4 className="font-bold">3. Arti Pesan Kendala Umum</h4>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
+                  <li><strong>File tidak bisa diunggah ke pilihan ini:</strong> jenis file berbeda dari kategori yang dipilih (misalnya file Word dipilih pada Brosur PDF).</li>
+                  <li><strong>Isi file tidak cocok / rusak:</strong> file asli berbeda dengan ekstensinya atau sempat terpotong saat disimpan. Ekspor ulang file dari aplikasi aslinya.</li>
+                  <li><strong>Sesi masuk berakhir:</strong> sistem otomatis mengamankan akun setelah lama tidak aktif; cukup login kembali.</li>
+                  <li><strong>Terlalu banyak percobaan:</strong> tunggu sekitar 1 menit lalu coba ulangi tindakan Anda.</li>
+                </ul>
+              </section>
+              <section>
+                <h4 className="font-bold">4. Pintasan Keyboard</h4>
+                <p className="mt-1 text-[#5b646f] dark:text-zinc-300">
+                  Tekan <strong>Ctrl + K</strong> untuk membuka pencarian cepat menu, dan <strong>Esc</strong> untuk menutup jendela pop-up.
+                </p>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Toast Stack */}
-      <div className="pointer-events-none fixed right-5 bottom-5 z-[70] flex flex-col gap-2">
+      <div className="pointer-events-none fixed right-5 bottom-5 z-[70] flex max-w-md flex-col gap-2">
         {toasts.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => dismissToast(t.id)}
-            className={`pointer-events-auto flex cursor-pointer items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-xs font-semibold shadow-xl transition ${
+            className={`pointer-events-auto flex cursor-pointer items-start gap-2.5 rounded-2xl px-4 py-3 text-left text-xs leading-relaxed font-semibold shadow-xl transition ${
               t.tone === 'error'
                 ? 'bg-rose-600 text-white'
                 : t.tone === 'info'
@@ -595,11 +711,11 @@ export function AdminShell({
             }`}
           >
             {t.tone === 'error' ? (
-              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             ) : t.tone === 'info' ? (
-              <Info className="h-4 w-4 shrink-0" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <span className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}>
               {t.message}

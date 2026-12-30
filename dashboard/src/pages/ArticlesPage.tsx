@@ -2,10 +2,30 @@ import { ArrowDown, ArrowUp, Edit3, Heading2, Newspaper, Plus, Text, Trash2 } fr
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
+import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, slugify, todayWibDate } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { ArticleBlock, ArticleDetail } from '../lib/types';
+
+interface ArticleDraft {
+  step: number;
+  title: string;
+  slug: string;
+  date: string;
+  category: string;
+  image: string;
+  imageAssetId: string | null;
+  source: string;
+  externalSourceUrl: string;
+  focalPosition: string;
+  editorialSlot: string;
+  readingMinutes: string;
+  excerpt: string;
+  published: boolean;
+  blocks: ArticleBlock[];
+}
 
 const CATEGORY_PRESETS = ['Kabar kawasan', 'Panduan hunian', 'Inspirasi'];
 
@@ -38,6 +58,61 @@ export function ArticlesPage() {
   const [blocks, setBlocks] = useState<ArticleBlock[]>([{ type: 'paragraph', text: '' }]);
   const [saving, setSaving] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ savedAt: string; data: ArticleDraft } | null>(null);
+  const [newDraftMeta, setNewDraftMeta] = useState<string | null>(() => loadDraft<ArticleDraft>('article:new')?.savedAt ?? null);
+
+  const draftScope = editing ? `article:${editing.id}` : 'article:new';
+  const currentDraft = useMemo<ArticleDraft>(
+    () => ({
+      step,
+      title,
+      slug,
+      date,
+      category,
+      image,
+      imageAssetId,
+      source,
+      externalSourceUrl,
+      focalPosition,
+      editorialSlot,
+      readingMinutes,
+      excerpt,
+      published,
+      blocks,
+    }),
+    [step, title, slug, date, category, image, imageAssetId, source, externalSourceUrl, focalPosition, editorialSlot, readingMinutes, excerpt, published, blocks],
+  );
+  const hasDraftContent = Boolean(title.trim() || excerpt.trim() || blocks.some((b) => b.text.trim()));
+
+  useAutoSaveDraft({
+    enabled: modal && pendingDraft === null,
+    scope: draftScope,
+    data: currentDraft,
+    hasContent: hasDraftContent,
+    onSaved: (iso) => {
+      setDraftSavedAt(iso);
+      if (!editing) setNewDraftMeta(iso);
+    },
+  });
+
+  const applyDraft = (data: ArticleDraft) => {
+    setStep(data.step ?? 0);
+    setTitle(data.title ?? '');
+    setSlug(data.slug ?? '');
+    setDate(data.date || todayWibDate());
+    setCategory(data.category || 'Kabar kawasan');
+    setImage(data.image || 'udara-127');
+    setImageAssetId(data.imageAssetId ?? null);
+    setSource(data.source ?? '');
+    setExternalSourceUrl(data.externalSourceUrl ?? '');
+    setFocalPosition(data.focalPosition ?? '');
+    setEditorialSlot(data.editorialSlot ?? '');
+    setReadingMinutes(data.readingMinutes || '1');
+    setExcerpt(data.excerpt ?? '');
+    setPublished(data.published ?? true);
+    setBlocks(data.blocks?.length ? data.blocks : [{ type: 'paragraph', text: '' }]);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -76,7 +151,7 @@ export function ArticlesPage() {
     return Math.max(1, Math.round(words / 180));
   }, [blocks]);
 
-  const openModal = (a: ArticleDetail | null) => {
+  const openModal = (a: ArticleDetail | null, autoRestore = false) => {
     setEditing(a);
     setStep(0);
     setShowSlug(false);
@@ -94,6 +169,18 @@ export function ArticlesPage() {
     setExcerpt(a?.excerpt ?? '');
     setPublished(a?.is_published ?? true);
     setBlocks(a?.blocks?.length ? a.blocks : [{ type: 'paragraph', text: '' }]);
+    const saved = loadDraft<ArticleDraft>(a ? `article:${a.id}` : 'article:new');
+    if (saved && autoRestore) {
+      applyDraft(saved.data);
+      setPendingDraft(null);
+      setDraftSavedAt(saved.savedAt);
+    } else if (saved) {
+      setPendingDraft(saved);
+      setDraftSavedAt(null);
+    } else {
+      setPendingDraft(null);
+      setDraftSavedAt(null);
+    }
     setModal(true);
   };
 
@@ -140,6 +227,10 @@ export function ArticlesPage() {
         await apiFetch('/api/v1/admin/articles', { method: 'POST', body: JSON.stringify(body) });
         showToast('Artikel baru ditambahkan.');
       }
+      clearDraft(draftScope);
+      if (!editing) setNewDraftMeta(null);
+      setPendingDraft(null);
+      setDraftSavedAt(null);
       setModal(false);
       await load();
       void refreshStats();
@@ -195,6 +286,19 @@ export function ArticlesPage() {
         onTabChange={setCatFilter}
         tabs={[{ key: 'all', label: 'Semua' }, ...categories.slice(0, 5).map((c) => ({ key: c, label: c }))]}
       />
+
+      {canWrite && newDraftMeta && (
+        <SavedDraftCard
+          label="artikel baru"
+          savedAt={newDraftMeta}
+          onResume={() => openModal(null, true)}
+          onDiscard={() => {
+            clearDraft('article:new');
+            setNewDraftMeta(null);
+            showToast('Draf artikel dihapus.', 'info');
+          }}
+        />
+      )}
 
       <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
         {filtered.length === 0 ? (
@@ -259,6 +363,23 @@ export function ArticlesPage() {
         submitLabel={editing ? 'Simpan Artikel' : published ? 'Terbitkan Artikel' : 'Simpan Draf'}
         canProceed={canProceed}
       >
+        <DraftStatusBar
+          savedAt={draftSavedAt}
+          pendingRestoreAt={pendingDraft?.savedAt ?? null}
+          onRestore={() => {
+            if (!pendingDraft) return;
+            applyDraft(pendingDraft.data);
+            setDraftSavedAt(pendingDraft.savedAt);
+            setPendingDraft(null);
+          }}
+          onDiscard={() => {
+            clearDraft(draftScope);
+            if (!editing) setNewDraftMeta(null);
+            setPendingDraft(null);
+            setDraftSavedAt(null);
+            showToast('Draf dihapus.', 'info');
+          }}
+        />
         {step === 0 && (
           <div className="space-y-4">
             <div>

@@ -1,10 +1,12 @@
 import { Edit3, FileText, Film, HelpCircle, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
+import { DraftStatusBar } from '../components/DraftBanner';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatBytes, slugify } from '../lib/api';
+import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { BrochureRecord, FaqRecord, VideoRecord } from '../lib/types';
 
 type TabKey = 'brochures' | 'videos' | 'faqs';
@@ -30,6 +32,8 @@ export function ResourcesPage() {
   const [bSub, setBSub] = useState('');
   const [bPath, setBPath] = useState('');
   const [bAssetId, setBAssetId] = useState<string | null>(null);
+  const [bCoverPath, setBCoverPath] = useState('');
+  const [bCoverAssetId, setBCoverAssetId] = useState<string | null>(null);
   const [bPages, setBPages] = useState('1');
   const [bSize, setBSize] = useState('');
   const [bEdition, setBEdition] = useState<'main' | 'print' | 'map'>('main');
@@ -59,7 +63,26 @@ export function ResourcesPage() {
   const [fSort, setFSort] = useState('0');
   const [fPub, setFPub] = useState(true);
 
-  const [picker, setPicker] = useState<null | 'brochure' | 'poster' | 'video'>(null);
+  const [picker, setPicker] = useState<null | 'brochure' | 'brochure-cover' | 'poster' | 'video'>(null);
+
+  const [bDraftAt, setBDraftAt] = useState<string | null>(null);
+  const [bPending, setBPending] = useState<{ savedAt: string; data: { title: string; slug: string; cluster: string; sub: string; path: string; assetId: string | null; coverPath?: string; coverAssetId?: string | null; pages: string; size: string; edition: 'main' | 'print' | 'map'; sort: string; pub: boolean } } | null>(null);
+  const [vDraftAt, setVDraftAt] = useState<string | null>(null);
+  const [vPending, setVPending] = useState<{ savedAt: string; data: { title: string; slug: string; duration: string; poster: string; path: string; posterId: string | null; videoId: string | null; sort: string; pub: boolean } } | null>(null);
+  const [fDraftAt, setFDraftAt] = useState<string | null>(null);
+  const [fPending, setFPending] = useState<{ savedAt: string; data: { question: string; answer: string; linkLabel: string; linkHref: string; sort: string; pub: boolean } } | null>(null);
+
+  const bScope = `brochure:${bId ?? 'new'}`;
+  const bDraft = useMemo(() => ({ title: bTitle, slug: bSlug, cluster: bCluster, sub: bSub, path: bPath, assetId: bAssetId, coverPath: bCoverPath, coverAssetId: bCoverAssetId, pages: bPages, size: bSize, edition: bEdition, sort: bSort, pub: bPub }), [bTitle, bSlug, bCluster, bSub, bPath, bAssetId, bCoverPath, bCoverAssetId, bPages, bSize, bEdition, bSort, bPub]);
+  useAutoSaveDraft({ enabled: bModal && bPending === null, scope: bScope, data: bDraft, hasContent: Boolean(bTitle.trim() || bPath.trim() || bCoverPath.trim()), onSaved: setBDraftAt });
+
+  const vScope = `video:${vId ?? 'new'}`;
+  const vDraft = useMemo(() => ({ title: vTitle, slug: vSlug, duration: vDuration, poster: vPoster, path: vPath, posterId: vPosterId, videoId: vVideoId, sort: vSort, pub: vPub }), [vTitle, vSlug, vDuration, vPoster, vPath, vPosterId, vVideoId, vSort, vPub]);
+  useAutoSaveDraft({ enabled: vModal && vPending === null, scope: vScope, data: vDraft, hasContent: Boolean(vTitle.trim() || vPath.trim()), onSaved: setVDraftAt });
+
+  const fScope = `faq:${fId ?? 'new'}`;
+  const fDraft = useMemo(() => ({ question: fQuestion, answer: fAnswer, linkLabel: fLinkLabel, linkHref: fLinkHref, sort: fSort, pub: fPub }), [fQuestion, fAnswer, fLinkLabel, fLinkHref, fSort, fPub]);
+  useAutoSaveDraft({ enabled: fModal && fPending === null, scope: fScope, data: fDraft, hasContent: Boolean(fQuestion.trim() || fAnswer.trim()), onSaved: setFDraftAt });
 
   const loadAll = useCallback(async () => {
     try {
@@ -88,11 +111,15 @@ export function ResourcesPage() {
     setBSub(item?.subtitle ?? '');
     setBPath(item?.file_path ?? '');
     setBAssetId(item?.asset_id ?? null);
+    setBCoverPath(item?.cover_path ?? '');
+    setBCoverAssetId(item?.cover_asset_id ?? null);
     setBPages(String(item?.pages ?? 1));
     setBSize(item?.size_label ?? '1,0 MB');
     setBEdition(item?.edition ?? 'main');
     setBSort(String(item?.sort_order ?? brochures.length));
     setBPub(item?.is_published ?? true);
+    setBPending(loadDraft(`brochure:${item?.id ?? 'new'}`));
+    setBDraftAt(null);
     setBModal(true);
   };
 
@@ -109,6 +136,8 @@ export function ResourcesPage() {
           subtitle: bSub.trim() || null,
           file_path: bPath.trim(),
           asset_id: bAssetId,
+          cover_path: bCoverPath.trim() || null,
+          cover_asset_id: bCoverAssetId,
           pages: Math.max(1, Number(bPages) || 1),
           size_label: bSize.trim() || '1,0 MB',
           edition: bEdition,
@@ -116,6 +145,7 @@ export function ResourcesPage() {
           is_published: bPub,
         }),
       });
+      clearDraft(bScope); setBPending(null); setBDraftAt(null);
       showToast('Brosur tersimpan.');
       setBModal(false);
       await loadAll();
@@ -155,6 +185,8 @@ export function ResourcesPage() {
     setVVideoId(item?.video_asset_id ?? null);
     setVSort(String(item?.sort_order ?? videos.length));
     setVPub(item?.is_published ?? true);
+    setVPending(loadDraft(`video:${item?.id ?? 'new'}`));
+    setVDraftAt(null);
     setVModal(true);
   };
 
@@ -176,6 +208,7 @@ export function ResourcesPage() {
           is_published: vPub,
         }),
       });
+      clearDraft(vScope); setVPending(null); setVDraftAt(null);
       showToast('Video tersimpan.');
       setVModal(false);
       await loadAll();
@@ -212,6 +245,8 @@ export function ResourcesPage() {
     setFLinkHref(item?.link_href ?? '');
     setFSort(String(item?.sort_order ?? faqs.length));
     setFPub(item?.is_published ?? true);
+    setFPending(loadDraft(`faq:${item?.id ?? 'new'}`));
+    setFDraftAt(null);
     setFModal(true);
   };
 
@@ -230,6 +265,7 @@ export function ResourcesPage() {
           is_published: fPub,
         }),
       });
+      clearDraft(fScope); setFPending(null); setFDraftAt(null);
       showToast('Tanya jawab tersimpan.');
       setFModal(false);
       await loadAll();
@@ -306,9 +342,18 @@ export function ResourcesPage() {
           {brochures.filter((b) => !q || b.title.toLowerCase().includes(q)).map((b) => (
             <div key={b.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#faefe6] text-[#c4713b] dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
-                  <FileText className="h-4 w-4" />
-                </div>
+                {b.cover_path ? (
+                  <img
+                    src={b.cover_path}
+                    alt={`Sampul ${b.title}`}
+                    loading="lazy"
+                    className="h-12 w-10 shrink-0 rounded-lg border border-black/10 object-cover dark:border-white/15"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#faefe6] text-[#c4713b] dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{b.title}</h3>
@@ -403,6 +448,19 @@ export function ResourcesPage() {
       {/* Brochure Modal */}
       <AdminModal open={bModal} title={bId ? 'Edit Brosur' : 'Tambah Brosur'} onClose={() => setBModal(false)}>
         <form onSubmit={(e) => void saveBrochure(e)} className="space-y-3.5">
+          <DraftStatusBar
+            savedAt={bDraftAt}
+            pendingRestoreAt={bPending?.savedAt ?? null}
+            onRestore={() => {
+              if (!bPending) return;
+              const d = bPending.data;
+              setBTitle(d.title); setBSlug(d.slug); setBCluster(d.cluster); setBSub(d.sub);
+              setBPath(d.path); setBAssetId(d.assetId); setBCoverPath(d.coverPath ?? ''); setBCoverAssetId(d.coverAssetId ?? null); setBPages(d.pages); setBSize(d.size);
+              setBEdition(d.edition); setBSort(d.sort); setBPub(d.pub);
+              setBDraftAt(bPending.savedAt); setBPending(null);
+            }}
+            onDiscard={() => { clearDraft(bScope); setBPending(null); setBDraftAt(null); }}
+          />
           <div><label className={label}>Judul Brosur</label><input className={input} required value={bTitle} onChange={(e) => { setBTitle(e.target.value); if (!bId) setBSlug(slugify(e.target.value)); }} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className={label}>Slug</label><input className={input} required value={bSlug} onChange={(e) => setBSlug(e.target.value)} /></div>
@@ -419,6 +477,23 @@ export function ResourcesPage() {
               )}
             </div>
             <input className={input} required value={bPath} onChange={(e) => setBPath(e.target.value)} placeholder="/media/brosur/nama.pdf" />
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className={label}>Poster / Gambar Sampul (opsional)</label>
+              {canReadMedia && (
+                <button type="button" onClick={() => setPicker('brochure-cover')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                  Pilih Foto Sampul
+                </button>
+              )}
+            </div>
+            <input className={input} value={bCoverPath} onChange={(e) => { setBCoverPath(e.target.value); setBCoverAssetId(null); }} placeholder="Kosongkan untuk sampul bawaan atau pilih foto" />
+            {bCoverPath.trim() && (
+              <div className="mt-2 flex items-center gap-3 rounded-xl border border-black/[0.06] bg-[#fafbfc] p-2 dark:border-white/10 dark:bg-white/[0.03]">
+                <img src={bCoverPath.trim()} alt="Pratinjau sampul brosur" className="h-14 w-11 rounded-md object-cover" />
+                <span className="truncate text-[11px] text-[#5b646f]">Pratinjau sampul brosur</span>
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div><label className={label}>Halaman</label><input className={input} type="number" min="1" value={bPages} onChange={(e) => setBPages(e.target.value)} /></div>
@@ -445,6 +520,18 @@ export function ResourcesPage() {
       {/* Video Modal */}
       <AdminModal open={vModal} title={vId ? 'Edit Video' : 'Tambah Video'} onClose={() => setVModal(false)}>
         <form onSubmit={(e) => void saveVideo(e)} className="space-y-3.5">
+          <DraftStatusBar
+            savedAt={vDraftAt}
+            pendingRestoreAt={vPending?.savedAt ?? null}
+            onRestore={() => {
+              if (!vPending) return;
+              const d = vPending.data;
+              setVTitle(d.title); setVSlug(d.slug); setVDuration(d.duration); setVPoster(d.poster);
+              setVPath(d.path); setVPosterId(d.posterId); setVVideoId(d.videoId); setVSort(d.sort); setVPub(d.pub);
+              setVDraftAt(vPending.savedAt); setVPending(null);
+            }}
+            onDiscard={() => { clearDraft(vScope); setVPending(null); setVDraftAt(null); }}
+          />
           <div><label className={label}>Judul Video</label><input className={input} required value={vTitle} onChange={(e) => { setVTitle(e.target.value); if (!vId) setVSlug(slugify(e.target.value)); }} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className={label}>Slug</label><input className={input} required value={vSlug} onChange={(e) => setVSlug(e.target.value)} /></div>
@@ -485,6 +572,18 @@ export function ResourcesPage() {
       {/* FAQ Modal */}
       <AdminModal open={fModal} title={fId ? 'Edit Tanya Jawab' : 'Tambah Tanya Jawab'} onClose={() => setFModal(false)}>
         <form onSubmit={(e) => void saveFaq(e)} className="space-y-3.5">
+          <DraftStatusBar
+            savedAt={fDraftAt}
+            pendingRestoreAt={fPending?.savedAt ?? null}
+            onRestore={() => {
+              if (!fPending) return;
+              const d = fPending.data;
+              setFQuestion(d.question); setFAnswer(d.answer); setFLinkLabel(d.linkLabel);
+              setFLinkHref(d.linkHref); setFSort(d.sort); setFPub(d.pub);
+              setFDraftAt(fPending.savedAt); setFPending(null);
+            }}
+            onDiscard={() => { clearDraft(fScope); setFPending(null); setFDraftAt(null); }}
+          />
           <div><label className={label}>Pertanyaan</label><input className={input} required value={fQuestion} onChange={(e) => setFQuestion(e.target.value)} /></div>
           <div><label className={label}>Jawaban</label><textarea className={input} rows={4} required value={fAnswer} onChange={(e) => setFAnswer(e.target.value)} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -510,6 +609,9 @@ export function ResourcesPage() {
             setBPath(url);
             setBAssetId(asset.id);
             setBSize(formatBytes(asset.actual_size_bytes ?? asset.expected_size_bytes));
+          } else if (picker === 'brochure-cover') {
+            setBCoverPath(url);
+            setBCoverAssetId(asset.id);
           } else if (picker === 'poster') {
             setVPoster(url);
             setVPosterId(asset.id);
