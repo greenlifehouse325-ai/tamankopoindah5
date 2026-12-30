@@ -10,9 +10,9 @@ use crate::domain::{
     ArticleBlockRecord, ArticleDetail, BrochureRecord, ClusterDetail, ClusterGalleryItem,
     ClusterSummary, ContentCounts, ContentRepository, DestinationRecord, EstateGalleryRecord,
     FacilityRecord, FaqRecord, HandoverChapterRecord, LandmarkRecord, MapPinRecord,
-    MarketingContactRecord, PageHeroRecord, PageSectionRecord, RedirectRecord, SiteSettingsRecord,
-    SyncStateRecord, UnitRecord, UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit,
-    VideoRecord,
+    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta,
+    RedirectRecord, SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord,
+    UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit, VideoRecord,
 };
 
 #[derive(Clone)]
@@ -20,10 +20,122 @@ pub struct PgContentRepository {
     pool: PgPool,
 }
 
+const SNAPSHOT_TABLES: &[&str] = &[
+    "site_settings",
+    "marketing_contacts",
+    "clusters",
+    "cluster_gallery",
+    "units",
+    "facilities",
+    "destinations",
+    "landmarks",
+    "articles",
+    "article_blocks",
+    "brochures",
+    "videos",
+    "handover_chapters",
+    "estate_gallery",
+    "page_heroes",
+    "map_pins",
+    "faqs",
+    "page_sections",
+    "redirects",
+];
+
+const SNAPSHOT_DELETE_ORDER: &[&str] = &[
+    "cluster_gallery",
+    "units",
+    "article_blocks",
+    "clusters",
+    "articles",
+    "site_settings",
+    "marketing_contacts",
+    "facilities",
+    "destinations",
+    "landmarks",
+    "brochures",
+    "videos",
+    "handover_chapters",
+    "estate_gallery",
+    "page_heroes",
+    "map_pins",
+    "faqs",
+    "page_sections",
+    "redirects",
+];
+
 impl PgContentRepository {
     #[must_use]
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
+    }
+
+    async fn archive_to_trash(
+        &self,
+        entity_type: &str,
+        entity_id: &str,
+        display_name: &str,
+        payload: serde_json::Value,
+    ) -> Result<(), String> {
+        let _ = sqlx::query(
+            "DELETE FROM content.trash_items WHERE restored_at IS NULL AND expires_at <= NOW()",
+        )
+        .execute(&self.pool)
+        .await;
+        sqlx::query(
+            "INSERT INTO content.trash_items (id, entity_type, entity_id, display_name, payload) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(Uuid::new_v4())
+        .bind(entity_type)
+        .bind(entity_id)
+        .bind(display_name)
+        .bind(payload)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    async fn snapshot_single_row_uuid(&self, table: &str, id: Uuid) -> Option<serde_json::Value> {
+        let sql = format!("SELECT to_jsonb(t) FROM content.{table} t WHERE id = $1");
+        sqlx::query_scalar::<_, serde_json::Value>(&sql)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .ok()
+            .flatten()
+    }
+
+    async fn snapshot_single_row_text(
+        &self,
+        table: &str,
+        col: &str,
+        val: &str,
+    ) -> Option<serde_json::Value> {
+        let sql = format!("SELECT to_jsonb(t) FROM content.{table} t WHERE {col} = $1");
+        sqlx::query_scalar::<_, serde_json::Value>(&sql)
+            .bind(val)
+            .fetch_optional(&self.pool)
+            .await
+            .ok()
+            .flatten()
+    }
+
+    async fn snapshot_rows_by_uuid_fk(
+        &self,
+        table: &str,
+        fk_col: &str,
+        fk_val: Uuid,
+    ) -> serde_json::Value {
+        let sql = format!(
+            "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM content.{table} t WHERE {fk_col} = $1"
+        );
+        sqlx::query_scalar::<_, serde_json::Value>(&sql)
+            .bind(fk_val)
+            .fetch_one(&self.pool)
+            .await
+            .unwrap_or_else(|_| serde_json::json!([]))
     }
 }
 
@@ -396,11 +508,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_marketing_contact(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("marketing_contacts", id).await;
         let res = sqlx::query("DELETE FROM content.marketing_contacts WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Kontak Marketing");
+                let _ = self.archive_to_trash("marketing_contact", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -581,11 +700,25 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_cluster(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("clusters", id).await;
+        let gallery = self.snapshot_rows_by_uuid_fk("cluster_gallery", "cluster_id", id).await;
+        let units = self.snapshot_rows_by_uuid_fk("units", "cluster_id", id).await;
         let res = sqlx::query("DELETE FROM content.clusters WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Klaster");
+                let _ = self.archive_to_trash(
+                    "cluster",
+                    &id.to_string(),
+                    label,
+                    serde_json::json!({ "row": row, "gallery": gallery, "units": units }),
+                ).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -698,12 +831,19 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_unit(&self, cluster_id: Uuid, unit_id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("units", unit_id).await;
         let res = sqlx::query("DELETE FROM content.units WHERE id = $1 AND cluster_id = $2")
             .bind(unit_id)
             .bind(cluster_id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Tipe Rumah");
+                let _ = self.archive_to_trash("unit", &unit_id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -774,11 +914,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_facility(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("facilities", id).await;
         let res = sqlx::query("DELETE FROM content.facilities WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Fasilitas");
+                let _ = self.archive_to_trash("facility", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -848,11 +995,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_destination(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("destinations", id).await;
         let res = sqlx::query("DELETE FROM content.destinations WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("label").and_then(|v| v.as_str()).unwrap_or("Destinasi");
+                let _ = self.archive_to_trash("destination", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1072,11 +1226,24 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_article(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("articles", id).await;
+        let blocks = self.snapshot_rows_by_uuid_fk("article_blocks", "article_id", id).await;
         let res = sqlx::query("DELETE FROM content.articles WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Berita");
+                let _ = self.archive_to_trash(
+                    "article",
+                    &id.to_string(),
+                    label,
+                    serde_json::json!({ "row": row, "blocks": blocks }),
+                ).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1194,11 +1361,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_landmark(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("landmarks", id).await;
         let res = sqlx::query("DELETE FROM content.landmarks WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("facility_slug").and_then(|v| v.as_str()).unwrap_or("Landmark");
+                let _ = self.archive_to_trash("landmark", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1259,11 +1433,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_faq(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("faqs", id).await;
         let res = sqlx::query("DELETE FROM content.faqs WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("question").and_then(|v| v.as_str()).unwrap_or("FAQ");
+                let _ = self.archive_to_trash("faq", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1307,11 +1488,17 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_redirect(&self, source_path: &str) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_text("redirects", "source_path", source_path).await;
         let res = sqlx::query("DELETE FROM content.redirects WHERE source_path = $1")
             .bind(source_path)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let _ = self.archive_to_trash("redirect", source_path, source_path, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1387,11 +1574,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_handover_chapter(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("handover_chapters", id).await;
         let res = sqlx::query("DELETE FROM content.handover_chapters WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Serah Terima");
+                let _ = self.archive_to_trash("handover", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1460,11 +1654,20 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_estate_gallery_item(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("estate_gallery", id).await;
         let res = sqlx::query("DELETE FROM content.estate_gallery WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("caption").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+                    .or_else(|| row.get("image_key").and_then(|v| v.as_str()))
+                    .unwrap_or("Foto Galeri Kawasan");
+                let _ = self.archive_to_trash("estate_gallery", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1521,11 +1724,17 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_page_hero(&self, page_key: &str) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_text("page_heroes", "page_key", page_key).await;
         let res = sqlx::query("DELETE FROM content.page_heroes WHERE page_key = $1")
             .bind(page_key)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let _ = self.archive_to_trash("page_hero", page_key, page_key, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1600,11 +1809,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_map_pin(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("map_pins", id).await;
         let res = sqlx::query("DELETE FROM content.map_pins WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Pin Peta");
+                let _ = self.archive_to_trash("map_pin", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1647,11 +1863,17 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_page_section(&self, section_key: &str) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_text("page_sections", "section_key", section_key).await;
         let res = sqlx::query("DELETE FROM content.page_sections WHERE section_key = $1")
             .bind(section_key)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let _ = self.archive_to_trash("page_section", section_key, section_key, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1691,11 +1913,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_brochure(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("brochures", id).await;
         let res = sqlx::query("DELETE FROM content.brochures WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Brosur");
+                let _ = self.archive_to_trash("brochure", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1727,11 +1956,18 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_video(&self, id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("videos", id).await;
         let res = sqlx::query("DELETE FROM content.videos WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
             .await
             .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Video");
+                let _ = self.archive_to_trash("video", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1767,6 +2003,7 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_gallery_item(&self, cluster_id: Uuid, item_id: Uuid) -> Result<bool, String> {
+        let snap = self.snapshot_single_row_uuid("cluster_gallery", item_id).await;
         let res =
             sqlx::query("DELETE FROM content.cluster_gallery WHERE id = $1 AND cluster_id = $2")
                 .bind(item_id)
@@ -1774,6 +2011,24 @@ impl ContentRepository for PgContentRepository {
                 .execute(&self.pool)
                 .await
                 .map_err(|e| e.to_string())?;
+        if res.rows_affected() > 0 {
+            if let Some(row) = snap {
+                let label = row
+                    .get("caption")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| row.get("image_key").and_then(|v| v.as_str()))
+                    .unwrap_or("Foto Galeri Klaster");
+                let _ = self
+                    .archive_to_trash(
+                        "cluster_gallery",
+                        &item_id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await;
+            }
+        }
         Ok(res.rows_affected() > 0)
     }
 
@@ -1885,5 +2140,307 @@ impl ContentRepository for PgContentRepository {
         .await
         .map_err(|e| e.to_string())?;
         self.get_sync_state().await
+    }
+
+    async fn create_publish_snapshot(
+        &self,
+        actor_id: Option<Uuid>,
+        note: &str,
+    ) -> Result<PublishSnapshotMeta, String> {
+        let mut tables_map = serde_json::Map::new();
+        for table in SNAPSHOT_TABLES {
+            let sql = format!(
+                "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM content.{table} t"
+            );
+            let arr: serde_json::Value = sqlx::query_scalar(&sql)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(|e| e.to_string())?;
+            tables_map.insert((*table).to_owned(), arr);
+        }
+        let id = Uuid::new_v4();
+        let created_at: DateTime<Utc> = sqlx::query_scalar(
+            "INSERT INTO content.publish_snapshots (id, created_by, note, tables) \
+             VALUES ($1, $2, $3, $4) RETURNING created_at",
+        )
+        .bind(id)
+        .bind(actor_id)
+        .bind(note)
+        .bind(serde_json::Value::Object(tables_map))
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
+        // Retain the 10 most recent publish snapshots.
+        let _ = sqlx::query(
+            "DELETE FROM content.publish_snapshots \
+             WHERE id NOT IN (SELECT id FROM content.publish_snapshots ORDER BY created_at DESC LIMIT 10)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        Ok(PublishSnapshotMeta {
+            id,
+            created_at,
+            note: note.to_owned(),
+        })
+    }
+
+    async fn get_latest_publish_snapshot(&self) -> Result<Option<PublishSnapshotMeta>, String> {
+        #[derive(FromRow)]
+        struct Row {
+            id: Uuid,
+            created_at: DateTime<Utc>,
+            note: String,
+        }
+        let row: Option<Row> = sqlx::query_as(
+            "SELECT id, created_at, note FROM content.publish_snapshots \
+             ORDER BY created_at DESC LIMIT 1",
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(row.map(|r| PublishSnapshotMeta {
+            id: r.id,
+            created_at: r.created_at,
+            note: r.note,
+        }))
+    }
+
+    async fn rollback_to_latest_snapshot(&self) -> Result<Option<PublishSnapshotMeta>, String> {
+        #[derive(FromRow)]
+        struct SnapRow {
+            id: Uuid,
+            created_at: DateTime<Utc>,
+            note: String,
+            tables: serde_json::Value,
+        }
+        let Some(snap): Option<SnapRow> = sqlx::query_as(
+            "SELECT id, created_at, note, tables FROM content.publish_snapshots \
+             ORDER BY created_at DESC LIMIT 1",
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?
+        else {
+            return Ok(None);
+        };
+
+        let Some(obj) = snap.tables.as_object() else {
+            return Err("Format snapshot tidak valid.".to_owned());
+        };
+
+        let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
+        for table in SNAPSHOT_DELETE_ORDER {
+            let sql = format!("DELETE FROM content.{table}");
+            sqlx::query(&sql)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        for table in SNAPSHOT_TABLES {
+            let rows = obj
+                .get(*table)
+                .cloned()
+                .unwrap_or_else(|| serde_json::json!([]));
+            if rows.as_array().is_some_and(|a| !a.is_empty()) {
+                let sql = format!(
+                    "INSERT INTO content.{table} \
+                     SELECT * FROM jsonb_populate_recordset(NULL::content.{table}, $1)"
+                );
+                sqlx::query(&sql)
+                    .bind(rows)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        sqlx::query(
+            "INSERT INTO content.sync_state (id, dirty, pending_changes, last_publish_status, last_publish_error) \
+             VALUES (1, FALSE, 0, 'ok', NULL) \
+             ON CONFLICT (id) DO UPDATE SET \
+                 dirty = FALSE, pending_changes = 0, last_publish_status = 'ok', last_publish_error = NULL",
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
+
+        Ok(Some(PublishSnapshotMeta {
+            id: snap.id,
+            created_at: snap.created_at,
+            note: snap.note,
+        }))
+    }
+
+    async fn list_trash_items(&self) -> Result<Vec<TrashItemRecord>, String> {
+        let _ = sqlx::query(
+            "DELETE FROM content.trash_items WHERE restored_at IS NULL AND expires_at <= NOW()",
+        )
+        .execute(&self.pool)
+        .await;
+        #[derive(FromRow)]
+        struct Row {
+            id: Uuid,
+            entity_type: String,
+            entity_id: String,
+            display_name: String,
+            deleted_by: Option<Uuid>,
+            deleted_at: DateTime<Utc>,
+            expires_at: DateTime<Utc>,
+        }
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT id, entity_type, entity_id, display_name, deleted_by, deleted_at, expires_at \
+             FROM content.trash_items \
+             WHERE restored_at IS NULL AND expires_at > NOW() \
+             ORDER BY deleted_at DESC LIMIT 100",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(rows
+            .into_iter()
+            .map(|r| TrashItemRecord {
+                id: r.id,
+                entity_type: r.entity_type,
+                entity_id: r.entity_id,
+                display_name: r.display_name,
+                deleted_by: r.deleted_by,
+                deleted_at: r.deleted_at,
+                expires_at: r.expires_at,
+            })
+            .collect())
+    }
+
+    async fn restore_trash_item(
+        &self,
+        id: Uuid,
+        actor_id: Option<Uuid>,
+    ) -> Result<Option<TrashItemRecord>, String> {
+        #[derive(FromRow)]
+        struct TrashRow {
+            id: Uuid,
+            entity_type: String,
+            entity_id: String,
+            display_name: String,
+            payload: serde_json::Value,
+            deleted_by: Option<Uuid>,
+            deleted_at: DateTime<Utc>,
+            expires_at: DateTime<Utc>,
+        }
+        let Some(item): Option<TrashRow> = sqlx::query_as(
+            "SELECT id, entity_type, entity_id, display_name, payload, deleted_by, deleted_at, expires_at \
+             FROM content.trash_items \
+             WHERE id = $1 AND restored_at IS NULL AND expires_at > NOW()",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?
+        else {
+            return Ok(None);
+        };
+
+        let table = match item.entity_type.as_str() {
+            "marketing_contact" => "marketing_contacts",
+            "cluster" => "clusters",
+            "cluster_gallery" => "cluster_gallery",
+            "unit" => "units",
+            "facility" => "facilities",
+            "destination" => "destinations",
+            "landmark" => "landmarks",
+            "article" => "articles",
+            "brochure" => "brochures",
+            "video" => "videos",
+            "handover" => "handover_chapters",
+            "estate_gallery" => "estate_gallery",
+            "page_hero" => "page_heroes",
+            "map_pin" => "map_pins",
+            "faq" => "faqs",
+            "page_section" => "page_sections",
+            "redirect" => "redirects",
+            _ => return Err("Jenis data sampah tidak dikenal.".to_owned()),
+        };
+
+        let Some(row_val) = item.payload.get("row").cloned() else {
+            return Err("Isi cadangan data tidak valid.".to_owned());
+        };
+
+        let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
+        let insert_sql = format!(
+            "INSERT INTO content.{table} \
+             SELECT * FROM jsonb_populate_record(NULL::content.{table}, $1)"
+        );
+        sqlx::query(&insert_sql)
+            .bind(row_val)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
+
+        if table == "clusters" {
+            if let Some(gallery) = item.payload.get("gallery").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+                sqlx::query(
+                    "INSERT INTO content.cluster_gallery \
+                     SELECT * FROM jsonb_populate_recordset(NULL::content.cluster_gallery, $1)",
+                )
+                .bind(gallery.clone())
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| e.to_string())?;
+            }
+            if let Some(units) = item.payload.get("units").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+                sqlx::query(
+                    "INSERT INTO content.units \
+                     SELECT * FROM jsonb_populate_recordset(NULL::content.units, $1)",
+                )
+                .bind(units.clone())
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| e.to_string())?;
+            }
+        }
+        if table == "articles" {
+            if let Some(blocks) = item.payload.get("blocks").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+                sqlx::query(
+                    "INSERT INTO content.article_blocks \
+                     SELECT * FROM jsonb_populate_recordset(NULL::content.article_blocks, $1)",
+                )
+                .bind(blocks.clone())
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| e.to_string())?;
+            }
+        }
+
+        sqlx::query(
+            "UPDATE content.trash_items SET restored_at = NOW(), restored_by = $2 WHERE id = $1",
+        )
+        .bind(id)
+        .bind(actor_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
+
+        Ok(Some(TrashItemRecord {
+            id: item.id,
+            entity_type: item.entity_type,
+            entity_id: item.entity_id,
+            display_name: item.display_name,
+            deleted_by: item.deleted_by,
+            deleted_at: item.deleted_at,
+            expires_at: item.expires_at,
+        }))
+    }
+
+    async fn purge_trash_item(&self, id: Uuid) -> Result<bool, String> {
+        let res = sqlx::query(
+            "DELETE FROM content.trash_items WHERE id = $1 AND restored_at IS NULL",
+        )
+        .bind(id)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(res.rows_affected() > 0)
     }
 }

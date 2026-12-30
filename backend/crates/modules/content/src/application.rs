@@ -21,9 +21,9 @@ use crate::domain::{
     ArticleDetail, ArticleSummary, BrochureRecord, ClusterDetail, ClusterGalleryItem,
     ClusterSummary, ContentCounts, ContentRepository, DestinationRecord, EstateGalleryRecord,
     FacilityRecord, FaqRecord, HandoverChapterRecord, LandmarkRecord, MapPinRecord,
-    MarketingContactRecord, PageHeroRecord, PageSectionRecord, RedirectRecord, SiteSettingsRecord,
-    SyncStateRecord, UnitRecord, UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit,
-    VideoRecord,
+    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta,
+    RedirectRecord, SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord,
+    UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit, VideoRecord,
 };
 
 /// Pre-serialized snapshot kept in RAM (`ArcSwap`) for sub-millisecond public reads.
@@ -429,6 +429,138 @@ impl ContentService {
             .mark_sync_published(status, error)
             .await
             .map_err(AppError::Internal)
+    }
+
+    pub async fn create_publish_snapshot(
+        &self,
+        actor_id: Option<Uuid>,
+        note: &str,
+    ) -> Result<PublishSnapshotMeta, AppError> {
+        self.repo
+            .create_publish_snapshot(actor_id, note)
+            .await
+            .map_err(AppError::Internal)
+    }
+
+    pub async fn get_latest_publish_snapshot(
+        &self,
+    ) -> Result<Option<PublishSnapshotMeta>, AppError> {
+        self.repo
+            .get_latest_publish_snapshot()
+            .await
+            .map_err(AppError::Internal)
+    }
+
+    pub async fn rollback_to_latest_snapshot(
+        &self,
+        actor_id: Uuid,
+        is_api_key: bool,
+        request_id: Option<String>,
+    ) -> Result<PublishSnapshotMeta, AppError> {
+        let snap = self
+            .repo
+            .rollback_to_latest_snapshot()
+            .await
+            .map_err(map_db_err)?
+            .ok_or_else(|| {
+                AppError::BadRequest(
+                    "Belum ada titik snapshot terbit sebelumnya untuk di-rollback.".to_owned(),
+                )
+            })?;
+        self.refresh_cache().await?;
+        self.audit
+            .record(NewAuditEvent {
+                actor_id: Some(actor_id),
+                actor_type: if is_api_key {
+                    AuditActorType::ApiKey
+                } else {
+                    AuditActorType::User
+                },
+                action: "content.sync.rollback".to_owned(),
+                resource_type: "sync_state".to_owned(),
+                resource_id: Some(snap.id.to_string()),
+                summary: json!({ "snapshot_created_at": snap.created_at, "note": snap.note }),
+                request_id,
+            })
+            .await;
+        Ok(snap)
+    }
+
+    pub async fn list_trash_items(&self) -> Result<Vec<TrashItemRecord>, AppError> {
+        self.repo
+            .list_trash_items()
+            .await
+            .map_err(AppError::Internal)
+    }
+
+    pub async fn restore_trash_item(
+        &self,
+        id: Uuid,
+        actor_id: Uuid,
+        is_api_key: bool,
+        request_id: Option<String>,
+    ) -> Result<TrashItemRecord, AppError> {
+        let restored = self
+            .repo
+            .restore_trash_item(id, Some(actor_id))
+            .await
+            .map_err(map_db_err)?
+            .ok_or_else(|| {
+                AppError::NotFound(
+                    "Data tidak ditemukan di cache 7 hari atau sudah kedaluwarsa.".to_owned(),
+                )
+            })?;
+        self.refresh_cache().await?;
+        let _ = self.repo.mark_sync_dirty().await;
+        self.audit
+            .record(NewAuditEvent {
+                actor_id: Some(actor_id),
+                actor_type: if is_api_key {
+                    AuditActorType::ApiKey
+                } else {
+                    AuditActorType::User
+                },
+                action: "content.trash.restore".to_owned(),
+                resource_type: restored.entity_type.clone(),
+                resource_id: Some(restored.entity_id.clone()),
+                summary: json!({ "display_name": restored.display_name }),
+                request_id,
+            })
+            .await;
+        Ok(restored)
+    }
+
+    pub async fn purge_trash_item(
+        &self,
+        id: Uuid,
+        actor_id: Uuid,
+        is_api_key: bool,
+        request_id: Option<String>,
+    ) -> Result<(), AppError> {
+        let ok = self
+            .repo
+            .purge_trash_item(id)
+            .await
+            .map_err(AppError::Internal)?;
+        if !ok {
+            return Err(AppError::NotFound("Item sampah tidak ditemukan.".to_owned()));
+        }
+        self.audit
+            .record(NewAuditEvent {
+                actor_id: Some(actor_id),
+                actor_type: if is_api_key {
+                    AuditActorType::ApiKey
+                } else {
+                    AuditActorType::User
+                },
+                action: "content.trash.purge".to_owned(),
+                resource_type: "trash".to_owned(),
+                resource_id: Some(id.to_string()),
+                summary: json!({ "purged": true }),
+                request_id,
+            })
+            .await;
+        Ok(())
     }
 
     pub async fn list_faqs_admin(&self) -> Result<Vec<FaqRecord>, AppError> {

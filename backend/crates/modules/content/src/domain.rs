@@ -341,6 +341,24 @@ pub struct SyncStateRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PublishSnapshotMeta {
+    pub id: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct TrashItemRecord {
+    pub id: Uuid,
+    pub entity_type: String,
+    pub entity_id: String,
+    pub display_name: String,
+    pub deleted_by: Option<Uuid>,
+    pub deleted_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct VideoRecord {
     pub id: Uuid,
     pub slug: String,
@@ -627,5 +645,35 @@ pub trait ContentRepository: Send + Sync {
         _error: Option<&str>,
     ) -> Result<SyncStateRecord, String> {
         self.get_sync_state().await
+    }
+    async fn create_publish_snapshot(
+        &self,
+        _actor_id: Option<Uuid>,
+        note: &str,
+    ) -> Result<PublishSnapshotMeta, String> {
+        Ok(PublishSnapshotMeta {
+            id: Uuid::new_v4(),
+            created_at: Utc::now(),
+            note: note.to_owned(),
+        })
+    }
+    async fn get_latest_publish_snapshot(&self) -> Result<Option<PublishSnapshotMeta>, String> {
+        Ok(None)
+    }
+    async fn rollback_to_latest_snapshot(&self) -> Result<Option<PublishSnapshotMeta>, String> {
+        Ok(None)
+    }
+    async fn list_trash_items(&self) -> Result<Vec<TrashItemRecord>, String> {
+        Ok(Vec::new())
+    }
+    async fn restore_trash_item(
+        &self,
+        _id: Uuid,
+        _actor_id: Option<Uuid>,
+    ) -> Result<Option<TrashItemRecord>, String> {
+        Ok(None)
+    }
+    async fn purge_trash_item(&self, _id: Uuid) -> Result<bool, String> {
+        Ok(false)
     }
 }

@@ -12,7 +12,8 @@ pub use domain::{
     ClusterDetail, ClusterGalleryItem, ClusterSummary, ContentCounts, ContentRepository,
     DestinationRecord, EstateGalleryRecord, FacilityRecord, FaqRecord, HandoverChapterRecord,
     LandmarkRecord, MapPinRecord, MarketingContactRecord, PageHeroRecord, PageSectionRecord,
-    RedirectRecord, SiteSettingsRecord, SyncStateRecord, UnitRecord, VideoRecord,
+    PublishSnapshotMeta, RedirectRecord, SiteSettingsRecord, SyncStateRecord, TrashItemRecord,
+    UnitRecord, VideoRecord,
 };
 pub use infrastructure::PgContentRepository;
 pub use presentation::{admin_router, public_router, ContentState};

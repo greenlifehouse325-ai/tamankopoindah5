@@ -11,6 +11,11 @@ import {
 import { ApiError, apiFetch, invalidateApiCache, setUnauthorizedHandler } from './api';
 import type { AuthPrincipal, DashboardStats, LoginResponse } from './types';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastItem {
   id: string;
   tone: 'success' | 'error' | 'info';
@@ -19,6 +24,7 @@ export interface ToastItem {
   durationMs: number;
   retryAt?: number;
   retryTotalSec?: number;
+  action?: ToastAction;
   exiting?: boolean;
 }
 
@@ -29,6 +35,7 @@ export interface NotificationItem {
   createdAt: string;
   retryAt?: number;
   retryTotalSec?: number;
+  action?: ToastAction;
   read: boolean;
 }
 
@@ -68,7 +75,14 @@ interface AdminContextValue {
   publishPromptCount: number | null;
   dismissPublishPrompt: () => void;
   toasts: ToastItem[];
-  showToast: (message: string, tone?: ToastItem['tone'], retryAfterSeconds?: number) => void;
+  showToast: (
+    message: string,
+    tone?: ToastItem['tone'],
+    retryAfterSeconds?: number,
+    action?: ToastAction,
+  ) => void;
+  navigateHandlerRef: { current: ((route: string) => void) | null };
+  showTrashUndoToast: (itemLabel: string) => void;
   dismissToast: (id: string) => void;
   clearToasts: () => void;
   pauseToasts: (paused: boolean) => void;
@@ -101,6 +115,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [bellPulse, setBellPulse] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ActiveConfirm | null>(null);
   const sessionClearedCb = useRef<(() => void) | null>(null);
+  const navigateHandlerRef = useRef<((route: string) => void) | null>(null);
   const hadUserRef = useRef(false);
   const toastsPausedRef = useRef(false);
   const toastTimersRef = useRef<Map<string, { timer: number; remaining: number; startedAt: number }>>(new Map());
@@ -197,26 +212,58 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [parkToastIntoNotifications]);
 
-  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success', retryAfterSeconds?: number) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const createdAt = new Date().toISOString();
-    const retrySec = retryAfterSeconds && retryAfterSeconds > 0 ? Math.ceil(retryAfterSeconds) : undefined;
-    const retryAt = retrySec ? Date.now() + retrySec * 1000 : undefined;
-    const durationMs = retrySec
-      ? Math.min(60_000, Math.max(12_000, retrySec * 1000))
-      : tone === 'error'
+  const showToast = useCallback(
+    (
+      message: string,
+      tone: ToastItem['tone'] = 'success',
+      retryAfterSeconds?: number,
+      action?: ToastAction,
+    ) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const createdAt = new Date().toISOString();
+      const retrySec = retryAfterSeconds && retryAfterSeconds > 0 ? Math.ceil(retryAfterSeconds) : undefined;
+      const retryAt = retrySec ? Date.now() + retrySec * 1000 : undefined;
+      const durationMs = action
         ? 10_000
-        : tone === 'info'
-          ? 6_500
-          : 5_500;
-    setToasts((prev) => [...prev.slice(-5), { id, tone, message, createdAt, durationMs, retryAt, retryTotalSec: retrySec }]);
-    setNotifications((prev) => [{ id, tone, message, createdAt, retryAt, retryTotalSec: retrySec, read: false }, ...prev].slice(0, 30));
-    if (toastsPausedRef.current) {
-      toastTimersRef.current.set(id, { timer: 0, remaining: durationMs, startedAt: Date.now() });
-    } else {
-      scheduleToastDismiss(id, durationMs);
-    }
-  }, [scheduleToastDismiss]);
+        : retrySec
+          ? Math.min(60_000, Math.max(12_000, retrySec * 1000))
+          : tone === 'error'
+            ? 10_000
+            : tone === 'info'
+              ? 6_500
+              : 5_500;
+      setToasts((prev) => [...prev.slice(-5), { id, tone, message, createdAt, durationMs, retryAt, retryTotalSec: retrySec, action }]);
+      setNotifications((prev) => [{ id, tone, message, createdAt, retryAt, retryTotalSec: retrySec, action, read: false }, ...prev].slice(0, 30));
+      if (toastsPausedRef.current) {
+        toastTimersRef.current.set(id, { timer: 0, remaining: durationMs, startedAt: Date.now() });
+      } else {
+        scheduleToastDismiss(id, durationMs);
+      }
+    },
+    [scheduleToastDismiss],
+  );
+
+  const showTrashUndoToast = useCallback(
+    (itemLabel: string) => {
+      showToast(
+        `${itemLabel} disimpan di cache sementara & akan terhapus permanen dalam 7 hari jika tidak dikembalikan.`,
+        'info',
+        undefined,
+        {
+          label: 'Buka Riwayat',
+          onClick: () => {
+            try {
+              sessionStorage.setItem('tki_audit_tab', 'trash');
+            } catch {
+              // ignore storage errors
+            }
+            navigateHandlerRef.current?.('audit');
+          },
+        },
+      );
+    },
+    [showToast],
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -553,6 +600,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       dismissPublishPrompt,
       toasts,
       showToast,
+      navigateHandlerRef,
+      showTrashUndoToast,
       dismissToast,
       clearToasts,
       pauseToasts,
@@ -588,6 +637,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       dismissPublishPrompt,
       toasts,
       showToast,
+      navigateHandlerRef,
+      showTrashUndoToast,
       dismissToast,
       clearToasts,
       pauseToasts,

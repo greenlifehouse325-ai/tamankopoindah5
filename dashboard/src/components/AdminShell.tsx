@@ -139,7 +139,15 @@ export function AdminShell({
     confirmDialog,
     confirmAction,
     resolveConfirm,
+    navigateHandlerRef,
   } = useAdmin();
+
+  useEffect(() => {
+    navigateHandlerRef.current = (r: string) => onNavigate(r as RouteKey);
+    return () => {
+      navigateHandlerRef.current = null;
+    };
+  }, [navigateHandlerRef, onNavigate]);
 
   const [isExpanded, setIsExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -688,6 +696,18 @@ export function AdminShell({
                             <div className="min-w-0 flex-1">
                               <p className="font-medium">{n.message}</p>
                               {n.retryAt && <RetryCountdownChip retryAt={n.retryAt} tone="bell" />}
+                              {n.action && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNotifOpen(false);
+                                    n.action?.onClick();
+                                  }}
+                                  className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-tki-ink px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
+                                >
+                                  {n.action.label}
+                                </button>
+                              )}
                               <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                 {formatDraftTime(n.createdAt)}
                               </p>
@@ -712,7 +732,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className={`hidden h-10 cursor-pointer items-center gap-3 rounded-full px-4 text-xs shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition sm:inline-flex ${
+              className={`tki-clay-pill hidden h-10 cursor-pointer items-center gap-3 rounded-full px-4 text-xs transition sm:inline-flex ${
                 isDark ? 'bg-tki-elev-1 text-zinc-300/70 hover:text-white' : 'bg-white text-[#6b7280] hover:text-tki-ink'
               }`}
             >
@@ -724,7 +744,7 @@ export function AdminShell({
             </button>
 
             <div
-              className={`hidden h-10 items-center gap-2 rounded-full px-3.5 text-xs font-medium shadow-[0_4px_18px_rgba(18,20,23,0.03)] lg:flex ${
+              className={`tki-clay hidden h-10 items-center gap-2 rounded-full px-3.5 text-xs font-medium lg:flex ${
                 isDark ? 'bg-tki-elev-1 text-zinc-300/80' : 'bg-white text-tki-ink'
               }`}
             >
@@ -977,6 +997,32 @@ export function AdminShell({
                           retryAt={t.retryAt}
                           tone={t.tone === 'info' ? 'toast-info' : t.tone === 'error' ? 'toast-error' : 'toast-success'}
                         />
+                      )}
+                      {t.action && (
+                        <span
+                          role="link"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            t.action?.onClick();
+                            dismissToast(t.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              t.action?.onClick();
+                              dismissToast(t.id);
+                            }
+                          }}
+                          className={`mt-2 inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                            t.tone === 'info'
+                              ? 'bg-[#1c1917] text-white hover:bg-black'
+                              : 'bg-white/25 text-white hover:bg-white/35'
+                          }`}
+                        >
+                          {t.action.label} →
+                        </span>
                       )}
                       <p className="mt-0.5 text-[10px] font-medium opacity-80">
                         {formatDraftTime(t.createdAt)} · hover untuk jeda &amp; lihat semua

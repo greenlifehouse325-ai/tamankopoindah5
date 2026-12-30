@@ -66,7 +66,12 @@ const API_ENDPOINTS: Array<{ method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: st
   { method: 'POST', path: '/api/v1/admin/media/{id}/complete', auth: 'media:write', desc: 'Langkah 3 upload: verifikasi isi & aktifkan file.' },
   { method: 'GET', path: '/api/v1/admin/models3d', auth: 'models3d:read', desc: 'Daftar model Tur 3D beserta referensi file.' },
   { method: 'PUT', path: '/api/v1/admin/models3d/{id}/rooms', auth: 'models3d:write', desc: 'Simpan titik kamera tiap ruangan.' },
-  { method: 'POST', path: '/api/v1/admin/sync/publish', auth: 'content:write', desc: 'Kirim perubahan ke website & reset pending_changes.' },
+  { method: 'POST', path: '/api/v1/admin/sync/publish', auth: 'content:write', desc: 'Kirim perubahan ke website & simpan snapshot rollback.' },
+  { method: 'GET', path: '/api/v1/admin/sync/snapshots/latest', auth: 'content:read', desc: 'Metadata snapshot terbit terakhir untuk titik kembali.' },
+  { method: 'POST', path: '/api/v1/admin/sync/rollback', auth: 'content:write', desc: 'Kembalikan seluruh konten ke snapshot terakhir (wajib confirm: "ROLL-BACK").' },
+  { method: 'GET', path: '/api/v1/admin/trash', auth: 'content:read', desc: 'Daftar data terhapus dalam cache undo 7 hari.' },
+  { method: 'POST', path: '/api/v1/admin/trash/{id}/restore', auth: 'content:write', desc: 'Pulihkan (Undo) data dari cache sampah 7 hari.' },
+  { method: 'DELETE', path: '/api/v1/admin/trash/{id}', auth: 'content:write', desc: 'Hapus permanen satu item dari cache sampah.' },
   { method: 'GET', path: '/api/v1/admin/audit-logs', auth: 'audit:read', desc: 'Riwayat aktivitas keamanan & CRUD admin.' },
 ];
 

@@ -30,7 +30,7 @@ interface ArticleDraft {
 const CATEGORY_PRESETS = ['Kabar kawasan', 'Panduan hunian', 'Inspirasi'];
 
 export function ArticlesPage() {
-  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { showToast, showTrashUndoToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card, input, label } = useAdminTheme();
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
@@ -386,16 +386,17 @@ export function ArticlesPage() {
 
   const remove = async (a: ArticleDetail) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Artikel',
+      badgeText: 'Hapus',
       title: `Hapus "${a.title}"?`,
-      description: 'Artikel beserta seluruh blok paragraf akan dihapus.',
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus artikel ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/articles/${a.id}`, { method: 'DELETE' });
-      showToast('Artikel dihapus.');
+      showTrashUndoToast(`Artikel "${a.title}"`);
       await load();
       void refreshStats();
     } catch (err) {

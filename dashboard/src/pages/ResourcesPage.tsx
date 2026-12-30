@@ -13,7 +13,7 @@ import type { BrochureRecord, FaqRecord, VideoRecord } from '../lib/types';
 type TabKey = 'brochures' | 'videos' | 'faqs';
 
 export function ResourcesPage() {
-  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { showToast, showTrashUndoToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card, input, label } = useAdminTheme();
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
@@ -172,16 +172,17 @@ export function ResourcesPage() {
 
   const deleteBrochure = async (item: BrochureRecord) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Brosur',
+      badgeText: 'Hapus',
       title: `Hapus "${item.title}"?`,
-      description: 'Entri brosur akan dihapus dari halaman brosur publik.',
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus brosur ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/brochures/${item.id}`, { method: 'DELETE' });
-      showToast('Brosur dihapus.');
+      showTrashUndoToast(`Brosur "${item.title}"`);
       await loadAll();
       void refreshStats();
     } catch (err) {
@@ -235,16 +236,17 @@ export function ResourcesPage() {
 
   const deleteVideo = async (item: VideoRecord) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Video',
+      badgeText: 'Hapus',
       title: `Hapus "${item.title}"?`,
-      description: 'Video akan dihapus dari daftar tayang website.',
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus video ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/videos/${item.id}`, { method: 'DELETE' });
-      showToast('Video dihapus.');
+      showTrashUndoToast(`Video "${item.title}"`);
       await loadAll();
       void refreshStats();
     } catch (err) {
@@ -291,16 +293,17 @@ export function ResourcesPage() {
 
   const deleteFaq = async (item: FaqRecord) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus FAQ',
+      badgeText: 'Hapus',
       title: 'Hapus pertanyaan ini?',
-      description: item.question,
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus FAQ ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/faqs/${item.id}`, { method: 'DELETE' });
-      showToast('Pertanyaan dihapus.');
+      showTrashUndoToast('Tanya jawab (FAQ)');
       await loadAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menghapus.', 'error');

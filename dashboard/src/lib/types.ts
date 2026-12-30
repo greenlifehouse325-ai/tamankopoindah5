@@ -310,6 +310,22 @@ export interface SyncState {
   last_publish_error: string | null;
 }
 
+export interface PublishSnapshotMeta {
+  id: string;
+  created_at: string;
+  note: string;
+}
+
+export interface TrashItemRecord {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  display_name: string;
+  deleted_by: string | null;
+  deleted_at: string;
+  expires_at: string;
+}
+
 export type AssetKind =
   | 'image'
   | 'hero'

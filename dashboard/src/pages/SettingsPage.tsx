@@ -15,7 +15,7 @@ interface SiteSettingsDraft {
 }
 
 export function SettingsPage() {
-  const { user, showToast, confirmAction, hasPermission, palette, setPalette } = useAdmin();
+  const { user, showToast, showTrashUndoToast, confirmAction, hasPermission, palette, setPalette } = useAdmin();
   const { card, input, label } = useAdminTheme();
   const canWrite = hasPermission('content:write');
 
@@ -215,16 +215,17 @@ export function SettingsPage() {
 
   const deleteContact = async (c: MarketingContact) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Kontak',
+      badgeText: 'Hapus',
       title: `Hapus "${c.name}"?`,
-      description: 'Kontak marketing ini akan dihapus dari konfigurasi publik situs.',
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus kontak ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/marketing-contacts/${c.id}`, { method: 'DELETE' });
-      showToast('Kontak marketing dihapus.');
+      showTrashUndoToast(`Kontak "${c.name}"`);
       await load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menghapus kontak.', 'error');

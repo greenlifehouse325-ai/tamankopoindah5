@@ -23,7 +23,7 @@ interface FacilityDraft {
 }
 
 export function FacilitiesPage() {
-  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { showToast, showTrashUndoToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card, input, label } = useAdminTheme();
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
@@ -186,16 +186,17 @@ export function FacilitiesPage() {
 
   const remove = async (item: FacilityRecord) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Fasilitas',
+      badgeText: 'Hapus',
       title: `Hapus "${item.name}"?`,
-      description: 'Kategori fasilitas ini akan dihapus dari katalog publik.',
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus fasilitas ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/facilities/${item.id}`, { method: 'DELETE' });
-      showToast('Fasilitas dihapus.');
+      showTrashUndoToast(`Fasilitas "${item.name}"`);
       await load();
       void refreshStats();
     } catch (err) {

@@ -7,12 +7,12 @@ export function useAdminTheme() {
   const { isDark } = useAdmin();
 
   const card = isDark
-    ? 'border border-white/[0.08] bg-tki-surface text-white'
-    : 'border border-slate-900/[0.08] bg-white text-tki-ink shadow-[0_2px_14px_rgba(var(--tki-shadow-rgb),0.03)]';
+    ? 'tki-clay bg-tki-surface text-white'
+    : 'tki-clay bg-white text-tki-ink';
 
   const subtleCard = isDark
-    ? 'border border-white/[0.07] bg-tki-elev-2'
-    : 'border border-slate-200/80 bg-tki-canvas';
+    ? 'tki-clay-inset border border-white/[0.06] bg-tki-elev-2'
+    : 'tki-clay-inset border border-slate-200/60 bg-tki-canvas';
 
   const input = `mt-1.5 w-full rounded-lg border px-3.5 py-2 text-xs sm:text-sm outline-none transition-colors duration-150 ${
     isDark

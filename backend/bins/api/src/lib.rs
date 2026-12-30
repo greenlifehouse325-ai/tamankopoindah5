@@ -260,7 +260,28 @@ pub fn build_app(deps: AppDeps) -> Router {
         .route("/dashboard/stats", get(dashboard_stats_handler))
         .route("/users", get(list_users_brief_handler))
         .route("/sync/publish", post(trigger_sync_publish_handler))
+        .route(
+            "/sync/snapshots/latest",
+            get(get_latest_snapshot_handler),
+        )
+        .route("/sync/rollback", post(trigger_sync_rollback_handler))
+        .route("/trash", get(list_trash_handler))
+        .route("/trash/{id}/restore", post(restore_trash_handler))
+        .route("/trash/{id}", axum::routing::delete(purge_trash_handler))
         .with_state(core_state.clone());
+
+    // Seed an initial baseline snapshot in the background if none exists yet so ROLL-BACK works immediately.
+    {
+        let seed_content = deps.content.clone();
+        tokio::spawn(async move {
+            if let Ok(None) = seed_content.get_latest_publish_snapshot().await {
+                match seed_content.create_publish_snapshot(None, "baseline").await {
+                    Ok(snap) => tracing::info!(snapshot_id = %snap.id, "baseline publish snapshot dibuat"),
+                    Err(err) => tracing::warn!(error = %err, "gagal membuat baseline publish snapshot"),
+                }
+            }
+        });
+    }
 
     let admin_v1 = Router::new()
         .merge(tki_content::admin_router(content_state.clone()))
@@ -960,6 +981,15 @@ async fn trigger_sync_publish_handler(
     }
     *guard = Some(std::time::Instant::now());
     let result = execute_sync_publish(&state).await?;
+    if result.last_publish_status == "ok" {
+        if let Err(err) = state
+            .content
+            .create_publish_snapshot(Some(principal.id), "publish")
+            .await
+        {
+            tracing::warn!(error = %err, "gagal menyimpan snapshot sesudah publish");
+        }
+    }
     state
         .audit
         .record(tki_audit::NewAuditEvent {
@@ -977,6 +1007,101 @@ async fn trigger_sync_publish_handler(
         })
         .await;
     Ok(Json(result))
+}
+
+#[derive(Debug, Deserialize)]
+struct RollbackRequest {
+    confirm: String,
+}
+
+#[derive(Debug, Serialize)]
+struct LatestSnapshotResponse {
+    has_snapshot: bool,
+    snapshot: Option<tki_content::PublishSnapshotMeta>,
+}
+
+async fn get_latest_snapshot_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+) -> Result<Json<LatestSnapshotResponse>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    let snapshot = state.content.get_latest_publish_snapshot().await?;
+    Ok(Json(LatestSnapshotResponse {
+        has_snapshot: snapshot.is_some(),
+        snapshot,
+    }))
+}
+
+async fn trigger_sync_rollback_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+    Json(body): Json<RollbackRequest>,
+) -> Result<Json<tki_content::PublishSnapshotMeta>, AppError> {
+    let principal = require_permission(&state.iam, &headers, "content:write").await?;
+    if body.confirm.trim() != "ROLL-BACK" {
+        return Err(AppError::BadRequest(
+            "Konfirmasi tidak cocok. Ketik persis 'ROLL-BACK' untuk membatalkan semua perubahan."
+                .to_owned(),
+        ));
+    }
+    let _guard = state
+        .publish_lock
+        .try_lock()
+        .map_err(|_| AppError::Conflict("Proses sinkronisasi lain sedang berjalan.".to_owned()))?;
+    let snap = state
+        .content
+        .rollback_to_latest_snapshot(
+            principal.id,
+            principal.is_api_key,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(Json(snap))
+}
+
+async fn list_trash_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<tki_content::TrashItemRecord>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    let items = state.content.list_trash_items().await?;
+    Ok(Json(items))
+}
+
+async fn restore_trash_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+) -> Result<Json<tki_content::TrashItemRecord>, AppError> {
+    let principal = require_permission(&state.iam, &headers, "content:write").await?;
+    let item = state
+        .content
+        .restore_trash_item(
+            id,
+            principal.id,
+            principal.is_api_key,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(Json(item))
+}
+
+async fn purge_trash_handler(
+    State(state): State<CoreState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+) -> Result<StatusCode, AppError> {
+    let principal = require_permission(&state.iam, &headers, "content:write").await?;
+    state
+        .content
+        .purge_trash_item(
+            id,
+            principal.id,
+            principal.is_api_key,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

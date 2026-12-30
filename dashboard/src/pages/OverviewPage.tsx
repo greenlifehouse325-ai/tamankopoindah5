@@ -34,7 +34,7 @@ import {
 import { StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import type { RouteKey } from '../components/AdminShell';
 import { useAdmin } from '../lib/admin-context';
-import { apiFetch, invalidateApiCache } from '../lib/api';
+import { apiFetch, formatDateTime, invalidateApiCache } from '../lib/api';
 import { useCountdown } from '../lib/use-countdown';
 import {
   clearAllLocalDrafts,
@@ -53,6 +53,7 @@ import type {
   FacilityRecord,
   FaqRecord,
   Model3dRecord,
+  PublishSnapshotMeta,
   VideoRecord,
 } from '../lib/types';
 
@@ -234,6 +235,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   const refreshCooldownSec = useCountdown(refreshCooldownAt);
   const [publishing, setPublishing] = useState(false);
   const [reminderExpanded, setReminderExpanded] = useState(false);
+  const [rollbackOpen, setRollbackOpen] = useState(false);
+  const [rollbackText, setRollbackText] = useState('');
+  const [rollingBack, setRollingBack] = useState(false);
+  const [latestSnap, setLatestSnap] = useState<{ has_snapshot: boolean; snapshot: PublishSnapshotMeta | null } | null>(null);
   const [draftCounts, setDraftCounts] = useState(
     () =>
       overviewCache?.draftCounts ?? {
@@ -358,9 +363,45 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     void loadDetails();
   }, [loadDetails]);
 
+  const openRollbackModal = async () => {
+    setRollbackText('');
+    setRollbackOpen(true);
+    try {
+      const meta = await apiFetch<{ has_snapshot: boolean; snapshot: PublishSnapshotMeta | null }>(
+        '/api/v1/admin/sync/snapshots/latest',
+      );
+      setLatestSnap(meta);
+    } catch {
+      setLatestSnap({ has_snapshot: false, snapshot: null });
+    }
+  };
+
+  const handleRollback = async () => {
+    if (rollbackText.trim() !== 'ROLL-BACK') return;
+    setRollingBack(true);
+    try {
+      await apiFetch<PublishSnapshotMeta>('/api/v1/admin/sync/rollback', {
+        method: 'POST',
+        body: JSON.stringify({ confirm: 'ROLL-BACK' }),
+      });
+      overviewCache = null;
+      invalidateApiCache();
+      setRollbackOpen(false);
+      setRollbackText('');
+      setDismissedReminderSig(null);
+      setDismissedSig(null);
+      showToast('Semua perubahan berhasil dikembalikan ke snapshot terbit terakhir.');
+      await Promise.all([refreshStats(), loadDetails(true)]);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal melakukan rollback.', 'error');
+    } finally {
+      setRollingBack(false);
+    }
+  };
+
   const panelClass = isDark
-    ? 'border border-white/[0.08] bg-tki-surface'
-    : 'border border-slate-900/[0.08] bg-white shadow-[0_2px_12px_rgba(var(--tki-shadow-rgb),0.03)]';
+    ? 'tki-clay bg-tki-surface'
+    : 'tki-clay bg-white';
 
   const clusterChartData = useMemo(
     () =>
@@ -665,10 +706,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
       {/* Row 1: Compact Hero Card w/ Forest Estate Gradient + Illustration (8) | Readiness Card (4) */}
       <div className="grid gap-3.5 xl:grid-cols-12">
         <section
-          className={`relative overflow-hidden rounded-[24px] xl:col-span-8 ${
+          className={`tki-clay-hero relative overflow-hidden rounded-[26px] xl:col-span-8 ${
             isDark
-              ? 'border border-white/[0.08] bg-gradient-to-r from-tki-hero-from via-tki-hero-mid to-tki-surface text-white'
-              : 'border border-slate-200/90 bg-gradient-to-r from-tki-hero-from via-tki-hero-mid via-48% to-white text-white shadow-[0_8px_24px_rgba(var(--tki-shadow-rgb),0.12)]'
+              ? 'bg-gradient-to-r from-tki-hero-from via-tki-hero-mid to-tki-surface text-white'
+              : 'bg-gradient-to-r from-tki-hero-from via-tki-hero-mid via-48% to-white text-white'
           }`}
         >
           <div className="relative z-10 grid items-center gap-4 px-6 py-5 sm:grid-cols-12">
@@ -782,24 +823,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               <button
                 type="button"
                 disabled={publishing}
-                onClick={() => {
-                  void (async () => {
-                    const goAudit = await confirmAction({
-                      badgeText: 'Belum Diterbitkan',
-                      title: 'Tidak jadi menerbitkan?',
-                      description: `${pendingCount} perubahan tetap tersimpan di server. Cek satu per satu lewat Riwayat Aktivitas.`,
-                      confirmLabel: canReadAudit ? 'Buka Riwayat' : 'Tutup Pengingat',
-                      cancelLabel: 'Tetap di Sini',
-                      tone: 'danger',
-                    });
-                    if (!goAudit) return;
-                    if (canReadAudit) {
-                      onNavigate('audit');
-                    } else {
-                      handleDismissReminder();
-                    }
-                  })();
-                }}
+                onClick={() => void openRollbackModal()}
                 className="inline-flex w-fit cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-rose-600 hover:underline disabled:opacity-50 dark:text-slate-400 dark:hover:text-rose-300"
               >
                 <X className="h-3.5 w-3.5 shrink-0" />
@@ -843,7 +867,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               key={item.label}
               type="button"
               onClick={() => onNavigate(item.route)}
-              className={`group inline-flex h-[74px] flex-1 min-w-[165px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-5 text-left transition hover:border-tki-accent-2 hover:bg-tki-tint/70 dark:hover:border-tki-bright/40 ${panelClass}`}
+              className="tki-clay-pill group inline-flex h-[74px] flex-1 min-w-[165px] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left dark:bg-tki-surface"
             >
               <span className="inline-flex min-w-0 items-center gap-3.5">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
@@ -1132,6 +1156,80 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           </div>
         </section>
       </div>
+
+      {/* Typed ROLL-BACK Confirmation Modal */}
+      {rollbackOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs"
+          onClick={() => !rollingBack && setRollbackOpen(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="tki-clay animate-modal-in w-full max-w-[420px] rounded-[30px] bg-white p-8 text-center dark:bg-tki-elev-1"
+          >
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600 shadow-[0_8px_20px_rgba(225,29,72,0.22),inset_0_2px_2px_rgba(255,255,255,0.8)] ring-8 ring-rose-50 dark:bg-rose-500/20 dark:text-rose-400 dark:ring-rose-500/10">
+              <AlertTriangle className="h-8 w-8 stroke-[2.2]" />
+            </div>
+
+            <p className="mt-5 text-[11px] font-bold tracking-[0.08em] text-rose-600 uppercase dark:text-rose-400">
+              Batalkan Massal
+            </p>
+            <h3 className="mt-2 font-[family-name:var(--font-display)] text-[20px] leading-snug font-bold text-tki-ink dark:text-white">
+              Kembalikan semua perubahan?
+            </h3>
+            <p className="mx-auto mt-3 max-w-[320px] text-[13px] leading-relaxed text-slate-500 dark:text-slate-300/80">
+              Seluruh <strong>{pendingCount} perubahan</strong> sejak snapshot terakhir akan dibatalkan.
+              {latestSnap?.snapshot && (
+                <>
+                  {' '}
+                  Titik kembali: <strong>{formatDateTime(latestSnap.snapshot.created_at)}</strong>.
+                </>
+              )}
+            </p>
+
+            {latestSnap && !latestSnap.has_snapshot ? (
+              <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                Belum ada snapshot terbit sebelumnya. Terbitkan sekali terlebih dahulu untuk membuat titik kembali.
+              </p>
+            ) : (
+              <div className="mt-5 text-left">
+                <label className="block text-center text-xs font-semibold text-tki-ink dark:text-slate-200">
+                  Ketik <code className="rounded bg-rose-50 px-1.5 py-0.5 font-mono font-extrabold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">ROLL-BACK</code> untuk konfirmasi
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={rollbackText}
+                  onChange={(e) => setRollbackText(e.target.value.toUpperCase())}
+                  placeholder="ROLL-BACK"
+                  className="tki-clay-inset mt-2.5 h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-center font-mono text-sm font-bold tracking-[0.14em] text-tki-ink uppercase outline-none focus:border-rose-500 focus:bg-white dark:border-white/12 dark:bg-tki-elev-2 dark:text-white"
+                />
+              </div>
+            )}
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={rollingBack}
+                onClick={() => setRollbackOpen(false)}
+                className="tki-clay-pill h-11 cursor-pointer rounded-full bg-slate-50 px-4 text-xs font-semibold text-tki-ink hover:bg-slate-100 disabled:opacity-50 dark:bg-white/[0.06] dark:text-white"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                disabled={rollingBack || rollbackText.trim() !== 'ROLL-BACK' || (latestSnap !== null && !latestSnap.has_snapshot)}
+                onClick={() => void handleRollback()}
+                className="tki-clay-btn h-11 cursor-pointer rounded-full bg-rose-600 px-4 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {rollingBack ? 'Membatalkan...' : 'Ya, ROLL-BACK'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

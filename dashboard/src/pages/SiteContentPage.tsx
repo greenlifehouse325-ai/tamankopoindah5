@@ -59,7 +59,7 @@ type PickerTarget =
   | 'hero-portrait';
 
 export function SiteContentPage() {
-  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { showToast, showTrashUndoToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card, input, label } = useAdminTheme();
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
@@ -301,18 +301,19 @@ export function SiteContentPage() {
     }
   };
 
-  const confirmDelete = async (title: string, desc: string, req: () => Promise<void>) => {
+  const confirmDelete = async (title: string, _desc: string, req: () => Promise<void>) => {
     const ok = await confirmAction({
-      badgeText: 'Konfirmasi Hapus',
+      badgeText: 'Hapus',
       title,
-      description: desc,
-      confirmLabel: 'Hapus',
+      description: 'Yakin ingin menghapus data ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await req();
-      showToast('Data berhasil dihapus.');
+      showTrashUndoToast('Data konten');
       await loadAll();
       void refreshStats();
     } catch (err) {

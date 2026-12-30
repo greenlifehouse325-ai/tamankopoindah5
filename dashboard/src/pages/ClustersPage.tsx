@@ -75,7 +75,7 @@ const AVAILABILITY_PRESETS = [
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function ClustersPage() {
-  const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
+  const { showToast, showTrashUndoToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card, input, label, isDark } = useAdminTheme();
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
@@ -348,16 +348,17 @@ export function ClustersPage() {
 
   const deleteCluster = async (c: ClusterDetail) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Klaster',
+      badgeText: 'Hapus',
       title: `Hapus klaster "${c.name}"?`,
-      description: 'Seluruh unit dan galeri terkait di klaster ini akan ikut terhapus dari website.',
-      confirmLabel: 'Ya, Hapus',
+      description: 'Yakin ingin menghapus klaster ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/clusters/${c.id}`, { method: 'DELETE' });
-      showToast(`Klaster ${c.name} dihapus.`);
+      showTrashUndoToast(`Klaster "${c.name}"`);
       await load();
       void refreshStats();
     } catch (err) {
@@ -465,16 +466,17 @@ export function ClustersPage() {
 
   const deleteUnit = async (clusterId: string, u: UnitRecord) => {
     const ok = await confirmAction({
-      badgeText: 'Hapus Unit',
+      badgeText: 'Hapus',
       title: `Hapus unit "${u.name}"?`,
-      description: 'Tindakan ini akan menghapus tipe hunian dari katalog publik secara langsung.',
-      confirmLabel: 'Hapus Unit',
+      description: 'Yakin ingin menghapus tipe rumah ini?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
       tone: 'danger',
     });
     if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/clusters/${clusterId}/units/${u.id}`, { method: 'DELETE' });
-      showToast(`Unit ${u.name} dihapus.`);
+      showTrashUndoToast(`Unit "${u.name}"`);
       await load();
       void refreshStats();
     } catch (err) {
@@ -508,11 +510,20 @@ export function ClustersPage() {
 
   const deleteGalleryPhoto = async (itemId: string) => {
     if (!galleryCluster) return;
+    const ok = await confirmAction({
+      badgeText: 'Hapus',
+      title: 'Hapus foto galeri ini?',
+      description: 'Yakin ingin menghapus foto ini dari galeri?',
+      confirmLabel: 'Ya',
+      cancelLabel: 'Tidak',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/api/v1/admin/clusters/${galleryCluster.id}/gallery/items/${itemId}`, {
         method: 'DELETE',
       });
-      showToast('Foto galeri dihapus.');
+      showTrashUndoToast('Foto galeri');
       await load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menghapus foto.', 'error');
