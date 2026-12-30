@@ -1,4 +1,4 @@
-import { Edit3, ExternalLink, Eye, FileText, Film, HelpCircle, Play, Trash2 } from 'lucide-react';
+import { Edit3, ExternalLink, Eye, FileText, Film, Play, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
@@ -353,7 +353,7 @@ export function ResourcesPage() {
                   className="group relative h-14 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/15"
                 >
                   <MediaThumb
-                    src={b.cover_path || b.cluster_slug}
+                    src={b.cover_path || `/images/brosur/${b.slug.replace(/-ringkas$|-lipat$/, '')}.webp`}
                     alt={`Sampul ${b.title}`}
                     className="h-full w-full transition group-hover:scale-105"
                     fallbackIcon={<FileText className="h-5 w-5 text-[#0284c7]" />}
@@ -457,16 +457,17 @@ export function ResourcesPage() {
 
       {tab === 'faqs' && (
         <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
-          {faqs.filter((f) => !q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q)).map((f) => (
+          {faqs.filter((f) => !q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q)).map((f, idx) => (
             <div key={f.id} className="flex flex-wrap items-start justify-between gap-4 p-5">
-              <div className="flex min-w-0 items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-[#f8fafc]">
-                  <HelpCircle className="h-4 w-4" />
+              <div className="flex min-w-0 items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f172a] font-[family-name:var(--font-display)] text-sm font-extrabold text-white dark:bg-sky-500/20 dark:text-sky-300">
+                  {idx + 1}
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{f.question}</h3>
                     <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
+                    {f.link_label && <StatusPill label={`Tautan: ${f.link_label}`} tone="neutral" />}
                   </div>
                   <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">
                     {f.answer}

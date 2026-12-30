@@ -336,7 +336,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           folder: 'resources',
           source: 'website',
           typeLabel: 'PDF',
-          thumbUrl: resolveMediaThumb(b.cover_path || b.cluster_slug),
+          thumbUrl: resolveMediaThumb(b.cover_path || `/images/brosur/${b.slug.replace(/-ringkas$|-lipat$/, '')}.webp`),
           route: 'resources',
           rawRef: b.file_path,
           isPdf: true,
