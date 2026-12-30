@@ -4,21 +4,63 @@
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --color-tki-canvas: var(--tki-canvas);
+  --color-tki-surface: var(--tki-surface);
+  --color-tki-shell: var(--tki-shell);
+  --color-tki-hero-from: var(--tki-hero-from);
+  --color-tki-hero-mid: var(--tki-hero-mid);
+  --color-tki-elev-1: var(--tki-elev-1);
+  --color-tki-elev-2: var(--tki-elev-2);
+  --color-tki-elev-3: var(--tki-elev-3);
+  --color-tki-ink: var(--tki-ink);
+  --color-tki-ink-hover: var(--tki-ink-hover);
+  --color-tki-accent: var(--tki-accent);
+  --color-tki-accent-hover: var(--tki-accent-hover);
+  --color-tki-accent-2: var(--tki-accent-2);
+  --color-tki-accent-3: var(--tki-accent-3);
+  --color-tki-bright: var(--tki-bright);
+  --color-tki-bright-soft: var(--tki-bright-soft);
+  --color-tki-soft: var(--tki-soft);
+  --color-tki-soft-hover: var(--tki-soft-hover);
+  --color-tki-tint: var(--tki-tint);
+  --color-tki-rule: var(--tki-rule);
+  --color-tki-muted: var(--tki-muted);
+  --color-tki-on-hero: var(--tki-on-hero);
+  --color-tki-on-hero-soft: var(--tki-on-hero-soft);
 }
 
 :root {
-  /* White + Black + Sky/Royal Blue Palette */
+  /* Default Palette: White + Black + Sky/Royal Blue (with smooth 3D clouds bg) */
   --tki-canvas: #f4f9ff;
   --tki-surface: #ffffff;
   --tki-shell: #0f141a;
   --tki-shell-elevated: #1b222c;
+  --tki-hero-from: #0f2447;
+  --tki-hero-mid: #1a3a70;
+  --tki-elev-1: #11161e;
+  --tki-elev-2: #161c26;
+  --tki-elev-3: #18202c;
+  --tki-ink: #0f172a;
+  --tki-ink-hover: #1e293b;
   --tki-primary: #2563eb;
-  --tki-accent: #0ea5e9;
+  --tki-accent: #2563eb;
+  --tki-accent-hover: #1d4ed8;
+  --tki-accent-2: #0ea5e9;
+  --tki-accent-3: #0284c7;
+  --tki-bright: #38bdf8;
+  --tki-bright-soft: #bae6fd;
+  --tki-soft: #e0f2fe;
+  --tki-soft-hover: #dbeafe;
+  --tki-tint: #eff6ff;
+  --tki-rule: #bfdbfe;
   --tki-accent-soft: #e0f2fe;
   --tki-warm: #0284c7;
   --tki-warm-soft: #eff6ff;
-  --tki-ink: #0f172a;
   --tki-muted: #526072;
+  --tki-on-hero: #e0f2fe;
+  --tki-on-hero-soft: #bae6fd;
+  --tki-shadow-rgb: 15, 23, 42;
+  --tki-accent-rgb: 37, 99, 235;
 }
 
 .dark {
@@ -26,14 +68,82 @@
   --tki-surface: #0b0f16;
   --tki-shell: #070a0f;
   --tki-shell-elevated: #121824;
+  --tki-hero-from: #0d1f3c;
+  --tki-hero-mid: #0d182b;
+  --tki-elev-1: #11161e;
+  --tki-elev-2: #161c26;
+  --tki-elev-3: #18202c;
   --tki-primary: #3b82f6;
-  --tki-accent: #38bdf8;
+  --tki-accent: #2563eb;
+  --tki-accent-hover: #1d4ed8;
+  --tki-accent-2: #0ea5e9;
+  --tki-accent-3: #38bdf8;
+  --tki-bright: #38bdf8;
+  --tki-bright-soft: #7dd3fc;
   --tki-warm: #38bdf8;
-  --tki-ink: #f8fafc;
+  --tki-ink: #0f172a;
+  --tki-ink-hover: #1e293b;
   --tki-muted: #94a3b8;
 }
 
-/* Smooth 3D-rendered puffy white clouds background (tiny 10 KB WebP, crisp light & full-dark obsidian) */
+/* Optional Palette: Taman Kopo Indah Frontend Estate (Warm Alabaster + Deep Forest + Emerald + Fern Olive) */
+:root[data-palette="green"] {
+  --tki-canvas: #f6f7f2;
+  --tki-surface: #ffffff;
+  --tki-shell: #131816;
+  --tki-shell-elevated: #1c332b;
+  --tki-hero-from: #1c332b;
+  --tki-hero-mid: #2a4d3f;
+  --tki-elev-1: #141c18;
+  --tki-elev-2: #19221d;
+  --tki-elev-3: #202b25;
+  --tki-ink: #1c332b;
+  --tki-ink-hover: #254236;
+  --tki-primary: #1c332b;
+  --tki-accent: #087948;
+  --tki-accent-hover: #125237;
+  --tki-accent-2: #506b43;
+  --tki-accent-3: #3f6b4b;
+  --tki-bright: #65e6a1;
+  --tki-bright-soft: #c4e8d2;
+  --tki-soft: #e7eddc;
+  --tki-soft-hover: #dce6d2;
+  --tki-tint: #e9ece5;
+  --tki-rule: #c4d2c9;
+  --tki-accent-soft: #e7eddc;
+  --tki-warm: #506b43;
+  --tki-warm-soft: #e9ece5;
+  --tki-muted: #5b635a;
+  --tki-on-hero: #e9ece5;
+  --tki-on-hero-soft: #c4e8d2;
+  --tki-shadow-rgb: 28, 51, 43;
+  --tki-accent-rgb: 8, 121, 72;
+}
+
+.dark[data-palette="green"] {
+  --tki-canvas: #080c0a;
+  --tki-surface: #111714;
+  --tki-shell: #0b0f0d;
+  --tki-shell-elevated: #1a241f;
+  --tki-hero-from: #152921;
+  --tki-hero-mid: #11201a;
+  --tki-elev-1: #141c18;
+  --tki-elev-2: #19221d;
+  --tki-elev-3: #202b25;
+  --tki-ink: #1c332b;
+  --tki-ink-hover: #254236;
+  --tki-primary: #65e6a1;
+  --tki-accent: #087948;
+  --tki-accent-hover: #125237;
+  --tki-accent-2: #506b43;
+  --tki-accent-3: #65e6a1;
+  --tki-bright: #65e6a1;
+  --tki-bright-soft: #c4e8d2;
+  --tki-warm: #8eb27e;
+  --tki-muted: #a6b2a9;
+}
+
+/* Blue default: smooth 3D-rendered puffy white clouds background (10 KB WebP) */
 .tki-canvas-bg {
   background-color: #eef6ff;
   background-image: url('/images/sky-clouds-bg.webp');
@@ -43,8 +153,22 @@
   background-attachment: fixed;
 }
 
+/* Green estate palette: clean warm alabaster wash matching frontend (--wash #f6f7f2) */
+:root[data-palette="green"] .tki-canvas-bg {
+  background-color: #f6f7f2;
+  background-image:
+    radial-gradient(65% 50% at 8% 0%, rgba(107, 132, 88, 0.085) 0%, transparent 70%),
+    radial-gradient(55% 45% at 96% 100%, rgba(28, 51, 43, 0.065) 0%, transparent 72%);
+  background-attachment: fixed;
+}
+
 .dark .tki-canvas-bg {
   background-color: #05070a;
+  background-image: none;
+}
+
+.dark[data-palette="green"] .tki-canvas-bg {
+  background-color: #080c0a;
   background-image: none;
 }
 

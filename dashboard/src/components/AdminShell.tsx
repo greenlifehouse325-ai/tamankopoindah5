@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAdmin } from '../lib/admin-context';
+import { formatCountdown, useCountdown } from '../lib/use-countdown';
 import {
   clearAllLocalDrafts,
   formatDraftTime,
@@ -36,6 +37,36 @@ import {
   listSavedDrafts,
   setDismissedReminderSig,
 } from '../lib/use-draft';
+
+function RetryCountdownChip({
+  retryAt,
+  tone = 'toast-error',
+}: {
+  retryAt: number;
+  tone?: 'toast-error' | 'toast-info' | 'toast-success' | 'bell';
+}) {
+  const sec = useCountdown(retryAt);
+  const done = sec <= 0;
+  const cls =
+    tone === 'bell'
+      ? done
+        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+        : 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
+      : tone === 'toast-info'
+        ? done
+          ? 'bg-emerald-700 text-white'
+          : 'bg-black/15 text-[#1c1917]'
+        : done
+          ? 'bg-emerald-500/30 text-white'
+          : 'bg-black/25 text-white';
+
+  return (
+    <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ${cls}`}>
+      <Clock className="h-3 w-3 shrink-0" />
+      {done ? 'Siap dicoba lagi' : `Coba lagi dalam ${formatCountdown(sec)}`}
+    </span>
+  );
+}
 
 export type RouteKey =
   | 'overview'
@@ -237,7 +268,7 @@ export function AdminShell({
       >
         {/* Top Detached Brand Capsule */}
         {expanded ? (
-          <div className="flex h-[64px] w-full shrink-0 items-center justify-between gap-2 rounded-full bg-[#0f141a] px-4 text-white shadow-[0_10px_26px_rgba(15,20,26,0.22)] ring-1 ring-white/[0.08]">
+          <div className="flex h-[64px] w-full shrink-0 items-center justify-between gap-2 rounded-full bg-tki-shell px-4 text-white shadow-[0_10px_26px_rgba(var(--tki-shadow-rgb),0.22)] ring-1 ring-white/[0.08]">
             <button
               type="button"
               onClick={() => onNavigate('overview')}
@@ -250,7 +281,7 @@ export function AdminShell({
                 <span className="block truncate font-[family-name:var(--font-display)] text-[15px] font-extrabold tracking-tight text-white">
                   TAMAN KOPO
                 </span>
-                <span className="block truncate text-[11px] font-medium text-[#7dd3fc]">
+                <span className="block truncate text-[11px] font-medium text-tki-bright">
                   Panel Admin Website
                 </span>
               </div>
@@ -269,7 +300,7 @@ export function AdminShell({
             type="button"
             onClick={() => setIsExpanded(true)}
             title="Perluas Sidebar"
-            className="group flex h-[64px] w-[64px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_10px_26px_rgba(18,20,23,0.2)] ring-4 ring-[#0f172a] transition hover:scale-[1.04]"
+            className="group flex h-[64px] w-[64px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_10px_26px_rgba(18,20,23,0.2)] ring-4 ring-tki-ink transition hover:scale-[1.04]"
           >
             <img src="/images/tki-mark.webp" alt="TKI V" className="h-7 w-7 object-contain" />
           </button>
@@ -277,7 +308,7 @@ export function AdminShell({
 
         {/* Main Black Sidebar Body (unchanged layout) */}
         <div
-          className={`relative mt-3.5 flex min-h-0 flex-1 flex-col justify-between bg-[#0f141a] text-white shadow-[0_16px_38px_rgba(15,20,26,0.22)] ring-1 ring-white/[0.08] ${
+          className={`relative mt-3.5 flex min-h-0 flex-1 flex-col justify-between bg-tki-shell text-white shadow-[0_16px_38px_rgba(var(--tki-shadow-rgb),0.22)] ring-1 ring-white/[0.08] ${
             expanded ? 'w-full rounded-[34px] pt-4 pb-3.5' : 'w-[74px] items-center rounded-full pt-4 pb-3.5'
           }`}
         >
@@ -317,24 +348,24 @@ export function AdminShell({
                         }}
                         className={`flex h-[39px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-[12.5px] transition-all duration-200 ${
                           isActive
-                            ? 'bg-white font-bold text-[#0f172a] shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
+                            ? 'bg-white font-bold text-tki-ink shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
                             : 'font-medium text-white/70 hover:bg-white/[0.08] hover:text-white'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-[#2563eb]' : ''}`} />
+                          <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-tki-accent' : ''}`} />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {badgeCount > 0 ? (
                           <span
                             className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              isActive ? 'bg-[#2563eb] text-white' : 'bg-[#0ea5e9] text-white'
+                              isActive ? 'bg-tki-accent text-white' : 'bg-tki-accent-2 text-white'
                             }`}
                           >
                             {badgeCount}
                           </span>
                         ) : isActive ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-tki-accent" />
                         ) : null}
                       </button>
                     ) : (
@@ -347,13 +378,13 @@ export function AdminShell({
                       >
                         <span
                           className={`flex h-[34px] w-[34px] items-center justify-center rounded-full transition ${
-                            isActive ? 'bg-white text-[#0f172a] shadow-md' : 'text-white/65 hover:bg-white/10 hover:text-white'
+                            isActive ? 'bg-white text-tki-ink shadow-md' : 'text-white/65 hover:bg-white/10 hover:text-white'
                           }`}
                         >
                           <Icon className="h-[17px] w-[17px]" />
                         </span>
                         {badgeCount > 0 && (
-                          <span className="absolute top-0.5 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563eb] px-1 text-[9px] font-bold text-white">
+                          <span className="absolute top-0.5 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-tki-accent px-1 text-[9px] font-bold text-white">
                             {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
@@ -364,20 +395,47 @@ export function AdminShell({
               </div>
             ))}
 
-            {expanded && import.meta.env.DEV && (
+            {expanded && (
               <div className="mt-3 border-t border-white/[0.08] pt-3">
-                <a
-                  href="/api/docs"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-[38px] w-full items-center justify-between rounded-full px-3.5 text-[12px] font-medium text-[#7dd3fc] transition hover:bg-white/[0.08]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <BookOpen className="h-4 w-4" />
-                    Panduan Teknis
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+                {import.meta.env.DEV ? (
+                  <a
+                    href="/api/docs"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-[38px] w-full items-center justify-between rounded-full px-3.5 text-[12px] font-medium text-tki-bright transition hover:bg-white/[0.08]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <BookOpen className="h-4 w-4" />
+                      Documentation API
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('guide');
+                      setMobileOpen(false);
+                      window.setTimeout(() => {
+                        const el = document.getElementById('guide-api');
+                        const scroller = el?.closest('main');
+                        if (el && scroller) {
+                          const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+                          scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                        } else {
+                          el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }, 150);
+                    }}
+                    className="flex h-[38px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-[12px] font-medium text-tki-bright transition hover:bg-white/[0.08]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <BookOpen className="h-4 w-4" />
+                      Documentation API
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             )}
           </nav>
@@ -390,7 +448,7 @@ export function AdminShell({
                 onClick={() => onNavigate('settings')}
                 className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-xs font-extrabold text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tki-accent text-xs font-extrabold text-white">
                   {initials}
                 </div>
                 <div className="min-w-0">
@@ -455,7 +513,7 @@ export function AdminShell({
   return (
     <div
       className={`tki-canvas-bg flex h-screen w-screen overflow-hidden font-sans ${
-        isDark ? 'dark text-[#f8fafc]' : 'text-[#0f172a]'
+        isDark ? 'dark text-white' : 'text-tki-ink'
       }`}
     >
       <div className="hidden h-full shrink-0 py-4 pr-2 pl-5 md:block">{renderSidebar(false)}</div>
@@ -475,7 +533,7 @@ export function AdminShell({
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu navigasi"
               className={`flex h-10 w-10 items-center justify-center rounded-full md:hidden ${
-                isDark ? 'bg-white/10 text-white' : 'bg-white text-[#0f172a] shadow-xs'
+                isDark ? 'bg-white/10 text-white' : 'bg-white text-tki-ink shadow-xs'
               }`}
             >
               <Menu className="h-4 w-4" />
@@ -493,7 +551,7 @@ export function AdminShell({
             ) : (
               <div
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs shadow-[0_4px_18px_rgba(18,20,23,0.03)] ${
-                  isDark ? 'bg-[#11161e] text-zinc-100' : 'bg-white text-[#0f172a]'
+                  isDark ? 'bg-tki-elev-1 text-zinc-100' : 'bg-white text-tki-ink'
                 }`}
               >
                 <button
@@ -523,12 +581,12 @@ export function AdminShell({
                   if (next) markAllNotificationsRead();
                 }}
                 className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition ${
-                  isDark ? 'bg-[#11161e] text-zinc-200 hover:text-white' : 'bg-white text-[#0f172a] hover:bg-[#f5f6f7]'
+                  isDark ? 'bg-tki-elev-1 text-zinc-200 hover:text-white' : 'bg-white text-tki-ink hover:bg-[#f5f6f7]'
                 }`}
               >
-                <Bell className={`h-4 w-4 ${bellPulse ? 'animate-bell-ring text-[#2563eb] dark:text-[#38bdf8]' : ''}`} />
+                <Bell className={`h-4 w-4 ${bellPulse ? 'animate-bell-ring text-tki-accent dark:text-tki-bright' : ''}`} />
                 {totalBellBadge > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2563eb] px-1 text-[10px] font-bold text-white shadow-sm">
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-tki-accent px-1 text-[10px] font-bold text-white shadow-sm">
                     {totalBellBadge > 99 ? '99+' : totalBellBadge}
                   </span>
                 )}
@@ -539,7 +597,7 @@ export function AdminShell({
                   role="dialog"
                   aria-label="Panel Notifikasi & Pengingat"
                   className={`animate-modal-in absolute top-12 right-0 z-50 flex max-h-[72vh] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
-                    isDark ? 'border-white/10 bg-[#11161e] text-zinc-100' : 'border-black/10 bg-white text-[#0f172a]'
+                    isDark ? 'border-white/10 bg-tki-elev-1 text-zinc-100' : 'border-black/10 bg-white text-tki-ink'
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.08]">
@@ -557,9 +615,9 @@ export function AdminShell({
 
                   <div className="overflow-y-auto p-3 space-y-3">
                     {reminderCount > 0 && (
-                      <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/80 p-3 dark:border-sky-400/25 dark:bg-sky-500/12">
+                      <div className="space-y-2 rounded-xl border border-tki-rule bg-tki-tint/85 p-3 dark:border-tki-bright/25 dark:bg-tki-bright/12">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-[10.5px] font-bold tracking-wide text-blue-800 uppercase dark:text-sky-200">
+                          <p className="text-[10.5px] font-bold tracking-wide text-tki-ink uppercase dark:text-tki-bright-soft">
                             Pengingat Aktif ({reminderCount})
                           </p>
                           <button
@@ -572,7 +630,7 @@ export function AdminShell({
                                 setDraftTick((v) => v + 1);
                               }
                             }}
-                            className="cursor-pointer text-[10.5px] font-semibold text-blue-700 hover:underline dark:text-sky-300"
+                            className="cursor-pointer text-[10.5px] font-semibold text-tki-accent hover:underline dark:text-tki-bright"
                           >
                             Bersihkan semua
                           </button>
@@ -584,10 +642,10 @@ export function AdminShell({
                               setNotifOpen(false);
                               onNavigate('overview');
                             }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] font-semibold text-[#0f172a] hover:bg-sky-50 dark:bg-[#161c26] dark:text-slate-100"
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] font-semibold text-tki-ink hover:bg-tki-tint dark:bg-tki-elev-2 dark:text-slate-100"
                           >
                             <span>{pendingChangesCount} perubahan belum diterbitkan</span>
-                            <span className="shrink-0 text-[10.5px] text-blue-600 dark:text-sky-400">Lihat</span>
+                            <span className="shrink-0 text-[10.5px] text-tki-accent dark:text-tki-bright">Lihat</span>
                           </button>
                         )}
                         {localDraftReminders.map((d) => (
@@ -598,12 +656,12 @@ export function AdminShell({
                               setNotifOpen(false);
                               onNavigate(d.route);
                             }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] text-[#0f172a] hover:bg-sky-50 dark:bg-[#161c26] dark:text-slate-100"
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] text-tki-ink hover:bg-tki-tint dark:bg-tki-elev-2 dark:text-slate-100"
                           >
                             <span className="min-w-0 truncate">
                               <strong>Draf {d.label}</strong> · {formatDraftTime(d.savedAt)}
                             </span>
-                            <span className="shrink-0 text-[10.5px] font-semibold text-blue-600 dark:text-sky-400">Lanjut</span>
+                            <span className="shrink-0 text-[10.5px] font-semibold text-tki-accent dark:text-tki-bright">Lanjut</span>
                           </button>
                         ))}
                       </div>
@@ -629,6 +687,7 @@ export function AdminShell({
                             )}
                             <div className="min-w-0 flex-1">
                               <p className="font-medium">{n.message}</p>
+                              {n.retryAt && <RetryCountdownChip retryAt={n.retryAt} tone="bell" />}
                               <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                 {formatDraftTime(n.createdAt)}
                               </p>
@@ -654,22 +713,22 @@ export function AdminShell({
               type="button"
               onClick={() => setCmdOpen(true)}
               className={`hidden h-10 cursor-pointer items-center gap-3 rounded-full px-4 text-xs shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition sm:inline-flex ${
-                isDark ? 'bg-[#11161e] text-zinc-300/70 hover:text-white' : 'bg-white text-[#6b7280] hover:text-[#0f172a]'
+                isDark ? 'bg-tki-elev-1 text-zinc-300/70 hover:text-white' : 'bg-white text-[#6b7280] hover:text-tki-ink'
               }`}
             >
               <Search className="h-3.5 w-3.5" />
               <span>Cari menu...</span>
-              <kbd className="rounded-md bg-[#0f172a]/10 px-1.5 py-0.5 text-[10px] font-bold dark:bg-white/10">
+              <kbd className="rounded-md bg-tki-ink/10 px-1.5 py-0.5 text-[10px] font-bold dark:bg-white/10">
                 Ctrl K
               </kbd>
             </button>
 
             <div
               className={`hidden h-10 items-center gap-2 rounded-full px-3.5 text-xs font-medium shadow-[0_4px_18px_rgba(18,20,23,0.03)] lg:flex ${
-                isDark ? 'bg-[#11161e] text-zinc-300/80' : 'bg-white text-[#0f172a]'
+                isDark ? 'bg-tki-elev-1 text-zinc-300/80' : 'bg-white text-tki-ink'
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
+              <Clock className="h-3.5 w-3.5 text-tki-accent dark:text-tki-bright" />
               <span className="font-semibold tabular-nums">{clockText}</span>
               <span className="text-[#6b7280]/70">{dateText}</span>
             </div>
@@ -691,7 +750,7 @@ export function AdminShell({
           <div
             onClick={(e) => e.stopPropagation()}
             className={`animate-modal-in w-full max-w-md overflow-hidden rounded-[26px] border p-3 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
+              isDark ? 'border-white/10 bg-tki-elev-1 text-white' : 'border-tki-ink/10 bg-white text-tki-ink'
             }`}
           >
             <div className="flex items-center gap-2 rounded-2xl bg-[#f5f6f7] px-3.5 py-2.5 dark:bg-white/[0.06]">
@@ -716,10 +775,10 @@ export function AdminShell({
                       setCmdOpen(false);
                       setCmdQuery('');
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition hover:bg-sky-50 hover:text-[#0f172a] dark:hover:bg-white/10 dark:hover:text-white"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition hover:bg-tki-tint hover:text-tki-ink dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                      <Icon className="h-4 w-4 text-tki-accent dark:text-tki-bright" />
                       {item.label}
                     </span>
                     <span className="text-[10px] font-medium text-[#6b7280]">{item.category}</span>
@@ -736,7 +795,7 @@ export function AdminShell({
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs">
           <div
             className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
+              isDark ? 'border-white/10 bg-tki-elev-1 text-white' : 'border-tki-ink/10 bg-white text-tki-ink'
             }`}
           >
             {confirmDialog.badgeText && (
@@ -755,7 +814,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={() => resolveConfirm(false)}
-                className="cursor-pointer rounded-full bg-[#f5f6f7] px-4 py-2 text-xs font-semibold text-[#0f172a] transition hover:bg-[#e8eaee] dark:bg-white/10 dark:text-white"
+                className="cursor-pointer rounded-full bg-[#f5f6f7] px-4 py-2 text-xs font-semibold text-tki-ink transition hover:bg-[#e8eaee] dark:bg-white/10 dark:text-white"
               >
                 {confirmDialog.cancelLabel ?? 'Batal'}
               </button>
@@ -765,7 +824,7 @@ export function AdminShell({
                 className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition ${
                   confirmDialog.tone === 'danger'
                     ? 'bg-rose-600 text-white hover:bg-rose-700'
-                    : 'bg-[#0f172a] text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white'
+                    : 'bg-tki-ink text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink dark:hover:bg-white'
                 }`}
               >
                 {confirmDialog.confirmLabel ?? 'Lanjutkan'}
@@ -787,16 +846,16 @@ export function AdminShell({
             aria-label="Konfirmasi terbitkan ke website"
             onClick={(e) => e.stopPropagation()}
             className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
+              isDark ? 'border-white/10 bg-tki-elev-1 text-white' : 'border-tki-ink/10 bg-white text-tki-ink'
             }`}
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-tki-soft text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
               <Rocket className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold">
               Perubahan Tersimpan
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">
+            <p className="mt-1.5 text-xs leading-relaxed text-tki-muted dark:text-zinc-300/75">
               Saat ini ada <strong>{publishPromptCount} perubahan</strong> yang siap tayang. Mau langsung terbitkan ke website sekarang, atau nanti saja?
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -804,7 +863,7 @@ export function AdminShell({
                 type="button"
                 disabled={publishingWebsite}
                 onClick={dismissPublishPrompt}
-                className="cursor-pointer rounded-full bg-[#f1f5f9] px-4 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#e5e2d9] disabled:opacity-50 dark:bg-white/10 dark:text-white"
+                className="cursor-pointer rounded-full bg-[#f1f5f9] px-4 py-2 text-xs font-semibold text-tki-ink hover:bg-tki-soft-hover disabled:opacity-50 dark:bg-white/10 dark:text-white"
               >
                 Nanti
               </button>
@@ -812,7 +871,7 @@ export function AdminShell({
                 type="button"
                 disabled={publishingWebsite}
                 onClick={() => void publishWebsite()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50 dark:bg-[#f8fafc] dark:text-[#0f172a]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-tki-ink px-5 py-2 text-xs font-semibold text-white hover:bg-tki-ink-hover disabled:opacity-50 dark:bg-white dark:text-tki-ink"
               >
                 <Rocket className={`h-3.5 w-3.5 ${publishingWebsite ? 'animate-pulse' : ''}`} />
                 {publishingWebsite ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
@@ -889,6 +948,12 @@ export function AdminShell({
                       <p className={t.tone === 'info' ? 'text-[#1c1917]' : 'text-white'}>
                         {t.message}
                       </p>
+                      {t.retryAt && (
+                        <RetryCountdownChip
+                          retryAt={t.retryAt}
+                          tone={t.tone === 'info' ? 'toast-info' : t.tone === 'error' ? 'toast-error' : 'toast-success'}
+                        />
+                      )}
                       <p className="mt-0.5 text-[10px] font-medium opacity-80">
                         {formatDraftTime(t.createdAt)} · hover untuk jeda &amp; lihat semua
                       </p>
@@ -909,7 +974,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={clearToasts}
-              className="mb-2 cursor-pointer rounded-full bg-[#0f172a] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a]"
+              className="mb-2 cursor-pointer rounded-full bg-tki-ink px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
             >
               Simpan semua ke lonceng ({toasts.length})
             </button>

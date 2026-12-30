@@ -34,7 +34,8 @@ import {
 import { StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import type { RouteKey } from '../components/AdminShell';
 import { useAdmin } from '../lib/admin-context';
-import { apiFetch } from '../lib/api';
+import { apiFetch, invalidateApiCache } from '../lib/api';
+import { useCountdown } from '../lib/use-countdown';
 import {
   clearAllLocalDrafts,
   formatDraftTime,
@@ -76,7 +77,7 @@ function HairlineTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs text-[#0f172a] shadow-lg dark:border-white/12 dark:bg-[#161c26] dark:text-[#f8fafc]">
+    <div className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs text-tki-ink shadow-lg dark:border-white/12 dark:bg-tki-elev-2 dark:text-white">
       {label && <p className="mb-1 font-semibold">{label}</p>}
       <div className="space-y-0.5">
         {payload.map((entry, idx) => (
@@ -84,7 +85,7 @@ function HairlineTooltip({
             <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-300">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color ?? '#2563eb' }}
+                style={{ backgroundColor: entry.color ?? 'var(--tki-accent)' }}
               />
               {entry.name}
             </span>
@@ -99,7 +100,20 @@ function HairlineTooltip({
   );
 }
 
-function ReadinessGauge({ pct, isDark, replayKey }: { pct: number; isDark: boolean; replayKey: number }) {
+function ReadinessGauge({
+  pct,
+  isDark,
+  isGreen,
+  replayKey,
+}: {
+  pct: number;
+  isDark: boolean;
+  isGreen: boolean;
+  replayKey: number;
+}) {
+  const accent = isGreen ? (isDark ? '#65e6a1' : '#087948') : '#2563eb';
+  const needle = isDark ? '#f8fafc' : isGreen ? '#1c332b' : '#0f172a';
+  const hubBg = isDark ? (isGreen ? '#111714' : '#0f172a') : '#ffffff';
   const clamped = Math.max(0, Math.min(100, pct));
   const [animPct, setAnimPct] = useState(0);
 
@@ -158,11 +172,11 @@ function ReadinessGauge({ pct, isDark, replayKey }: { pct: number; isDark: boole
         strokeWidth="9"
         strokeLinecap="round"
       />
-      {/* Animated active blue progress arc */}
+      {/* Animated active progress arc */}
       <path
         d={trackD}
         fill="none"
-        stroke="#2563eb"
+        stroke={accent}
         strokeWidth="9"
         strokeLinecap="round"
         strokeDasharray={arcLen}
@@ -179,11 +193,11 @@ function ReadinessGauge({ pct, isDark, replayKey }: { pct: number; isDark: boole
       >
         <path
           d={`M ${cx - 2.6} ${cy} L ${cx} ${cy - (r - 9)} L ${cx + 2.6} ${cy} Z`}
-          fill={isDark ? '#f8fafc' : '#0f172a'}
+          fill={needle}
         />
       </g>
-      <circle cx={cx} cy={cy} r="6" fill={isDark ? '#0f172a' : '#ffffff'} stroke="#2563eb" strokeWidth="2.5" />
-      <circle cx={cx} cy={cy} r="2.2" fill="#2563eb" />
+      <circle cx={cx} cy={cy} r="6" fill={hubBg} stroke={accent} strokeWidth="2.5" />
+      <circle cx={cx} cy={cy} r="2.2" fill={accent} />
     </svg>
   );
 }
@@ -207,14 +221,17 @@ let overviewCache: OverviewDraftCache | null = null;
 const OVERVIEW_CACHE_TTL_MS = 30_000;
 
 export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void }) {
-  const { stats, refreshStats, hasPermission, showToast, confirmAction } = useAdmin();
+  const { stats, refreshStats, hasPermission, showToast, confirmAction, palette } = useAdmin();
   const { isDark } = useAdminTheme();
+  const isGreen = palette === 'green';
 
   const [clusters, setClusters] = useState<ClusterDetail[]>(() => overviewCache?.clusters ?? []);
   const [chartMode, setChartMode] = useState<ChartMode>('units');
   const [refreshing, setRefreshing] = useState(false);
   const [chartReplayKey, setChartReplayKey] = useState(0);
   const lastManualRefreshRef = useRef(0);
+  const [refreshCooldownAt, setRefreshCooldownAt] = useState<number | null>(null);
+  const refreshCooldownSec = useCountdown(refreshCooldownAt);
   const [publishing, setPublishing] = useState(false);
   const [reminderExpanded, setReminderExpanded] = useState(false);
   const [draftCounts, setDraftCounts] = useState(
@@ -245,7 +262,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     // 4s cooldown on manual Segarkan prevents hitting rate limit while still replaying every chart animation!
     if (manual && now - lastManualRefreshRef.current < 4_000) {
       setChartReplayKey((k) => k + 1);
-      showToast('Grafik diperbarui dari data terbaru.', 'info');
+      const left = Math.max(1, Math.ceil((4_000 - (now - lastManualRefreshRef.current)) / 1000));
+      showToast(`Grafik diperbarui. Muat ulang server tersedia dalam ${left} detik.`, 'info', left);
       return;
     }
     if (!manual && overviewCache && now - overviewCache.ts < OVERVIEW_CACHE_TTL_MS) {
@@ -255,7 +273,11 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
       setLocalDrafts(listSavedDrafts());
       return;
     }
-    if (manual) lastManualRefreshRef.current = now;
+    if (manual) {
+      lastManualRefreshRef.current = now;
+      setRefreshCooldownAt(now + 4_000);
+      invalidateApiCache('/api/v1/admin/');
+    }
     setRefreshing(true);
     try {
       setLocalDrafts(listSavedDrafts());
@@ -337,8 +359,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   }, [loadDetails]);
 
   const panelClass = isDark
-    ? 'border border-white/[0.08] bg-[#0b0f16]'
-    : 'border border-slate-900/[0.08] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)]';
+    ? 'border border-white/[0.08] bg-tki-surface'
+    : 'border border-slate-900/[0.08] bg-white shadow-[0_2px_12px_rgba(var(--tki-shadow-rgb),0.03)]';
 
   const clusterChartData = useMemo(
     () =>
@@ -363,16 +385,27 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   );
 
   const compositionData = useMemo(
-    () => [
-      { name: 'Rumah', route: 'clusters' as RouteKey, value: stats?.unitsCount ?? 0, color: isDark ? '#f8fafc' : '#0f172a' },
-      { name: 'Berita', route: 'articles' as RouteKey, value: stats?.articlesCount ?? 0, color: '#2563eb' },
-      { name: 'Tur 3D', route: 'models3d' as RouteKey, value: stats?.models3dCount ?? 0, color: '#0ea5e9' },
-      { name: 'Fasilitas', route: 'facilities' as RouteKey, value: stats?.facilitiesCount ?? 0, color: '#38bdf8' },
-      { name: 'Brosur', route: 'resources' as RouteKey, value: stats?.brochuresCount ?? 0, color: '#60a5fa' },
-      { name: 'File', route: 'media' as RouteKey, value: stats?.assetsCount ?? 0, color: '#0284c7' },
-      { name: 'Klaster', route: 'clusters' as RouteKey, value: stats?.clustersCount ?? 0, color: isDark ? '#475569' : '#cbd5e1' },
-    ],
-    [stats, isDark],
+    () =>
+      isGreen
+        ? [
+            { name: 'Rumah', route: 'clusters' as RouteKey, value: stats?.unitsCount ?? 0, color: isDark ? '#fcfbf5' : '#131816' },
+            { name: 'Berita', route: 'articles' as RouteKey, value: stats?.articlesCount ?? 0, color: '#087948' },
+            { name: 'Tur 3D', route: 'models3d' as RouteKey, value: stats?.models3dCount ?? 0, color: isDark ? '#65e6a1' : '#1c332b' },
+            { name: 'Fasilitas', route: 'facilities' as RouteKey, value: stats?.facilitiesCount ?? 0, color: '#506b43' },
+            { name: 'Brosur', route: 'resources' as RouteKey, value: stats?.brochuresCount ?? 0, color: '#6b8458' },
+            { name: 'File', route: 'media' as RouteKey, value: stats?.assetsCount ?? 0, color: '#3b9e70' },
+            { name: 'Klaster', route: 'clusters' as RouteKey, value: stats?.clustersCount ?? 0, color: isDark ? '#3c5244' : '#c4d2c9' },
+          ]
+        : [
+            { name: 'Rumah', route: 'clusters' as RouteKey, value: stats?.unitsCount ?? 0, color: isDark ? '#f8fafc' : '#0f172a' },
+            { name: 'Berita', route: 'articles' as RouteKey, value: stats?.articlesCount ?? 0, color: '#2563eb' },
+            { name: 'Tur 3D', route: 'models3d' as RouteKey, value: stats?.models3dCount ?? 0, color: '#0ea5e9' },
+            { name: 'Fasilitas', route: 'facilities' as RouteKey, value: stats?.facilitiesCount ?? 0, color: '#38bdf8' },
+            { name: 'Brosur', route: 'resources' as RouteKey, value: stats?.brochuresCount ?? 0, color: '#60a5fa' },
+            { name: 'File', route: 'media' as RouteKey, value: stats?.assetsCount ?? 0, color: '#0284c7' },
+            { name: 'Klaster', route: 'clusters' as RouteKey, value: stats?.clustersCount ?? 0, color: isDark ? '#475569' : '#cbd5e1' },
+          ],
+    [stats, isDark, isGreen],
   );
 
   const totalEntities = useMemo(
@@ -402,7 +435,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     { label: 'Tur 3D', value: stats?.models3dCount ?? 0, icon: Box, route: 'models3d' as RouteKey },
   ];
 
-  const gridStroke = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(15,23,42,0.06)';
+  const gridStroke = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(var(--tki-shadow-rgb),0.06)';
   const axisTick = { fontSize: 10.5, fill: isDark ? '#94a3b8' : '#64748b' };
 
   const unpublishedItems = useMemo(
@@ -458,16 +491,16 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {showReminderBar ? (
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-sky-200 bg-white py-1 pr-1.5 pl-3 text-xs shadow-2xs dark:border-sky-400/25 dark:bg-[#11161e]">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-tki-rule bg-white py-1 pr-1.5 pl-3 text-xs shadow-2xs dark:border-tki-bright/25 dark:bg-tki-elev-1">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-              <span className="font-semibold text-[#0f172a] dark:text-white">
+              <span className="font-semibold text-tki-ink dark:text-white">
                 {pendingCount > 0 ? `${pendingCount} belum terbit` : `${totalUnpublished} draf`}
                 {localDrafts.length > 0 ? ` · ${localDrafts.length} lokal` : ''}
               </span>
               <button
                 type="button"
                 onClick={() => setReminderExpanded((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-tki-tint px-2 py-0.5 text-[11px] font-semibold text-tki-accent hover:bg-tki-soft-hover dark:bg-tki-bright/15 dark:text-tki-bright"
               >
                 Detail
                 {reminderExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -477,7 +510,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 onClick={handleDismissReminder}
                 title="Tutup pengingat"
                 aria-label="Tutup pengingat"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#0f172a] dark:hover:bg-white/10 dark:hover:text-white"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-tki-ink dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -489,7 +522,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 setDismissedReminderSig(null);
                 setDismissedSig(null);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-blue-700 hover:bg-sky-50 dark:border-white/10 dark:bg-[#11161e] dark:text-sky-300"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-tki-accent hover:bg-tki-tint dark:border-white/10 dark:bg-tki-elev-1 dark:text-tki-bright"
             >
               <BellRing className="h-3 w-3" />
               Tampilkan pengingat
@@ -504,18 +537,18 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             type="button"
             onClick={() => void loadDetails(true)}
             disabled={refreshing}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-tki-ink transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-tki-elev-1 dark:text-white dark:hover:bg-tki-elev-3"
           >
             <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
-            Segarkan
+            {refreshing ? 'Memuat...' : refreshCooldownSec > 0 ? `Segarkan (${refreshCooldownSec}d)` : 'Segarkan'}
           </button>
           {canReadMedia && (
             <button
               type="button"
               onClick={() => onNavigate('media')}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-tki-ink transition hover:bg-slate-50 dark:border-white/10 dark:bg-tki-elev-1 dark:text-white dark:hover:bg-tki-elev-3"
             >
-              <HardDrive className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+              <HardDrive className="h-3 w-3 text-tki-accent dark:text-tki-bright" />
               Upload
             </button>
           )}
@@ -523,7 +556,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             <button
               type="button"
               onClick={() => onNavigate('clusters')}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-tki-ink transition hover:bg-slate-50 dark:border-white/10 dark:bg-tki-elev-1 dark:text-white dark:hover:bg-tki-elev-3"
             >
               <Plus className="h-3 w-3" />
               Klaster
@@ -534,9 +567,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               type="button"
               disabled={publishing}
               onClick={() => void handlePublishWebsite()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#0f172a] px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#1e293b] disabled:opacity-60 dark:bg-white dark:text-[#0f172a]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-tki-ink px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-tki-ink-hover disabled:opacity-60 dark:bg-white dark:text-tki-ink"
             >
-              <Rocket className={`h-3 w-3 text-sky-400 dark:text-blue-600 ${publishing ? 'animate-pulse' : ''}`} />
+              <Rocket className={`h-3 w-3 text-tki-bright dark:text-tki-accent ${publishing ? 'animate-pulse' : ''}`} />
               {publishing ? 'Menerbitkan...' : 'Terbitkan'}
             </button>
           )}
@@ -548,7 +581,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <section className={`rounded-2xl p-4 ${panelClass}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-bold text-[#0f172a] dark:text-white">
+              <p className="text-xs font-bold text-tki-ink dark:text-white">
                 Detail Pengingat Publikasi &amp; Draf
               </p>
               <p className="text-[11.5px] text-slate-600 dark:text-slate-300">
@@ -588,7 +621,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   type="button"
                   disabled={publishing}
                   onClick={() => void handlePublishWebsite()}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-3.5 text-[11px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-tki-accent px-3.5 text-[11px] font-semibold text-white hover:bg-tki-accent-hover disabled:opacity-50"
                 >
                   <Rocket className="h-3 w-3" />
                   Terbitkan Sekarang
@@ -604,9 +637,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   key={item.key}
                   type="button"
                   onClick={() => onNavigate(item.key)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-[#0f172a] hover:border-blue-400 dark:border-sky-400/25 dark:bg-sky-500/12 dark:text-slate-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-tki-rule bg-tki-tint px-3 py-1 text-[11px] font-semibold text-tki-ink hover:border-tki-accent-2 dark:border-tki-bright/25 dark:bg-tki-bright/12 dark:text-slate-100"
                 >
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-tki-accent px-1 text-[10px] font-bold text-white">
                     {item.count}
                   </span>
                   {item.label}
@@ -618,7 +651,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   key={d.scope}
                   type="button"
                   onClick={() => onNavigate(d.route)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-[#0f172a] hover:bg-sky-100 dark:bg-white/[0.06] dark:text-slate-200"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-tki-ink hover:bg-tki-soft-hover dark:bg-white/[0.06] dark:text-slate-200"
                 >
                   <span className="font-semibold">{d.label}</span>
                   <span className="text-[10px] text-slate-500">({formatDraftTime(d.savedAt)})</span>
@@ -629,30 +662,30 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         </section>
       )}
 
-      {/* Row 1: Compact Flat White Hero Card w/ Solid Sky-Cloud Motif + Illustration (8) | Readiness Card (4) */}
+      {/* Row 1: Compact Hero Card w/ Forest Estate Gradient + Illustration (8) | Readiness Card (4) */}
       <div className="grid gap-3.5 xl:grid-cols-12">
         <section
           className={`relative overflow-hidden rounded-[24px] xl:col-span-8 ${
             isDark
-              ? 'border border-white/[0.08] bg-gradient-to-r from-[#0d1f3c] via-[#0d182b] to-[#0b0f16] text-white'
-              : 'border border-slate-200/90 bg-gradient-to-r from-[#0f2447] via-[#1a3a70] via-48% to-white text-white shadow-[0_8px_24px_rgba(15,36,71,0.12)]'
+              ? 'border border-white/[0.08] bg-gradient-to-r from-tki-hero-from via-tki-hero-mid to-tki-surface text-white'
+              : 'border border-slate-200/90 bg-gradient-to-r from-tki-hero-from via-tki-hero-mid via-48% to-white text-white shadow-[0_8px_24px_rgba(var(--tki-shadow-rgb),0.12)]'
           }`}
         >
           <div className="relative z-10 grid items-center gap-4 px-6 py-5 sm:grid-cols-12">
             <div className="flex flex-col justify-center gap-4 sm:col-span-7">
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-sky-200">
+                <p className="text-xs font-semibold text-tki-bright-soft">
                   Ringkasan Eksekutif
                 </p>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-[family-name:var(--font-display)] text-5xl leading-none font-extrabold tracking-tight text-white tabular-nums">
                     {totalUnits}
                   </span>
-                  <span className="text-sm font-medium text-sky-100/90">
+                  <span className="text-sm font-medium text-tki-on-hero">
                     unit aktif
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-sky-100/80">
+                <p className="text-xs leading-relaxed text-tki-on-hero/90">
                   {stats?.clustersCount ?? 0} klaster terdaftar · {publishedTotals.published} konten sudah tayang · {stats?.inquiriesNewCount ?? 0} pesan menunggu balasan.
                 </p>
               </div>
@@ -662,9 +695,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('clusters')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[11px] font-bold text-[#0f2447] transition hover:bg-sky-50"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[11px] font-bold text-tki-ink transition hover:bg-tki-tint"
                   >
-                    <Plus className="h-3 w-3 text-blue-600" />
+                    <Plus className="h-3 w-3 text-tki-accent" />
                     Tambah Klaster
                   </button>
                 )}
@@ -672,9 +705,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('articles')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/12 px-3.5 text-[11px] font-semibold text-white transition hover:bg-white/22"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-tki-hero-from/55 px-3.5 text-[11px] font-semibold text-white backdrop-blur-xs transition hover:bg-tki-hero-from/75"
                   >
-                    <Newspaper className="h-3 w-3 text-sky-300" />
+                    <Newspaper className="h-3 w-3 text-tki-bright" />
                     Tulis Berita
                   </button>
                 )}
@@ -682,9 +715,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('media')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/12 px-3.5 text-[11px] font-semibold text-white transition hover:bg-white/22"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-tki-hero-from/55 px-3.5 text-[11px] font-semibold text-white backdrop-blur-xs transition hover:bg-tki-hero-from/75"
                   >
-                    <HardDrive className="h-3 w-3 text-sky-300" />
+                    <HardDrive className="h-3 w-3 text-tki-bright" />
                     Upload File
                   </button>
                 )}
@@ -694,7 +727,15 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             <div className="relative flex items-center justify-center sm:col-span-5">
               <div className="flex w-full max-w-[270px] items-center justify-center p-1">
                 <img
-                  src={isDark ? '/images/dashboard-hero-art-dark.png' : '/images/dashboard-hero-art.png'}
+                  src={
+                    isGreen
+                      ? isDark
+                        ? '/images/dashboard-hero-art-green-dark.png'
+                        : '/images/dashboard-hero-art-green.png'
+                      : isDark
+                        ? '/images/dashboard-hero-art-dark.png'
+                        : '/images/dashboard-hero-art.png'
+                  }
                   alt="Ilustrasi manajemen properti Taman Kopo Indah"
                   className="h-[156px] w-full object-contain sm:h-[172px]"
                 />
@@ -707,24 +748,24 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <section className={`flex flex-col justify-between rounded-[24px] p-5 xl:col-span-4 ${panelClass}`}>
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-tki-ink dark:text-white">
                 Kesiapan Website
               </h2>
-              <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[10.5px] font-bold text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">
+              <span className="rounded-full bg-tki-tint px-2.5 py-0.5 text-[10.5px] font-bold text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
                 {pendingCount > 0 ? `${pendingCount} tertunda` : 'Sinkron'}
               </span>
             </div>
 
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <div className="flex items-start gap-1">
-                <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-extrabold text-[#0f172a] tabular-nums dark:text-white">
+                <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-extrabold text-tki-ink tabular-nums dark:text-white">
                   {readinessPct}
                 </span>
-                <span className="mt-1 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="mt-1 rounded-full bg-tki-accent px-1.5 py-0.5 text-[10px] font-bold text-white">
                   %
                 </span>
               </div>
-              <ReadinessGauge pct={readinessPct} isDark={isDark} replayKey={chartReplayKey} />
+              <ReadinessGauge pct={readinessPct} isDark={isDark} isGreen={isGreen} replayKey={chartReplayKey} />
             </div>
 
             <p className="mt-2.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
@@ -736,27 +777,57 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (pendingCount > 0 && canWriteContent) {
-                void handlePublishWebsite();
-              } else {
-                onNavigate('guide');
-              }
-            }}
-            className="mt-4 inline-flex w-fit cursor-pointer items-center gap-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-800 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
-          >
-            {pendingCount > 0 && canWriteContent ? (
-              <Rocket className="h-3.5 w-3.5 shrink-0" />
-            ) : (
+          {pendingCount > 0 && canWriteContent ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => {
+                  void (async () => {
+                    const goAudit = await confirmAction({
+                      badgeText: 'Tidak Jadi Terbit',
+                      title: `Tidak jadi menerbitkan ${pendingCount} perubahan?`,
+                      description:
+                        'Data yang sudah disimpan tercatat langsung di database, sehingga server belum memiliki tombol batal massal otomatis. Anda bisa memeriksa dan mengembalikan item satu per satu lewat menu Riwayat, atau biarkan dulu tanpa diterbitkan.',
+                      confirmLabel: canReadAudit ? 'Buka Riwayat' : 'Tutup Pengingat',
+                      cancelLabel: 'Tetap di Sini',
+                      tone: 'warning',
+                    });
+                    if (!goAudit) return;
+                    if (canReadAudit) {
+                      onNavigate('audit');
+                    } else {
+                      handleDismissReminder();
+                    }
+                  })();
+                }}
+                className="inline-flex w-fit cursor-pointer items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-rose-600 hover:underline disabled:opacity-50 dark:text-slate-400 dark:hover:text-rose-300"
+              >
+                <X className="h-3.5 w-3.5 shrink-0" />
+                <span>Tidak jadi</span>
+              </button>
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => void handlePublishWebsite()}
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-xs font-semibold text-tki-accent transition hover:text-tki-ink hover:underline disabled:opacity-50 dark:text-tki-bright dark:hover:text-tki-bright"
+              >
+                <Rocket className={`h-3.5 w-3.5 shrink-0 ${publishing ? 'animate-pulse' : ''}`} />
+                <span>{publishing ? 'Menerbitkan...' : 'Terbitkan Sekarang'}</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate('guide')}
+              className="mt-4 inline-flex w-fit cursor-pointer items-center gap-1.5 text-xs font-semibold text-tki-accent transition hover:text-tki-ink hover:underline dark:text-tki-bright dark:hover:text-tki-bright"
+            >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span>
-              {pendingCount > 0 && canWriteContent ? 'Terbitkan sekarang' : 'Panduan & Bantuan'}
-            </span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          </button>
+              <span>Panduan &amp; Bantuan</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          )}
         </section>
       </div>
 
@@ -766,14 +837,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           const Icon = item.icon;
           const iconTone =
             idx === 0
-              ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
-              : 'bg-sky-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-300';
+              ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink'
+              : 'bg-tki-tint text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright';
           return (
             <button
               key={item.label}
               type="button"
               onClick={() => onNavigate(item.route)}
-              className={`group inline-flex h-[74px] flex-1 min-w-[165px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-5 text-left transition hover:border-blue-400 hover:bg-sky-50/50 dark:hover:border-sky-400/40 ${panelClass}`}
+              className={`group inline-flex h-[74px] flex-1 min-w-[165px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-5 text-left transition hover:border-tki-accent-2 hover:bg-tki-tint/70 dark:hover:border-tki-bright/40 ${panelClass}`}
             >
               <span className="inline-flex min-w-0 items-center gap-3.5">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
@@ -784,10 +855,10 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-2">
-                <span className="font-[family-name:var(--font-display)] text-2xl font-extrabold text-[#0f172a] tabular-nums dark:text-white">
+                <span className="font-[family-name:var(--font-display)] text-2xl font-extrabold text-tki-ink tabular-nums dark:text-white">
                   {item.value}
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" />
+                <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-tki-accent dark:group-hover:text-tki-bright" />
               </span>
             </button>
           );
@@ -799,7 +870,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <section className={`flex flex-col rounded-[24px] p-5 xl:col-span-7 ${panelClass}`}>
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-tki-ink dark:text-white">
                 {chartMode === 'units'
                   ? 'Status Rumah'
                   : chartMode === 'distribution'
@@ -814,7 +885,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     : 'Perbandingan LB dan LT.'}
               </p>
             </div>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-white/10 dark:bg-[#161c26]">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-white/10 dark:bg-tki-elev-2">
               {(
                 [
                   ['units', 'Rumah'],
@@ -828,8 +899,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   onClick={() => setChartMode(key)}
                   className={`cursor-pointer rounded-md px-2.5 py-1 font-semibold transition ${
                     chartMode === key
-                      ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
-                      : 'text-slate-500 hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-white'
+                      ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink'
+                      : 'text-slate-500 hover:text-tki-ink dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -838,7 +909,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             </div>
           </div>
 
-          <div className="relative min-h-[235px] w-full flex-1">
+          <div className="relative min-h-[205px] w-full flex-1">
             <div key={`${chartMode}-${chartReplayKey}`} className="tki-bars-anim absolute inset-0">
             {chartMode === 'distribution' ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -847,7 +918,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis width={30} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
+                    cursor={{ fill: isDark ? 'rgba(var(--tki-accent-rgb),0.06)' : 'rgba(var(--tki-accent-rgb),0.05)' }}
                     content={<HairlineTooltip />}
                   />
                   <Bar dataKey="total" name="Total" isAnimationActive={false} radius={[8, 8, 0, 0]} maxBarSize={56}>
@@ -858,10 +929,16 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                           idx % 3 === 0
                             ? isDark
                               ? '#f8fafc'
-                              : '#0f172a'
+                              : isGreen
+                                ? '#1c332b'
+                                : '#0f172a'
                             : idx % 3 === 1
-                              ? '#2563eb'
-                              : '#38bdf8'
+                              ? isGreen
+                                ? '#087948'
+                                : '#2563eb'
+                              : isGreen
+                                ? '#65e6a1'
+                                : '#38bdf8'
                         }
                       />
                     ))}
@@ -879,14 +956,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis width={30} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
+                    cursor={{ fill: isDark ? 'rgba(var(--tki-accent-rgb),0.06)' : 'rgba(var(--tki-accent-rgb),0.05)' }}
                     content={<HairlineTooltip unit=" unit" />}
                   />
                   <Bar
                     dataKey="Tersedia"
                     stackId="u"
                     isAnimationActive={false}
-                    fill={isDark ? '#e2e8f0' : '#0f172a'}
+                    fill={isDark ? '#e2e8f0' : isGreen ? '#1c332b' : '#0f172a'}
                     radius={[8, 8, 0, 0]}
                     maxBarSize={68}
                   />
@@ -894,7 +971,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     dataKey="Terjual"
                     stackId="u"
                     isAnimationActive={false}
-                    fill="#2563eb"
+                    fill={isGreen ? '#087948' : '#2563eb'}
                     radius={[8, 8, 0, 0]}
                     maxBarSize={68}
                   />
@@ -907,20 +984,20 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis width={36} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
+                    cursor={{ fill: isDark ? 'rgba(var(--tki-accent-rgb),0.06)' : 'rgba(var(--tki-accent-rgb),0.05)' }}
                     content={<HairlineTooltip unit=" m²" />}
                   />
                   <Bar
                     dataKey="Rata LB"
                     isAnimationActive={false}
-                    fill={isDark ? '#e2e8f0' : '#0f172a'}
+                    fill={isDark ? '#e2e8f0' : isGreen ? '#1c332b' : '#0f172a'}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
                   />
                   <Bar
                     dataKey="Rata LT"
                     isAnimationActive={false}
-                    fill="#0ea5e9"
+                    fill={isGreen ? '#506b43' : '#0ea5e9'}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
                   />
@@ -933,11 +1010,11 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           {chartMode !== 'distribution' && (
             <div className="mt-2 flex items-center gap-4 text-[10.5px] text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-xs bg-[#0f172a] dark:bg-slate-200" />
+                <span className="h-2 w-2 rounded-xs bg-tki-ink dark:bg-slate-200" />
                 {chartMode === 'units' ? 'Tersedia' : 'LB (m²)'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-xs ${chartMode === 'units' ? 'bg-[#2563eb]' : 'bg-[#0ea5e9]'}`} />
+                <span className={`h-2 w-2 rounded-xs ${chartMode === 'units' ? 'bg-tki-accent' : 'bg-tki-accent-2'}`} />
                 {chartMode === 'units' ? 'Terjual' : 'LT (m²)'}
               </span>
             </div>
@@ -948,29 +1025,29 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <section className={`flex flex-col justify-between rounded-[24px] p-5 xl:col-span-5 ${panelClass}`}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-tki-ink dark:text-white">
                 Komposisi Isi
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Distribusi seluruh konten aktif di website.
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-0.5 text-[10.5px] font-bold text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">
+            <span className="shrink-0 rounded-full bg-tki-tint px-2.5 py-0.5 text-[10.5px] font-bold text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
               {compositionData.filter((d) => d.value > 0).length} kategori
             </span>
           </div>
 
           <div className="my-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
-            <div className="relative mx-auto h-[245px] w-full max-w-[260px] sm:col-span-6 xl:h-[315px] xl:max-w-[320px]">
-              {/* Subtle soft backing ring so donut feels framed & polished */}
+            <div className="relative mx-auto aspect-square w-full max-w-[215px] sm:col-span-6 xl:max-w-[255px]">
+              {/* Subtle soft backing ring so donut feels framed & perfectly circular */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-[8%] z-0 rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
+                className="pointer-events-none absolute inset-[4%] z-0 rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
               />
               {/* Center count sits BELOW the tooltip layer so slice hover tooltip is never covered */}
               <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center">
-                <div className="flex h-[50%] w-[50%] flex-col items-center justify-center rounded-full bg-white shadow-[0_4px_18px_rgba(15,23,42,0.06)] dark:bg-[#161c26]">
-                  <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-extrabold text-[#0f172a] tabular-nums dark:text-white xl:text-4xl">
+                <div className="flex aspect-square w-[52%] flex-col items-center justify-center rounded-full bg-white shadow-[0_4px_18px_rgba(var(--tki-shadow-rgb),0.06)] dark:bg-tki-elev-2">
+                  <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-extrabold text-tki-ink tabular-nums dark:text-white xl:text-4xl">
                     {totalEntities}
                   </span>
                   <span className="mt-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400">total item</span>
@@ -1012,16 +1089,16 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     key={item.name}
                     type="button"
                     onClick={() => onNavigate(item.route)}
-                    className="group block w-full cursor-pointer rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-left transition hover:border-blue-400 hover:bg-sky-50/70 dark:border-white/[0.06] dark:bg-white/[0.025] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.05]"
+                    className="group block w-full cursor-pointer rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-left transition hover:border-tki-accent-2 hover:bg-tki-soft/75 dark:border-white/[0.06] dark:bg-white/[0.025] dark:hover:border-tki-bright/40 dark:hover:bg-white/[0.05]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 font-medium text-slate-700 group-hover:text-blue-700 dark:text-slate-200 dark:group-hover:text-sky-300">
+                      <span className="flex min-w-0 items-center gap-2 font-medium text-slate-700 group-hover:text-tki-accent dark:text-slate-200 dark:group-hover:text-tki-bright">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
                         <span className="truncate">{item.name}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className="text-[10.5px] text-slate-400">{pct}%</span>
-                        <span className="w-5 text-right font-bold text-[#0f172a] dark:text-white">{item.value}</span>
+                        <span className="w-5 text-right font-bold text-tki-ink dark:text-white">{item.value}</span>
                       </span>
                     </div>
                     <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
@@ -1042,14 +1119,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               const topPct = top && totalEntities > 0 ? Math.round((top.value / totalEntities) * 100) : 0;
               return (
                 <span className="text-slate-500 dark:text-slate-400">
-                  Terbanyak: <strong className="text-[#0f172a] dark:text-white">{top?.name ?? '-'}</strong> ({topPct}%)
+                  Terbanyak: <strong className="text-tki-ink dark:text-white">{top?.name ?? '-'}</strong> ({topPct}%)
                 </span>
               );
             })()}
             <button
               type="button"
               onClick={() => onNavigate('media')}
-              className="inline-flex cursor-pointer items-center gap-1 font-semibold text-blue-600 hover:underline dark:text-sky-400"
+              className="inline-flex cursor-pointer items-center gap-1 font-semibold text-tki-accent hover:underline dark:text-tki-bright"
             >
               Kelola File <ArrowRight className="h-3 w-3" />
             </button>

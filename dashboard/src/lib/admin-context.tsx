@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ApiError, apiFetch, setUnauthorizedHandler } from './api';
+import { ApiError, apiFetch, invalidateApiCache, setUnauthorizedHandler } from './api';
 import type { AuthPrincipal, DashboardStats, LoginResponse } from './types';
 
 export interface ToastItem {
@@ -17,6 +17,8 @@ export interface ToastItem {
   message: string;
   createdAt: string;
   durationMs: number;
+  retryAt?: number;
+  retryTotalSec?: number;
   exiting?: boolean;
 }
 
@@ -25,6 +27,8 @@ export interface NotificationItem {
   tone: 'success' | 'error' | 'info';
   message: string;
   createdAt: string;
+  retryAt?: number;
+  retryTotalSec?: number;
   read: boolean;
 }
 
@@ -41,15 +45,20 @@ interface ActiveConfirm extends ConfirmOptions {
   resolve: (value: boolean) => void;
 }
 
+export type DashboardPalette = 'blue' | 'green';
+
 interface AdminContextValue {
   user: AuthPrincipal | null;
   authReady: boolean;
   authTransientError: string | null;
+  authRetryAt: number | null;
   retrySessionCheck: () => void;
   isDark: boolean;
   toggleTheme: (origin?: { clientX: number; clientY: number }) => void;
   setDarkTheme: (val: boolean) => void;
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  palette: DashboardPalette;
+  setPalette: (next: DashboardPalette, origin?: { clientX: number; clientY: number }) => void;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string; retryAfterSeconds?: number }>;
   logout: () => Promise<void>;
   hasPermission: (perm: string) => boolean;
   stats: DashboardStats | null;
@@ -59,7 +68,7 @@ interface AdminContextValue {
   publishPromptCount: number | null;
   dismissPublishPrompt: () => void;
   toasts: ToastItem[];
-  showToast: (message: string, tone?: ToastItem['tone']) => void;
+  showToast: (message: string, tone?: ToastItem['tone'], retryAfterSeconds?: number) => void;
   dismissToast: (id: string) => void;
   clearToasts: () => void;
   pauseToasts: (paused: boolean) => void;
@@ -81,6 +90,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthPrincipal | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authTransientError, setAuthTransientError] = useState<string | null>(null);
+  const [authRetryAt, setAuthRetryAt] = useState<number | null>(null);
   const [authCheckNonce, setAuthCheckNonce] = useState(0);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [publishingWebsite, setPublishingWebsite] = useState(false);
@@ -101,6 +111,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       return false;
     }
   });
+  const [palette, setPaletteState] = useState<DashboardPalette>(() => {
+    try {
+      return localStorage.getItem('tki_dash_palette') === 'green' ? 'green' : 'blue';
+    } catch {
+      return 'blue';
+    }
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -110,6 +127,15 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       // Ignore storage failures in strict private browsers.
     }
   }, [isDark]);
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    try {
+      localStorage.setItem('tki_dash_palette', palette);
+    } catch {
+      // Ignore storage failures in strict private browsers.
+    }
+  }, [palette]);
 
   const pulseBell = useCallback(() => {
     setBellPulse(false);
@@ -171,12 +197,20 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [parkToastIntoNotifications]);
 
-  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
+  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success', retryAfterSeconds?: number) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const createdAt = new Date().toISOString();
-    const durationMs = tone === 'error' ? 10_000 : tone === 'info' ? 6_500 : 5_500;
-    setToasts((prev) => [...prev.slice(-5), { id, tone, message, createdAt, durationMs }]);
-    setNotifications((prev) => [{ id, tone, message, createdAt, read: false }, ...prev].slice(0, 30));
+    const retrySec = retryAfterSeconds && retryAfterSeconds > 0 ? Math.ceil(retryAfterSeconds) : undefined;
+    const retryAt = retrySec ? Date.now() + retrySec * 1000 : undefined;
+    const durationMs = retrySec
+      ? Math.min(60_000, Math.max(12_000, retrySec * 1000))
+      : tone === 'error'
+        ? 10_000
+        : tone === 'info'
+          ? 6_500
+          : 5_500;
+    setToasts((prev) => [...prev.slice(-5), { id, tone, message, createdAt, durationMs, retryAt, retryTotalSec: retrySec }]);
+    setNotifications((prev) => [{ id, tone, message, createdAt, retryAt, retryTotalSec: retrySec, read: false }, ...prev].slice(0, 30));
     if (toastsPausedRef.current) {
       toastTimersRef.current.set(id, { timer: 0, remaining: durationMs, startedAt: Date.now() });
     } else {
@@ -253,7 +287,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (err instanceof ApiError && err.status === 403) {
         showToast('Akses statistik ditolak untuk peran ini.', 'info');
       } else if (err instanceof ApiError && err.status !== 401) {
-        showToast(err.message, 'error');
+        showToast(err.message, 'error', err.retryAfterSeconds);
       }
       return null;
     }
@@ -273,7 +307,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       await refreshStats();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menerbitkan perubahan.', 'error');
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menerbitkan perubahan.',
+        'error',
+        err instanceof ApiError ? err.retryAfterSeconds : undefined,
+      );
       return false;
     } finally {
       setPublishingWebsite(false);
@@ -282,6 +320,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const retrySessionCheck = useCallback(() => {
     setAuthTransientError(null);
+    setAuthRetryAt(null);
     setAuthReady(false);
     setAuthCheckNonce((n) => n + 1);
   }, []);
@@ -293,6 +332,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         hadUserRef.current = true;
         setAuthTransientError(null);
+        setAuthRetryAt(null);
         setUser(profile);
         void refreshStats();
       })
@@ -302,12 +342,15 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
           hadUserRef.current = false;
           setAuthTransientError(null);
+          setAuthRetryAt(null);
           setUser(null);
         } else {
+          const waitSec = err instanceof ApiError && err.retryAfterSeconds ? err.retryAfterSeconds : 15;
+          setAuthRetryAt(Date.now() + waitSec * 1000);
           setAuthTransientError(
             err instanceof Error
               ? err.message
-              : 'Koneksi ke server sedang sibuk. Tunggu beberapa detik lalu coba lagi.',
+              : 'Koneksi ke server sedang sibuk. Silakan ulangi setelah hitung mundur selesai.',
           );
         }
       })
@@ -343,7 +386,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : 'Tidak dapat terhubung ke server API.';
-        return { ok: false, error: msg };
+        const retryAfterSeconds = err instanceof ApiError ? err.retryAfterSeconds : undefined;
+        return { ok: false, error: msg, retryAfterSeconds };
       }
     },
     [refreshStats],
@@ -356,6 +400,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       // Clear local auth state even if network is offline.
     }
     hadUserRef.current = false;
+    invalidateApiCache();
     setUser(null);
     setStats(null);
     sessionClearedCb.current?.();
@@ -430,15 +475,73 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     [isDark],
   );
 
+  const setPalette = useCallback(
+    (next: DashboardPalette, origin?: { clientX: number; clientY: number }) => {
+      if (next === palette) return;
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
+      const apply = () => {
+        document.documentElement.dataset.palette = next;
+        setPaletteState(next);
+      };
+      if (reduced || !doc.startViewTransition) {
+        if (!reduced) {
+          document.documentElement.classList.add('theme-transitioning');
+          window.setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 380);
+        }
+        apply();
+        return;
+      }
+      const x = origin?.clientX ?? window.innerWidth / 2;
+      const y = origin?.clientY ?? window.innerHeight / 2;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      try {
+        const transition = doc.startViewTransition(apply);
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${maxRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 420,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            );
+          })
+          .catch(() => {
+            // ignore interrupted transition
+          });
+      } catch {
+        apply();
+      }
+    },
+    [palette],
+  );
+
   const value = useMemo<AdminContextValue>(
     () => ({
       user,
       authReady,
       authTransientError,
+      authRetryAt,
       retrySessionCheck,
       isDark,
       toggleTheme,
       setDarkTheme: (val: boolean) => setIsDark(val),
+      palette,
+      setPalette,
       login,
       logout,
       hasPermission,
@@ -468,9 +571,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       user,
       authReady,
       authTransientError,
+      authRetryAt,
       retrySessionCheck,
       isDark,
       toggleTheme,
+      palette,
+      setPalette,
       login,
       logout,
       hasPermission,

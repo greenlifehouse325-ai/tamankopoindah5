@@ -216,8 +216,8 @@ export function AssetPickerModal({
               onClick={() => setMode('browse')}
               className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                 mode === 'browse'
-                  ? 'bg-[#0f172a] text-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
-                  : 'text-[#526072] hover:text-[#0f172a] dark:text-zinc-300'
+                  ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink'
+                  : 'text-tki-muted hover:text-tki-ink dark:text-zinc-300'
               }`}
             >
               Pustaka File
@@ -228,8 +228,8 @@ export function AssetPickerModal({
                 onClick={() => setMode('upload')}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                   mode === 'upload'
-                    ? 'bg-[#2563eb] text-white dark:bg-[#38bdf8] dark:text-[#090d12]'
-                    : 'text-[#2563eb] hover:bg-[#eff6ff] dark:text-[#38bdf8] dark:hover:bg-white/10'
+                    ? 'bg-tki-accent text-white dark:bg-tki-bright dark:text-[#0b0f0d]'
+                    : 'text-tki-accent hover:bg-tki-tint dark:text-tki-bright dark:hover:bg-white/10'
                 }`}
               >
                 <UploadCloud className="h-3.5 w-3.5" />
@@ -239,8 +239,8 @@ export function AssetPickerModal({
           </div>
 
           {mode === 'browse' && (
-            <div className="flex flex-1 items-center gap-2 rounded-full border border-black/10 bg-[#f1f5f9] px-3.5 py-2 sm:max-w-xs dark:border-white/12 dark:bg-[#161c26]">
-              <Search className="h-4 w-4 shrink-0 text-[#526072]" />
+            <div className="flex flex-1 items-center gap-2 rounded-full border border-black/10 bg-[#f1f5f9] px-3.5 py-2 sm:max-w-xs dark:border-white/12 dark:bg-tki-elev-2">
+              <Search className="h-4 w-4 shrink-0 text-tki-muted" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -263,7 +263,7 @@ export function AssetPickerModal({
                     setFile(null);
                     setUploadError(null);
                   }}
-                  className="w-full max-w-xs rounded-lg border border-black/12 bg-white px-3 py-2 text-xs outline-none dark:border-white/15 dark:bg-[#161c26]"
+                  className="w-full max-w-xs rounded-lg border border-black/12 bg-white px-3 py-2 text-xs outline-none dark:border-white/15 dark:bg-tki-elev-2"
                 >
                   {kindChoices.map((k) => (
                     <option key={k} value={k}>
@@ -284,14 +284,14 @@ export function AssetPickerModal({
               onClick={() => fileInputRef.current?.click()}
               className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
                 dragging
-                  ? 'border-[#2563eb] bg-[#eff6ff] dark:bg-[#38bdf8]/10'
-                  : 'border-black/15 bg-white hover:border-[#2563eb]/60 dark:border-white/15 dark:bg-[#11161e]'
+                  ? 'border-tki-accent bg-tki-tint dark:bg-tki-bright/10'
+                  : 'border-black/15 bg-white hover:border-tki-accent/60 dark:border-white/15 dark:bg-tki-elev-1'
               }`}
             >
               {previewUrl ? (
                 <img src={previewUrl} alt="Pratinjau file" className="h-28 w-auto rounded-xl object-cover shadow-sm" />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#eff6ff] text-[#2563eb] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-tki-tint text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
                   <UploadCloud className="h-6 w-6" />
                 </div>
               )}
@@ -299,12 +299,12 @@ export function AssetPickerModal({
                 <p className="text-sm font-semibold">
                   {file ? file.name : `Tarik file ${activeMeta.label} ke sini atau klik untuk memilih`}
                 </p>
-                <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
+                <p className="mt-1 text-xs text-tki-muted dark:text-zinc-400">
                   {file
                     ? `${formatBytes(file.size)} · Siap diunggah & langsung dipilih`
                     : `Format diterima: ${activeMeta.acceptedText} · Maks. 250 MB`}
                 </p>
-                {!file && <p className="mt-1 text-[11px] text-[#526072] dark:text-zinc-400">{activeMeta.exampleTip}</p>}
+                {!file && <p className="mt-1 text-[11px] text-tki-muted dark:text-zinc-400">{activeMeta.exampleTip}</p>}
               </div>
               <input
                 ref={fileInputRef}
@@ -329,7 +329,7 @@ export function AssetPickerModal({
                 type="button"
                 disabled={uploading}
                 onClick={() => setMode('browse')}
-                className="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold text-[#526072] hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10"
+                className="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold text-tki-muted hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10"
               >
                 Kembali ke Pustaka
               </button>
@@ -337,7 +337,7 @@ export function AssetPickerModal({
                 type="button"
                 disabled={!file || uploading}
                 onClick={() => void handleQuickUpload()}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#2563eb] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-45 dark:bg-[#38bdf8] dark:text-[#090d12]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-tki-accent px-6 py-2.5 text-xs font-semibold text-white hover:bg-tki-accent-hover disabled:opacity-45 dark:bg-tki-bright dark:text-[#0b0f0d]"
               >
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
                 {stageText}
@@ -345,15 +345,15 @@ export function AssetPickerModal({
             </div>
           </div>
         ) : loading ? (
-          <p className="py-12 text-center text-xs text-[#526072]">Memuat pustaka file...</p>
+          <p className="py-12 text-center text-xs text-tki-muted">Memuat pustaka file...</p>
         ) : items.length === 0 ? (
           <div className="rounded-2xl bg-[#f1f5f9] px-6 py-10 text-center dark:bg-white/[0.04]">
-            <p className="text-xs text-[#526072]">Belum ada file aktif yang cocok.</p>
+            <p className="text-xs text-tki-muted">Belum ada file aktif yang cocok.</p>
             {canUpload && (
               <button
                 type="button"
                 onClick={() => setMode('upload')}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d4ed8] dark:bg-[#38bdf8] dark:text-[#090d12]"
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-tki-accent px-4 py-2 text-xs font-semibold text-white hover:bg-tki-accent-hover dark:bg-tki-bright dark:text-[#0b0f0d]"
               >
                 <UploadCloud className="h-3.5 w-3.5" />
                 Upload File Baru Sekarang
@@ -375,8 +375,8 @@ export function AssetPickerModal({
                   }}
                   className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition ${
                     selected
-                      ? 'border-[#2563eb] ring-2 ring-[#2563eb]/30 dark:border-[#38bdf8]'
-                      : 'border-black/10 hover:border-[#0f172a]/40 dark:border-white/12 dark:hover:border-white/30'
+                      ? 'border-tki-accent ring-2 ring-tki-accent/30 dark:border-tki-bright'
+                      : 'border-black/10 hover:border-tki-ink/40 dark:border-white/12 dark:hover:border-white/30'
                   }`}
                 >
                   <div className="relative flex h-28 w-full items-center justify-center bg-[#e2e8f0] dark:bg-[#232730]">
@@ -388,16 +388,16 @@ export function AssetPickerModal({
                         className="h-full w-full object-cover"
                       />
                     ) : asset.kind === 'pdf' ? (
-                      <FileText className="h-8 w-8 text-[#0284c7]" />
+                      <FileText className="h-8 w-8 text-[#3f6b4b]" />
                     ) : asset.kind === 'video' ? (
-                      <Film className="h-8 w-8 text-[#2563eb]" />
+                      <Film className="h-8 w-8 text-tki-accent" />
                     ) : asset.kind.startsWith('image') ? (
-                      <ImageIcon className="h-8 w-8 text-[#526072]" />
+                      <ImageIcon className="h-8 w-8 text-tki-muted" />
                     ) : (
-                      <HardDrive className="h-8 w-8 text-[#526072]" />
+                      <HardDrive className="h-8 w-8 text-tki-muted" />
                     )}
                     {selected && (
-                      <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#2563eb] text-white">
+                      <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-tki-accent text-white">
                         <Check className="h-3 w-3" />
                       </span>
                     )}
@@ -407,7 +407,7 @@ export function AssetPickerModal({
                   </div>
                   <div className="p-2">
                     <p className="truncate text-[11px] font-semibold">{asset.original_filename}</p>
-                    <p className="text-[10px] text-[#526072]">
+                    <p className="text-[10px] text-tki-muted">
                       {formatBytes(asset.actual_size_bytes ?? asset.expected_size_bytes)}
                     </p>
                   </div>

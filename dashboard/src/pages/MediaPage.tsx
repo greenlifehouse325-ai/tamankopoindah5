@@ -731,15 +731,15 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
   };
 
   const renderTypeIcon = (item: DriveItem) => {
-    if (item.is3d) return <Box className="h-7 w-7 text-sky-400" />;
+    if (item.is3d) return <Box className="h-7 w-7 text-tki-bright" />;
     if (item.isPdf) return <FileText className="h-7 w-7 text-rose-500" />;
-    if (item.isVideo) return <Film className="h-7 w-7 text-blue-500" />;
+    if (item.isVideo) return <Film className="h-7 w-7 text-tki-accent-2" />;
     return <ImageIcon className="h-7 w-7 opacity-45" />;
   };
 
   return (
     <div
-      className={`space-y-5 rounded-3xl transition ${draggingPage ? 'ring-2 ring-blue-500 ring-offset-4' : ''}`}
+      className={`space-y-5 rounded-3xl transition ${draggingPage ? 'ring-2 ring-tki-accent ring-offset-4' : ''}`}
       onDragOver={(e) => {
         if (!canWrite) return;
         e.preventDefault();
@@ -778,11 +778,11 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               onClick={() => setFolder(f.id)}
               className={`group flex h-[60px] w-full cursor-pointer items-center gap-2.5 rounded-2xl border px-3.5 text-left transition-colors ${
                 active
-                  ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
-                  : `${card} hover:border-blue-400 hover:bg-sky-50/50 dark:hover:border-sky-400/40`
+                  ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                  : `${card} hover:border-tki-accent-2 hover:bg-tki-tint/70 dark:hover:border-tki-bright/40`
               }`}
             >
-              <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-sky-400 dark:text-blue-600' : 'text-blue-600 dark:text-sky-400'}`} />
+              <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-tki-bright dark:text-tki-accent' : 'text-tki-accent dark:text-tki-bright'}`} />
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[11.5px] font-semibold">{f.label}</p>
                 <p className={`text-[10.5px] tabular-nums ${active ? 'opacity-75' : 'text-slate-500 dark:text-slate-400'}`}>
@@ -822,8 +822,8 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                 onClick={() => setSourceFilter(key)}
                 className={`h-8 cursor-pointer whitespace-nowrap rounded-full px-3 transition ${
                   sourceFilter === key
-                    ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
-                    : 'text-slate-500 hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-white'
+                    ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink'
+                    : 'text-slate-500 hover:text-tki-ink dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 {text}
@@ -834,7 +834,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <button
             type="button"
             onClick={() => void refreshAll(true)}
-            className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition hover:bg-sky-50 dark:hover:bg-white/10 ${card}`}
+            className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition hover:bg-tki-tint dark:hover:bg-white/10 ${card}`}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Segarkan
@@ -845,7 +845,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               onClick={() => setViewMode('grid')}
               aria-label="Tampilan Grid"
               className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
-                viewMode === 'grid' ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]' : 'text-slate-500'
+                viewMode === 'grid' ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink' : 'text-slate-500'
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -855,7 +855,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               onClick={() => setViewMode('list')}
               aria-label="Tampilan Daftar"
               className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
-                viewMode === 'list' ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]' : 'text-slate-500'
+                viewMode === 'list' ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink' : 'text-slate-500'
               }`}
             >
               <List className="h-4 w-4" />
@@ -882,7 +882,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0f172a] px-5 py-2.5 text-xs font-semibold text-white dark:bg-white dark:text-[#0f172a]"
+              className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-tki-ink px-5 py-2.5 text-xs font-semibold text-white dark:bg-white dark:text-tki-ink"
             >
               <Plus className="h-3.5 w-3.5" />
               Upload File Baru
@@ -892,11 +892,11 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleItems.map((item) => (
-            <article key={item.id} className={`group flex flex-col overflow-hidden rounded-2xl transition hover:border-blue-400 dark:hover:border-sky-400/40 ${card}`}>
+            <article key={item.id} className={`group flex flex-col overflow-hidden rounded-2xl transition hover:border-tki-accent-2 dark:hover:border-tki-bright/40 ${card}`}>
               <button
                 type="button"
                 onClick={() => setPreviewItem(item)}
-                className="relative h-40 w-full cursor-pointer overflow-hidden border-b border-slate-100 bg-slate-100 text-left dark:border-white/[0.06] dark:bg-[#11161e]"
+                className="relative h-40 w-full cursor-pointer overflow-hidden border-b border-slate-100 bg-slate-100 text-left dark:border-white/[0.06] dark:bg-tki-elev-1"
                 title={item.isVideo ? 'Putar video' : item.isPdf ? 'Lihat PDF' : 'Lihat gambar'}
               >
                 <MediaThumb
@@ -908,13 +908,13 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                 />
                 {item.isVideo && (
                   <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/40">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#0f172a] shadow-lg">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-tki-ink shadow-lg">
                       <Play className="ml-0.5 h-5 w-5 fill-current" />
                     </span>
                   </span>
                 )}
                 <div className="absolute top-2.5 left-2.5">
-                  <span className="rounded-full bg-[#0f172a]/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                  <span className="rounded-full bg-tki-ink/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
                     {item.typeLabel}
                   </span>
                 </div>
@@ -938,7 +938,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                       <button
                         type="button"
                         onClick={() => void handleCopy(item.id, item.asset!.id, 'ID aset')}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:bg-sky-50 dark:bg-white/[0.06] dark:text-slate-200"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:bg-tki-tint dark:bg-white/[0.06] dark:text-slate-200"
                       >
                         {copiedId === item.id ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                         Salin ID
@@ -957,7 +957,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                         <button
                           type="button"
                           onClick={() => void handleDownload(item.asset!)}
-                          className="cursor-pointer rounded-lg bg-slate-100 p-1.5 text-slate-700 hover:bg-sky-50 dark:bg-white/[0.06] dark:text-slate-200"
+                          className="cursor-pointer rounded-lg bg-slate-100 p-1.5 text-slate-700 hover:bg-tki-tint dark:bg-white/[0.06] dark:text-slate-200"
                           title="Unduh"
                         >
                           <Download className="h-3 w-3" />
@@ -968,7 +968,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                     <button
                       type="button"
                       onClick={() => void handleCopy(item.id, item.rawRef, 'Nama media')}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:bg-sky-50 dark:bg-white/[0.06] dark:text-slate-200"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:bg-tki-tint dark:bg-white/[0.06] dark:text-slate-200"
                     >
                       {copiedId === item.id ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                       Salin
@@ -990,7 +990,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                         <button
                           type="button"
                           onClick={() => setPreviewItem(item)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1 text-[10.5px] font-semibold text-white dark:bg-white dark:text-[#0f172a]"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-tki-ink px-2.5 py-1 text-[10.5px] font-semibold text-white dark:bg-white dark:text-tki-ink"
                         >
                           {item.isVideo ? <Play className="h-2.5 w-2.5 fill-current" /> : <Eye className="h-3 w-3" />}
                           {item.isVideo ? 'Putar' : 'Lihat'}
@@ -1000,7 +1000,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                         <button
                           type="button"
                           onClick={() => openItemSection(item)}
-                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-sky-400"
+                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright"
                         >
                           Buka <ArrowUpRight className="h-3 w-3" />
                         </button>
@@ -1026,7 +1026,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
               {visibleItems.map((item) => (
-                <tr key={item.id} className="transition hover:bg-sky-50/40 dark:hover:bg-white/[0.03]">
+                <tr key={item.id} className="transition hover:bg-tki-tint/60 dark:hover:bg-white/[0.03]">
                   <td className="px-4 py-2.5 font-semibold">
                     <span className="inline-flex items-center gap-3">
                       <div className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/10">
@@ -1035,7 +1035,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                           alt={item.title}
                           className="h-full w-full"
                           fallbackIcon={
-                            item.is3d ? <FileBox className="h-4 w-4 text-sky-400" /> : <HardDrive className="h-4 w-4 opacity-50" />
+                            item.is3d ? <FileBox className="h-4 w-4 text-tki-bright" /> : <HardDrive className="h-4 w-4 opacity-50" />
                           }
                         />
                       </div>
@@ -1091,7 +1091,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                             <button
                               type="button"
                               onClick={() => setPreviewItem(item)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1.5 text-[11px] font-semibold text-white dark:bg-white dark:text-[#0f172a]"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-tki-ink px-2.5 py-1.5 text-[11px] font-semibold text-white dark:bg-white dark:text-tki-ink"
                             >
                               {item.isVideo ? <Play className="h-3 w-3 fill-current" /> : <Eye className="h-3 w-3" />}
                               {item.isVideo ? 'Putar' : 'Lihat'}
@@ -1101,7 +1101,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                             <button
                               type="button"
                               onClick={() => openItemSection(item)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-tki-tint px-2.5 py-1.5 text-[11px] font-semibold text-tki-accent hover:bg-tki-soft-hover dark:bg-tki-bright/15 dark:text-tki-bright"
                             >
                               Buka <ArrowUpRight className="h-3 w-3" />
                             </button>
@@ -1122,7 +1122,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <button
             type="button"
             onClick={() => void loadAssets(nextCursor)}
-            className="cursor-pointer rounded-full bg-[#0f172a] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+            className="cursor-pointer rounded-full bg-tki-ink px-6 py-2.5 text-xs font-semibold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
           >
             Muat lebih banyak file server
           </button>
@@ -1134,7 +1134,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <button
             type="button"
             onClick={() => onNavigate('guide')}
-            className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline dark:text-sky-400"
+            className="cursor-pointer text-xs font-semibold text-tki-accent hover:underline dark:text-tki-bright"
           >
             Panduan format file &amp; solusi error ada di menu Panduan &amp; Bantuan →
           </button>
@@ -1168,11 +1168,11 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                   }}
                   className={`cursor-pointer rounded-xl border p-3 text-left transition ${
                     active
-                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
-                      : 'border-slate-200 bg-slate-50 hover:border-blue-400 dark:border-white/10 dark:bg-[#161c26]'
+                      ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                      : 'border-slate-200 bg-slate-50 hover:border-tki-accent-2 dark:border-white/10 dark:bg-tki-elev-2'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? 'text-sky-400 dark:text-blue-600' : 'text-slate-500'}`} />
+                  <Icon className={`h-4 w-4 ${active ? 'text-tki-bright dark:text-tki-accent' : 'text-slate-500'}`} />
                   <p className="mt-1.5 text-xs font-semibold">{opt.title}</p>
                   <p className={`text-[10.5px] ${active ? 'opacity-75' : 'text-slate-500'}`}>{opt.desc}</p>
                 </button>
@@ -1190,11 +1190,11 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             onClick={() => fileInputRef.current?.click()}
             className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
               draggingDropzone
-                ? 'border-blue-500 bg-sky-50 dark:bg-sky-500/10'
-                : 'border-slate-300 bg-slate-50/70 hover:border-blue-400 dark:border-white/20 dark:bg-[#161c26]'
+                ? 'border-tki-accent bg-tki-tint dark:bg-tki-bright/10'
+                : 'border-slate-300 bg-slate-50/70 hover:border-tki-accent-2 dark:border-white/20 dark:bg-tki-elev-2'
             }`}
           >
-            <UploadCloud className="h-9 w-9 text-blue-600 dark:text-sky-400" />
+            <UploadCloud className="h-9 w-9 text-tki-accent dark:text-tki-bright" />
             <p className="text-sm font-semibold">
               {file ? file.name : `Tarik & lepas file ${activeChoice.title} di sini`}
             </p>
@@ -1251,14 +1251,14 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               type="button"
               disabled={uploading || !file}
               onClick={() => void handleUpload()}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#0f172a] px-6 text-xs font-bold text-white transition hover:bg-[#1e293b] disabled:opacity-45 dark:bg-white dark:text-[#0f172a]"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-tki-ink px-6 text-xs font-bold text-white transition hover:bg-tki-ink-hover disabled:opacity-45 dark:bg-white dark:text-tki-ink"
             >
               {uploading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : stage === 'done' ? (
                 <Check className="h-4 w-4 text-emerald-400" />
               ) : (
-                <UploadCloud className="h-4 w-4 text-sky-400 dark:text-blue-600" />
+                <UploadCloud className="h-4 w-4 text-tki-bright dark:text-tki-accent" />
               )}
               {uploading
                 ? stage === 'presign'
@@ -1299,7 +1299,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                 className="h-[68vh] w-full rounded-xl border border-slate-200 bg-white dark:border-white/10"
               />
             ) : (
-              <div className="flex max-h-[68vh] items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-[#0b0f16]">
+              <div className="flex max-h-[68vh] items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-tki-surface">
                 <MediaThumb
                   src={previewItem.mediaUrl || previewItem.thumbUrl}
                   alt={previewItem.title}
@@ -1330,7 +1330,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                     href={previewItem.mediaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] px-4 py-2 font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-tki-ink px-4 py-2 font-semibold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
                   >
                     Buka Tab Baru <ExternalLink className="h-3.5 w-3.5" />
                   </a>

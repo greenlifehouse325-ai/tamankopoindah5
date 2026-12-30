@@ -450,7 +450,7 @@ export function Models3dPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {filtered.length === 0 ? (
-          <div className={`col-span-full rounded-2xl p-12 text-center text-xs text-[#526072] ${card}`}>
+          <div className={`col-span-full rounded-2xl p-12 text-center text-xs text-tki-muted ${card}`}>
             Belum ada model 3D yang cocok.
           </div>
         ) : (
@@ -464,16 +464,16 @@ export function Models3dPage() {
             return (
             <div key={m.id} className={`flex flex-col justify-between overflow-hidden rounded-2xl ${card}`}>
               <div>
-                <div className="relative h-40 w-full overflow-hidden border-b border-slate-100 bg-[#0f172a] dark:border-white/[0.06]">
+                <div className="relative h-40 w-full overflow-hidden border-b border-slate-100 bg-tki-ink dark:border-white/[0.06]">
                   <MediaThumb
                     src={previewKey}
                     alt={`Pratinjau 3D ${m.title}`}
                     className="h-full w-full"
-                    fallbackIcon={<Box className="h-8 w-8 text-sky-400" />}
+                    fallbackIcon={<Box className="h-8 w-8 text-tki-bright" />}
                     fallbackText="Pratinjau 3D"
                   />
-                  <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0f172a]/80 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-xs">
-                    <Box className="h-3 w-3 text-sky-400" />
+                  <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-tki-ink/80 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-xs">
+                    <Box className="h-3 w-3 text-tki-bright" />
                     {KIND_LABELS[m.kind] ?? m.kind} · Lt {m.floor_level}
                   </div>
                   <div className="absolute top-3 right-3">
@@ -484,13 +484,13 @@ export function Models3dPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-[family-name:var(--font-display)] text-base font-bold">{m.title}</h3>
-                      <p className="font-mono text-[11px] text-[#526072]">{m.slug}</p>
+                      <p className="font-mono text-[11px] text-tki-muted">{m.slug}</p>
                     </div>
                     <a
                       href={liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0f172a] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-700 dark:bg-sky-400 dark:text-[#090d12] dark:hover:bg-sky-300"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-tki-ink px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-tki-accent-hover dark:bg-tki-bright dark:text-[#0b0f0d] dark:hover:bg-tki-bright-soft"
                     >
                       <Box className="h-3.5 w-3.5" />
                       Review Desain 3D
@@ -506,31 +506,31 @@ export function Models3dPage() {
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#f1f5f9] p-3 text-[11px] dark:bg-white/[0.04]">
-                    <div><span className="text-[#526072]">Model Utama:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                    <div><span className="text-[#526072]">Versi Ringan:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                    <div><span className="text-[#526072]">Cahaya:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
-                    <div><span className="text-[#526072]">Suasana:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-tki-muted">Model Utama:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-tki-muted">Versi Ringan:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-tki-muted">Cahaya:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-tki-muted">Suasana:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
                   </div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] px-5 py-3 dark:border-white/[0.06]">
-                <span className="text-[10px] tabular-nums text-[#526072]">Diperbarui {formatDateTime(m.updated_at)}</span>
+                <span className="text-[10px] tabular-nums text-tki-muted">Diperbarui {formatDateTime(m.updated_at)}</span>
                 {canWrite && (
                   <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => void openRooms(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/[0.08] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
+                    <button type="button" onClick={() => void openRooms(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/[0.08] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-tki-ink hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
                       <Camera className="h-3.5 w-3.5" /> Ruangan
                     </button>
                     {m.is_published ? (
-                      <button type="button" onClick={() => void unpublish(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#e0f2fe] px-2.5 py-1.5 text-[11px] font-semibold text-[#0369a1] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
+                      <button type="button" onClick={() => void unpublish(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-tki-soft px-2.5 py-1.5 text-[11px] font-semibold text-tki-accent-3 dark:bg-tki-bright/15 dark:text-tki-bright">
                         <EyeOff className="h-3 w-3" /> Jadikan Draf
                       </button>
                     ) : (
-                      <button type="button" onClick={() => void publish(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-1.5 text-[11px] font-bold text-white dark:bg-[#38bdf8] dark:text-[#090d12]">
+                      <button type="button" onClick={() => void publish(m)} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-tki-accent px-2.5 py-1.5 text-[11px] font-bold text-white dark:bg-tki-bright dark:text-[#0b0f0d]">
                         <Send className="h-3 w-3" /> Publikasi
                       </button>
                     )}
-                    <button type="button" onClick={() => openModal(m)} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit model 3D">
+                    <button type="button" onClick={() => openModal(m)} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-tki-ink dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit model 3D">
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={() => void remove(m)} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus model 3D">
@@ -563,13 +563,13 @@ export function Models3dPage() {
         canProceed={step === 0 ? Boolean(title.trim()) : true}
         previewTitle="Pratinjau Kartu Tur 3D"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
-            <div className="relative h-40 w-full bg-[#0f172a]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-tki-surface">
+            <div className="relative h-40 w-full bg-tki-ink">
               <MediaThumb
                 src={resolveModelPreview({ cluster_slug: clusterSlug || null, unit_slug: unitSlug || null, slug })}
                 alt={title || 'Pratinjau 3D'}
                 className="h-full w-full"
-                fallbackIcon={<Box className="h-8 w-8 text-sky-400" />}
+                fallbackIcon={<Box className="h-8 w-8 text-tki-bright" />}
                 fallbackText="Pratinjau Model 3D"
               />
             </div>
@@ -579,7 +579,7 @@ export function Models3dPage() {
                 <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
                   {title.trim() || 'Nama Model 3D'}
                 </h4>
-                <p className="font-mono text-[11px] text-[#526072]">/{slug || slugify(title) || 'slug-model'}</p>
+                <p className="font-mono text-[11px] text-tki-muted">/{slug || slugify(title) || 'slug-model'}</p>
               </div>
               <StatusPill label={isPublished ? 'Publik' : 'Draf'} tone={isPublished ? 'green' : 'amber'} />
             </div>
@@ -631,9 +631,9 @@ export function Models3dPage() {
                   if (!editing && !showSlug) setSlug(slugify(e.target.value));
                 }}
               />
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#526072]">
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-tki-muted">
                 <span>Alamat tampilan (otomatis dibuat): <code className="font-mono">/{slug || slugify(title) || '...'}</code></span>
-                <button type="button" onClick={() => setShowSlug((v) => !v)} className="cursor-pointer font-medium text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                <button type="button" onClick={() => setShowSlug((v) => !v)} className="cursor-pointer font-medium text-tki-accent hover:underline dark:text-tki-bright">
                   {showSlug ? 'Tutup' : 'Ubah manual'}
                 </button>
               </div>
@@ -653,11 +653,11 @@ export function Models3dPage() {
                       onClick={() => setKind(kc.value)}
                       className={`cursor-pointer rounded-xl border p-3 text-left transition-colors duration-150 ${
                         active
-                          ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
-                          : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
+                          ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                          : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-tki-elev-2'
                       }`}
                     >
-                      <Icon className={`h-4 w-4 ${active ? 'text-[#38bdf8] dark:text-[#2563eb]' : 'text-[#526072]'}`} />
+                      <Icon className={`h-4 w-4 ${active ? 'text-tki-bright dark:text-tki-accent' : 'text-tki-muted'}`} />
                       <p className="mt-2 text-xs font-bold">{kc.label}</p>
                       <p className="mt-0.5 text-[10px] opacity-75">{kc.desc}</p>
                     </button>
@@ -690,7 +690,7 @@ export function Models3dPage() {
 
         {step === 1 && (
           <div className="space-y-4">
-            <p className="rounded-xl border border-[#2563eb]/15 bg-[#eff6ff]/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#1e40af] dark:border-[#38bdf8]/20 dark:bg-[#38bdf8]/10 dark:text-[#bfdbfe]">
+            <p className="rounded-xl border border-tki-accent/15 bg-tki-tint/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-tki-accent-hover dark:border-tki-bright/20 dark:bg-tki-bright/10 dark:text-tki-bright-soft">
               Semua file di bawah ini disiapkan terlebih dahulu oleh tim desain/developer di menu <strong>Foto &amp; File</strong>. Pilih sesuai namanya di masing-masing kolom.
             </p>
             <div className="grid gap-3.5 sm:grid-cols-2">
@@ -700,7 +700,7 @@ export function Models3dPage() {
                   <option value="">Belum dipilih</option>
                   {meshOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
                 </select>
-                <p className="mt-1 text-[10.5px] text-[#526072]">Bentuk utama bangunan/ruangan 3D (.bin atau .glb).</p>
+                <p className="mt-1 text-[10.5px] text-tki-muted">Bentuk utama bangunan/ruangan 3D (.bin atau .glb).</p>
               </div>
               <div>
                 <label className={label}>File 3D Versi Ringan (HP / Cepat)</label>
@@ -708,7 +708,7 @@ export function Models3dPage() {
                   <option value="">Belum dipilih</option>
                   {packedOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
                 </select>
-                <p className="mt-1 text-[10.5px] text-[#526072]">Versi terkompresi agar tur cepat dibuka pengunjung.</p>
+                <p className="mt-1 text-[10.5px] text-tki-muted">Versi terkompresi agar tur cepat dibuka pengunjung.</p>
               </div>
               <div>
                 <label className={label}>Gambar Cahaya &amp; Bayangan (opsional)</label>
@@ -716,7 +716,7 @@ export function Models3dPage() {
                   <option value="">Kosongkan jika belum ada</option>
                   {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
                 </select>
-                <p className="mt-1 text-[10.5px] text-[#526072]">Membuat ruangan terlihat lebih nyata dan hangat.</p>
+                <p className="mt-1 text-[10.5px] text-tki-muted">Membuat ruangan terlihat lebih nyata dan hangat.</p>
               </div>
               <div>
                 <label className={label}>Gambar Versi HP (opsional)</label>
@@ -724,7 +724,7 @@ export function Models3dPage() {
                   <option value="">Kosongkan jika belum ada</option>
                   {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
                 </select>
-                <p className="mt-1 text-[10.5px] text-[#526072]">Resolusi lebih ringan khusus tampilan ponsel.</p>
+                <p className="mt-1 text-[10.5px] text-tki-muted">Resolusi lebih ringan khusus tampilan ponsel.</p>
               </div>
               <div className="sm:col-span-2">
                 <label className={label}>Gambar Suasana Waktu (opsional)</label>
@@ -732,7 +732,7 @@ export function Models3dPage() {
                   <option value="">Kosongkan jika belum ada</option>
                   {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
                 </select>
-                <p className="mt-1 text-[10.5px] text-[#526072]">Lapisan warna suasana pagi, sore, atau malam pada tur 3D.</p>
+                <p className="mt-1 text-[10.5px] text-tki-muted">Lapisan warna suasana pagi, sore, atau malam pada tur 3D.</p>
               </div>
             </div>
           </div>
@@ -753,8 +753,8 @@ export function Models3dPage() {
                   onClick={() => setIsPublished(val)}
                   className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                     isPublished === val
-                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
-                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
+                      ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-tki-elev-2'
                   }`}
                 >
                   <p className="text-xs font-bold">{titleText}</p>
@@ -763,10 +763,10 @@ export function Models3dPage() {
               ))}
             </div>
 
-            <div className="rounded-xl border border-black/[0.08] bg-[#fafbfc] p-4 text-xs dark:border-white/10 dark:bg-[#161c26]">
-              <p className="text-[11px] font-medium text-[#526072]">Ringkasan Model 3D</p>
+            <div className="rounded-xl border border-black/[0.08] bg-[#fafbfc] p-4 text-xs dark:border-white/10 dark:bg-tki-elev-2">
+              <p className="text-[11px] font-medium text-tki-muted">Ringkasan Model 3D</p>
               <h4 className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold">{title}</h4>
-              <p className="mt-1 text-[#526072]">
+              <p className="mt-1 text-tki-muted">
                 {KIND_LABELS[kind]} · {format} · Lantai {floorLevel} · v{version}
                 {clusterSlug ? ` · klaster ${clusterSlug}` : ''}
               </p>
@@ -791,7 +791,7 @@ export function Models3dPage() {
       >
         <form onSubmit={(e) => void saveRooms(e)} className="space-y-4">
           {roomsLoading ? (
-            <p className="py-6 text-center text-xs text-[#526072]">Memuat pose ruangan...</p>
+            <p className="py-6 text-center text-xs text-tki-muted">Memuat pose ruangan...</p>
           ) : roomsLoadError ? (
             <p className="rounded-xl bg-rose-50 p-4 text-xs text-rose-700 dark:bg-rose-500/15 dark:text-rose-200">
               {roomsLoadError}. Simpan dinonaktifkan agar data lama tidak tertimpa kosong.
@@ -799,7 +799,7 @@ export function Models3dPage() {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <p className="text-xs text-[#526072]">Koordinat dalam satuan meter relatif model.</p>
+                <p className="text-xs text-tki-muted">Koordinat dalam satuan meter relatif model.</p>
                 <button
                   type="button"
                   onClick={() =>
@@ -808,13 +808,13 @@ export function Models3dPage() {
                       { label: '', pose_x: '0', pose_y: '0', target_x: '0', target_y: '1', pitch: '0' },
                     ])
                   }
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-[#f1f5f9] px-3 py-1.5 text-[11px] font-semibold text-[#0f172a] dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-[#f1f5f9] px-3 py-1.5 text-[11px] font-semibold text-tki-ink dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
                 >
                   <Plus className="h-3 w-3" /> Tambah Ruangan
                 </button>
               </div>
               {roomsDraft.length === 0 ? (
-                <p className="rounded-xl bg-[#f1f5f9] p-6 text-center text-xs text-[#526072] dark:bg-white/[0.04]">
+                <p className="rounded-xl bg-[#f1f5f9] p-6 text-center text-xs text-tki-muted dark:bg-white/[0.04]">
                   Belum ada pose ruangan.
                 </p>
               ) : (
@@ -830,7 +830,7 @@ export function Models3dPage() {
                             )
                           }
                           placeholder="Nama ruangan (mis. Ruang Tamu)"
-                          className="flex-1 rounded-lg border border-black/12 bg-[#f1f5f9] px-3 py-1.5 text-xs outline-none dark:border-white/12 dark:bg-[#161c26]"
+                          className="flex-1 rounded-lg border border-black/12 bg-[#f1f5f9] px-3 py-1.5 text-xs outline-none dark:border-white/12 dark:bg-tki-elev-2"
                         />
                         <button type="button" onClick={() => setRoomsDraft((prev) => prev.filter((_, i) => i !== idx))} className="cursor-pointer rounded-lg bg-rose-50 p-1.5 text-rose-600" aria-label="Hapus ruangan">
                           <Trash2 className="h-3.5 w-3.5" />
@@ -846,7 +846,7 @@ export function Models3dPage() {
                             ['pitch', 'Pitch'],
                           ] as const
                         ).map(([field, fieldLabel]) => (
-                          <label key={field} className="text-[10px] font-semibold text-[#526072]">
+                          <label key={field} className="text-[10px] font-semibold text-tki-muted">
                             {fieldLabel}
                             <input
                               value={room[field]}
@@ -855,7 +855,7 @@ export function Models3dPage() {
                                   prev.map((item, i) => (i === idx ? { ...item, [field]: e.target.value } : item)),
                                 )
                               }
-                              className="mt-0.5 w-full rounded-lg border border-black/12 bg-[#f1f5f9] px-2 py-1 text-xs outline-none dark:border-white/12 dark:bg-[#161c26]"
+                              className="mt-0.5 w-full rounded-lg border border-black/12 bg-[#f1f5f9] px-2 py-1 text-xs outline-none dark:border-white/12 dark:bg-tki-elev-2"
                             />
                           </label>
                         ))}
@@ -867,10 +867,10 @@ export function Models3dPage() {
             </>
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRoomsModal(null)} className="cursor-pointer rounded-lg border border-black/10 bg-white px-4 py-2 text-xs font-medium text-[#0f172a] dark:border-white/12 dark:bg-transparent dark:text-white">
+            <button type="button" onClick={() => setRoomsModal(null)} className="cursor-pointer rounded-lg border border-black/10 bg-white px-4 py-2 text-xs font-medium text-tki-ink dark:border-white/12 dark:bg-transparent dark:text-white">
               Batal
             </button>
-            <button type="submit" disabled={Boolean(roomsLoadError) || roomsLoading} className="cursor-pointer rounded-lg bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white disabled:opacity-45 dark:bg-[#f8fafc] dark:text-[#0f172a]">
+            <button type="submit" disabled={Boolean(roomsLoadError) || roomsLoading} className="cursor-pointer rounded-lg bg-tki-ink px-5 py-2 text-xs font-semibold text-white disabled:opacity-45 dark:bg-white dark:text-tki-ink">
               Simpan Ruangan
             </button>
           </div>

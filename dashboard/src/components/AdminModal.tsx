@@ -56,13 +56,13 @@ export function AdminModal({
         onClick={(e) => e.stopPropagation()}
         className={`animate-modal-in relative flex max-h-[92vh] w-full ${resolvedWidth} flex-col overflow-hidden rounded-[26px] border ${
           isDark
-            ? 'border-white/10 bg-[#11161e] text-white shadow-2xl'
-            : 'border-[#0f172a]/10 bg-white text-[#111315] shadow-[0_24px_60px_rgba(18,20,23,0.18)]'
+            ? 'border-white/10 bg-tki-elev-1 text-white shadow-2xl'
+            : 'border-tki-ink/10 bg-white text-[#111315] shadow-[0_24px_60px_rgba(18,20,23,0.18)]'
         }`}
       >
         <div
           className={`flex items-start justify-between gap-4 border-b px-6 py-4 ${
-            isDark ? 'border-white/[0.08]' : 'border-[#0f172a]/[0.06]'
+            isDark ? 'border-white/[0.08]' : 'border-tki-ink/[0.06]'
           }`}
         >
           <div className="min-w-0">
@@ -78,7 +78,7 @@ export function AdminModal({
                   type="button"
                   onClick={() => setMobilePane('form')}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold ${
-                    mobilePane === 'form' ? 'bg-[#0f172a] text-white dark:bg-[#f8fafc] dark:text-[#0f172a]' : 'text-[#526072]'
+                    mobilePane === 'form' ? 'bg-tki-ink text-white dark:bg-white dark:text-tki-ink' : 'text-tki-muted'
                   }`}
                 >
                   Form
@@ -87,7 +87,7 @@ export function AdminModal({
                   type="button"
                   onClick={() => setMobilePane('preview')}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold ${
-                    mobilePane === 'preview' ? 'bg-[#2563eb] text-white dark:bg-[#38bdf8] dark:text-[#090d12]' : 'text-[#526072]'
+                    mobilePane === 'preview' ? 'bg-tki-accent text-white dark:bg-tki-bright dark:text-[#0b0f0d]' : 'text-tki-muted'
                   }`}
                 >
                   Pratinjau
@@ -104,7 +104,7 @@ export function AdminModal({
               className={`cursor-pointer rounded-full p-2 transition disabled:opacity-40 ${
                 isDark
                   ? 'bg-white/[0.06] text-zinc-300/70 hover:bg-white/12 hover:text-white'
-                  : 'bg-[#f5f6f7] text-[#6b7280] hover:bg-[#e8eaee] hover:text-[#0f172a]'
+                  : 'bg-[#f5f6f7] text-[#6b7280] hover:bg-[#e8eaee] hover:text-tki-ink'
               }`}
             >
               <X className="h-4 w-4" />
@@ -122,7 +122,7 @@ export function AdminModal({
                 isDark ? 'border-white/[0.08] bg-[#101216]' : 'border-black/[0.06] bg-[#f7f6f2]'
               } ${mobilePane === 'form' ? 'hidden lg:block' : 'block'}`}
             >
-              <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#2563eb] uppercase dark:text-[#38bdf8]">
+              <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-tki-accent uppercase dark:text-tki-bright">
                 <Eye className="h-3.5 w-3.5" />
                 {previewTitle}
               </p>

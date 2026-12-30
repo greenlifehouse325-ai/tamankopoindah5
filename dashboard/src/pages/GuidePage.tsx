@@ -5,6 +5,7 @@ import {
   Box,
   Building2,
   CheckCircle2,
+  Code2,
   FileText,
   HardDrive,
   History,
@@ -29,7 +30,7 @@ import type { RouteKey } from '../components/AdminShell';
 import { ASSET_FORMAT_META } from '../lib/error-messages';
 import type { AssetKind } from '../lib/types';
 
-type SectionId = 'alur' | 'menu' | 'istilah' | 'format' | 'log' | 'error' | 'kontak';
+type SectionId = 'alur' | 'menu' | 'istilah' | 'format' | 'log' | 'error' | 'api' | 'kontak';
 
 const QUICK_NAV: Array<{ id: SectionId; label: string }> = [
   { id: 'alur', label: 'Alur Kerja' },
@@ -38,7 +39,35 @@ const QUICK_NAV: Array<{ id: SectionId; label: string }> = [
   { id: 'format', label: 'Format File' },
   { id: 'log', label: 'Arti Log' },
   { id: 'error', label: 'Solusi Error' },
+  { id: 'api', label: 'Documentation API' },
   { id: 'kontak', label: 'Kontak Developer' },
+];
+
+const API_ENDPOINTS: Array<{ method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string; auth: string; desc: string }> = [
+  { method: 'GET', path: '/api/health', auth: 'Publik', desc: 'Cek layanan API aktif.' },
+  { method: 'GET', path: '/api/ready', auth: 'Publik', desc: 'Cek koneksi PostgreSQL & storage siap.' },
+  { method: 'GET', path: '/api/v1/export/catalog', auth: 'Publik', desc: 'Snapshot katalog lengkap untuk website Astro.' },
+  { method: 'GET', path: '/api/v1/models3d', auth: 'Publik', desc: 'Daftar model Tur 3D yang sudah berstatus publik.' },
+  { method: 'POST', path: '/api/v1/inquiries', auth: 'Publik (5/mnt)', desc: 'Submit pesan pengunjung dari halaman /kontak/.' },
+  { method: 'POST', path: '/api/v1/auth/login', auth: 'Publik (10/mnt)', desc: 'Login admin (cookie HttpOnly SameSite).' },
+  { method: 'POST', path: '/api/v1/auth/refresh', auth: 'Cookie (30/mnt)', desc: 'Perpanjang sesi akses dengan rotasi token.' },
+  { method: 'GET', path: '/api/v1/auth/me', auth: 'Admin (30/mnt)', desc: 'Ambil profil & daftar izin admin aktif.' },
+  { method: 'POST', path: '/api/v1/auth/logout', auth: 'Admin', desc: 'Hapus cookie & cabut sesi saat ini.' },
+  { method: 'GET', path: '/api/v1/admin/dashboard/stats', auth: 'Admin', desc: 'Statistik ringkasan, analitik, dan sync_state.' },
+  { method: 'GET', path: '/api/v1/admin/clusters', auth: 'content:read', desc: 'Daftar klaster, unit, galeri, dan status tayang.' },
+  { method: 'POST', path: '/api/v1/admin/clusters', auth: 'content:write', desc: 'Tambah klaster baru (PUT/DELETE pakai /{id}).' },
+  { method: 'GET', path: '/api/v1/admin/facilities', auth: 'content:read', desc: 'Daftar fasilitas kawasan.' },
+  { method: 'GET', path: '/api/v1/admin/articles', auth: 'content:read', desc: 'Daftar berita & artikel berbasis blok.' },
+  { method: 'GET', path: '/api/v1/admin/brochures', auth: 'content:read', desc: 'Daftar brosur PDF beserta cover_path.' },
+  { method: 'GET', path: '/api/v1/admin/videos', auth: 'content:read', desc: 'Daftar video kawasan beserta poster.' },
+  { method: 'GET', path: '/api/v1/admin/faqs', auth: 'content:read', desc: 'Daftar tanya jawab pengunjung.' },
+  { method: 'GET', path: '/api/v1/admin/media', auth: 'media:read', desc: 'Daftar aset unggahan (filter kind, status, cursor).' },
+  { method: 'POST', path: '/api/v1/admin/media/presign-upload', auth: 'media:write', desc: 'Langkah 1 upload: buat tautan PUT aman.' },
+  { method: 'POST', path: '/api/v1/admin/media/{id}/complete', auth: 'media:write', desc: 'Langkah 3 upload: verifikasi isi & aktifkan file.' },
+  { method: 'GET', path: '/api/v1/admin/models3d', auth: 'models3d:read', desc: 'Daftar model Tur 3D beserta referensi file.' },
+  { method: 'PUT', path: '/api/v1/admin/models3d/{id}/rooms', auth: 'models3d:write', desc: 'Simpan titik kamera tiap ruangan.' },
+  { method: 'POST', path: '/api/v1/admin/sync/publish', auth: 'content:write', desc: 'Kirim perubahan ke website & reset pending_changes.' },
+  { method: 'GET', path: '/api/v1/admin/audit-logs', auth: 'audit:read', desc: 'Riwayat aktivitas keamanan & CRUD admin.' },
 ];
 
 const WORKFLOW_STEPS = [
@@ -170,7 +199,15 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
   const q = query.trim().toLowerCase();
 
   const jumpTo = (id: SectionId) => {
-    document.getElementById(`guide-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const el = document.getElementById(`guide-${id}`);
+    if (!el) return;
+    const scroller = el.closest('main');
+    if (scroller) {
+      const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const filteredMenu = useMemo(
@@ -198,6 +235,10 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
     () => ERROR_SOLUTIONS.filter((e) => !q || `${e.error} ${e.cause} ${e.fix}`.toLowerCase().includes(q)),
     [q],
   );
+  const filteredApi = useMemo(
+    () => API_ENDPOINTS.filter((ep) => !q || `${ep.method} ${ep.path} ${ep.auth} ${ep.desc}`.toLowerCase().includes(q)),
+    [q],
+  );
 
   const hasNoSearchMatch =
     Boolean(q) &&
@@ -205,7 +246,8 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
     filteredGlossary.length === 0 &&
     filteredFormats.length === 0 &&
     filteredLogs.length === 0 &&
-    filteredErrors.length === 0;
+    filteredErrors.length === 0 &&
+    filteredApi.length === 0;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12">
@@ -217,13 +259,13 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
 
       {/* Search & Quick Navigation */}
       <section className={`space-y-5 rounded-3xl p-6 shadow-xs sm:p-7 ${card}`}>
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 transition focus-within:border-blue-500 focus-within:bg-white dark:border-white/12 dark:bg-[#161c26] dark:focus-within:border-sky-400">
-          <Search className="h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400" />
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3.5 transition focus-within:border-tki-accent focus-within:bg-white dark:border-white/12 dark:bg-tki-elev-2 dark:focus-within:border-tki-accent-2">
+          <Search className="h-5 w-5 shrink-0 text-tki-accent dark:text-tki-bright" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari panduan (misalnya: word, pdf, log, terkunci, 3D, redirect, developer)..."
-            className="w-full bg-transparent text-sm text-[#0f172a] outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
+            className="w-full bg-transparent text-sm text-tki-ink outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
           />
           {query && (
             <button
@@ -241,7 +283,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               key={item.id}
               type="button"
               onClick={() => jumpTo(item.id)}
-              className="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:bg-sky-500/15 dark:hover:text-sky-200"
+              className="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:border-tki-rule hover:bg-tki-tint hover:text-tki-accent dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-tki-bright/50 dark:hover:bg-tki-bright/15 dark:hover:text-tki-bright-soft"
             >
               {item.label}
             </button>
@@ -259,11 +301,11 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
       {!q && (
         <section id="guide-alur" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-tki-soft text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
               <BookOpen className="h-5 w-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
                 1. Alur Kerja Harian
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -278,33 +320,33 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               return (
                 <div
                   key={st.num}
-                  className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6 transition hover:border-blue-200 hover:bg-blue-50/30 dark:border-white/[0.08] dark:bg-white/[0.025]"
+                  className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6 transition hover:border-tki-rule hover:bg-tki-tint/55 dark:border-white/[0.08] dark:bg-white/[0.025]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-white dark:bg-white dark:text-[#0f172a]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-tki-ink text-xs font-bold text-white dark:bg-white dark:text-tki-ink">
                       {st.num}
                     </span>
-                    <Icon className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+                    <Icon className="h-5 w-5 text-tki-accent dark:text-tki-bright" />
                   </div>
-                  <h3 className="mt-4 text-[15px] font-bold text-[#0f172a] dark:text-white">{st.title}</h3>
+                  <h3 className="mt-4 text-[15px] font-bold text-tki-ink dark:text-white">{st.title}</h3>
                   <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">{st.desc}</p>
                 </div>
               );
             })}
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-sky-200/70 bg-sky-50/60 p-6 dark:border-sky-400/20 dark:bg-sky-500/[0.07]">
-            <p className="flex items-center gap-2 text-sm font-bold text-[#0f172a] dark:text-white">
-              <Keyboard className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+          <div className="space-y-4 rounded-2xl border border-tki-rule/80 bg-tki-tint/70 p-6 dark:border-tki-bright/20 dark:bg-tki-bright/[0.07]">
+            <p className="flex items-center gap-2 text-sm font-bold text-tki-ink dark:text-white">
+              <Keyboard className="h-4 w-4 text-tki-accent dark:text-tki-bright" />
               Pintasan Keyboard Praktis
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {SHORTCUTS.map((sc) => (
                 <div
                   key={sc.keys}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white px-4 py-3 text-[13px] dark:border-white/10 dark:bg-[#161c26]"
+                  className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white px-4 py-3 text-[13px] dark:border-white/10 dark:bg-tki-elev-2"
                 >
-                  <kbd className="shrink-0 rounded-lg bg-[#0f172a] px-2.5 py-1 font-mono text-[11px] font-bold text-white dark:bg-sky-400 dark:text-[#090d12]">
+                  <kbd className="shrink-0 rounded-lg bg-tki-ink px-2.5 py-1 font-mono text-[11px] font-bold text-white dark:bg-tki-bright dark:text-[#0b0f0d]">
                     {sc.keys}
                   </kbd>
                   <span className="leading-snug text-slate-700 dark:text-slate-200">{sc.desc}</span>
@@ -319,7 +361,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
       {filteredMenu.length > 0 && (
         <section id="guide-menu" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
           <div className="space-y-1">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
               2. Fungsi Setiap Menu Navigasi
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -334,15 +376,15 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
                   key={m.route}
                   type="button"
                   onClick={() => onNavigate(m.route)}
-                  className="group flex cursor-pointer items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left transition hover:border-blue-300 hover:bg-blue-50/40 dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.05]"
+                  className="group flex cursor-pointer items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left transition hover:border-tki-rule hover:bg-tki-tint/65 dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-tki-bright/40 dark:hover:bg-white/[0.05]"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tki-soft text-tki-accent dark:bg-tki-bright/15 dark:text-tki-bright">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="flex items-center justify-between gap-2 text-sm font-bold text-[#0f172a] dark:text-white">
+                    <p className="flex items-center justify-between gap-2 text-sm font-bold text-tki-ink dark:text-white">
                       {m.title}
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-tki-accent dark:group-hover:text-tki-bright" />
                     </p>
                     <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.desc}</p>
                   </div>
@@ -357,7 +399,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
       {filteredGlossary.length > 0 && (
         <section id="guide-istilah" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
           <div className="space-y-1">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
               3. Arti Istilah Dashboard
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -370,7 +412,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
                 key={g.term}
                 className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5 dark:border-white/[0.08] dark:bg-white/[0.025]"
               >
-                <h3 className="text-sm font-bold leading-snug text-[#0f172a] dark:text-white">{g.term}</h3>
+                <h3 className="text-sm font-bold leading-snug text-tki-ink dark:text-white">{g.term}</h3>
                 <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{g.meaning}</p>
               </div>
             ))}
@@ -383,7 +425,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
         <section id="guide-format" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl space-y-1">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
                 4. Format File &amp; Batas Ukuran
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -400,8 +442,8 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
                   key={kind}
                   className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.025]"
                 >
-                  <p className="text-sm font-bold text-[#0f172a] dark:text-white">{meta.label}</p>
-                  <p className="text-xs font-semibold text-blue-700 dark:text-sky-300">{meta.acceptedText}</p>
+                  <p className="text-sm font-bold text-tki-ink dark:text-white">{meta.label}</p>
+                  <p className="text-xs font-semibold text-tki-accent dark:text-tki-bright">{meta.acceptedText}</p>
                   <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{meta.exampleTip}</p>
                 </div>
               );
@@ -414,11 +456,11 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
       {filteredLogs.length > 0 && (
         <section id="guide-log" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-[#0f172a] dark:bg-white/[0.08] dark:text-sky-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-tki-ink dark:bg-white/[0.08] dark:text-tki-bright">
               <ShieldAlert className="h-5 w-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
                 5. Arti Pesan Log Aktivitas
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -437,7 +479,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                 {filteredLogs.map((l) => (
-                  <tr key={l.label} className="transition hover:bg-blue-50/30 dark:hover:bg-white/[0.025]">
+                  <tr key={l.label} className="transition hover:bg-tki-tint/55 dark:hover:bg-white/[0.025]">
                     <td className="whitespace-nowrap px-5 py-4 align-top">
                       <StatusPill label={l.label} tone={l.tone} />
                     </td>
@@ -459,7 +501,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl dark:text-white">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
                 6. Solusi Pesan Error Umum
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -475,10 +517,10 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               >
                 <h3 className="text-[15px] font-bold leading-snug text-rose-700 dark:text-rose-300">{e.error}</h3>
                 <p className="text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  <strong className="font-semibold text-[#0f172a] dark:text-white">Penyebab:</strong> {e.cause}
+                  <strong className="font-semibold text-tki-ink dark:text-white">Penyebab:</strong> {e.cause}
                 </p>
-                <p className="rounded-xl bg-blue-50/75 px-4 py-3 text-[13.5px] leading-relaxed text-blue-950 dark:bg-sky-500/12 dark:text-sky-100">
-                  <strong className="font-semibold text-blue-700 dark:text-sky-300">Solusi:</strong> {e.fix}
+                <p className="rounded-xl bg-tki-soft/80 px-4 py-3 text-[13.5px] leading-relaxed text-tki-ink dark:bg-tki-bright/12 dark:text-tki-bright-soft">
+                  <strong className="font-semibold text-tki-accent dark:text-tki-bright">Solusi:</strong> {e.fix}
                 </p>
               </div>
             ))}
@@ -486,14 +528,107 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
         </section>
       )}
 
-      {/* 7. Kontak Developer & Bantuan Teknis */}
+      {/* 7. Documentation API (Developer) */}
+      {filteredApi.length > 0 && (
+        <section id="guide-api" className={`space-y-6 rounded-3xl p-6 shadow-xs sm:p-8 ${card}`}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-tki-ink text-tki-bright">
+                <Code2 className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-tki-ink sm:text-xl dark:text-white">
+                  7. Documentation API (Developer)
+                </h2>
+                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  Referensi teknis terautentikasi khusus developer. Di production, endpoint Swagger publik sengaja dimatikan (<code className="font-mono">404</code>) demi keamanan, jadi seluruh panduan API tersedia di sini.
+                </p>
+              </div>
+            </div>
+            {import.meta.env.DEV && (
+              <a
+                href="/api/docs"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-tki-ink px-4 py-2 text-xs font-semibold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
+              >
+                Buka Swagger Lokal
+              </a>
+            )}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-[13px] dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <p className="text-xs font-bold text-slate-500 uppercase">Base URL Production</p>
+              <code className="mt-1.5 block break-all font-mono text-xs font-semibold text-tki-accent dark:text-tki-bright">
+                https://backend-tki-production.up.railway.app
+              </code>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-[13px] dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <p className="text-xs font-bold text-slate-500 uppercase">Autentikasi</p>
+              <p className="mt-1.5 text-slate-700 dark:text-slate-300">
+                Cookie <code className="font-mono text-xs">HttpOnly SameSite</code> (<code className="font-mono text-xs">credentials: &apos;include&apos;</code>). Token tidak disimpan di localStorage.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-[13px] dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <p className="text-xs font-bold text-slate-500 uppercase">Rate Limit &amp; Upload</p>
+              <p className="mt-1.5 text-slate-700 dark:text-slate-300">
+                Global 120/mnt · Sesi 30/mnt · Login 10/mnt · Kontak 5/mnt. Upload: <code className="font-mono text-xs">presign → PUT → complete</code> (maks. 250 MB).
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wide dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                <tr>
+                  <th className="px-4 py-3.5">Method</th>
+                  <th className="px-4 py-3.5">Endpoint</th>
+                  <th className="px-4 py-3.5">Akses</th>
+                  <th className="px-4 py-3.5">Kegunaan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {filteredApi.map((ep) => (
+                  <tr key={`${ep.method}-${ep.path}`} className="transition hover:bg-tki-tint/55 dark:hover:bg-white/[0.025]">
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-block rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
+                          ep.method === 'GET'
+                            ? 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300'
+                            : ep.method === 'POST'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                              : ep.method === 'PUT'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'
+                        }`}
+                      >
+                        {ep.method}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-tki-ink dark:text-white">
+                      {ep.path}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                      {ep.auth}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{ep.desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* 8. Kontak Developer & Bantuan Teknis */}
       <section
         id="guide-kontak"
-        className="relative overflow-hidden rounded-3xl border border-slate-900 bg-[#0f172a] p-7 text-white shadow-sm sm:p-9"
+        className="relative overflow-hidden rounded-3xl border border-slate-900 bg-tki-ink p-7 text-white shadow-sm sm:p-9"
       >
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-sky-200 backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-tki-bright-soft backdrop-blur-xs">
               Dukungan Teknis &amp; Developer
             </span>
             <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white">
@@ -502,7 +637,7 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
             <p className="text-sm leading-relaxed text-slate-200">
               Jika ada kendala di luar panduan ini, lupa kata sandi, peringatan keamanan di log, atau permintaan fitur baru, silakan hubungi langsung.
             </p>
-            <p className="text-[13px] leading-relaxed text-sky-100/90">
+            <p className="text-[13px] leading-relaxed text-tki-on-hero">
               <strong>Agar lebih cepat dibantu:</strong> lampirkan tangkapan layar, waktu kejadian, serta <strong>Kode Laporan</strong> dari menu Riwayat Aktivitas (jika ada).
             </p>
           </div>
@@ -512,9 +647,9 @@ export function GuidePage({ onNavigate }: { onNavigate: (route: RouteKey) => voi
               href="https://wa.me/628814554581?text=Halo%20Arief%2C%20saya%20butuh%20bantuan%20Dashboard%20Taman%20Kopo%20Indah."
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-[#0f172a] shadow-sm transition hover:bg-sky-50"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-tki-ink shadow-sm transition hover:bg-tki-tint"
             >
-              <MessageCircle className="h-4 w-4 text-blue-600" />
+              <MessageCircle className="h-4 w-4 text-tki-accent" />
               WA 0881-4554-581
             </a>
             <a

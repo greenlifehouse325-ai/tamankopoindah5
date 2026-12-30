@@ -294,7 +294,7 @@ export function toFriendlyErrorMessage(raw: string, status?: number): string {
     return 'Ukuran file atau data terlalu besar untuk dikirim.';
   }
   if (status === 429 || lower.includes('terlalu banyak permintaan')) {
-    return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu sekitar 1 menit lalu coba lagi.';
+    return 'Terlalu banyak percobaan dalam waktu singkat. Silakan tunggu hingga hitung mundur selesai lalu coba lagi.';
   }
   if (status && status >= 500) {
     return 'Server sedang sibuk atau mengalami gangguan sementara. Silakan coba lagi sebentar lagi.';

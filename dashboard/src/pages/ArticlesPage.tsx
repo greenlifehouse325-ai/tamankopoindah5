@@ -445,7 +445,7 @@ export function ArticlesPage() {
 
       <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
         {filtered.length === 0 ? (
-          <p className="p-10 text-center text-xs text-[#526072]">Belum ada artikel yang cocok.</p>
+          <p className="p-10 text-center text-xs text-tki-muted">Belum ada artikel yang cocok.</p>
         ) : (
           filtered.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center justify-between gap-4 p-5 transition-colors duration-100 hover:bg-[#f1f5f9]/60 dark:hover:bg-white/[0.02]">
@@ -465,7 +465,7 @@ export function ArticlesPage() {
                     <StatusPill label={a.is_published ? 'Publik' : 'Draf'} tone={a.is_published ? 'neutral' : 'amber'} />
                     {a.editorial_slot && <StatusPill label={`Slot: ${a.editorial_slot}`} tone="amber" />}
                   </div>
-                  <p className="mt-1 text-xs tabular-nums text-[#526072]">
+                  <p className="mt-1 text-xs tabular-nums text-tki-muted">
                     {a.date} · {a.readingMinutes} mnt baca · {a.blocks.length} blok
                   </p>
                 </div>
@@ -475,7 +475,7 @@ export function ArticlesPage() {
                   <button
                     type="button"
                     onClick={() => openModal(a)}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-tki-ink hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
                     aria-label="Edit artikel"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
@@ -512,7 +512,7 @@ export function ArticlesPage() {
         canProceed={canProceed}
         previewTitle="Pratinjau Artikel"
         preview={
-          <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+          <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-tki-surface">
             <MediaThumb
               src={image}
               alt={title || 'Sampul artikel'}
@@ -522,36 +522,36 @@ export function ArticlesPage() {
             />
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
-                <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 font-semibold text-[#1d4ed8] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
+                <span className="rounded-full bg-tki-tint px-2.5 py-0.5 font-semibold text-tki-accent-hover dark:bg-tki-bright/15 dark:text-tki-bright">
                   {category.trim() || 'Kategori'}
                 </span>
-                <span className="text-[#526072] dark:text-zinc-400">
+                <span className="text-tki-muted dark:text-zinc-400">
                   {date || todayWibDate()} · {readingMinutes || estimatedMinutes} mnt baca
                 </span>
-                <span className="rounded-full bg-[#e0f2fe] px-2 py-0.5 font-semibold text-[#0369a1] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
+                <span className="rounded-full bg-tki-soft px-2 py-0.5 font-semibold text-tki-accent-3 dark:bg-tki-bright/15 dark:text-tki-bright">
                   {published ? 'Publik' : 'Draf'}
                 </span>
               </div>
               <h4 className="font-[family-name:var(--font-display)] text-base leading-snug font-bold">
                 {title.trim() || 'Judul artikel akan tampil di sini'}
                 {baseline && title !== baseline.title && (
-                  <span className="ml-2 inline-block rounded-full bg-[#e0f2fe] px-2 py-0.5 align-middle text-[9.5px] font-semibold text-[#0369a1] dark:bg-[#38bdf8]/20 dark:text-[#7dd3fc]">
+                  <span className="ml-2 inline-block rounded-full bg-tki-soft px-2 py-0.5 align-middle text-[9.5px] font-semibold text-tki-accent-3 dark:bg-tki-bright/20 dark:text-tki-bright">
                     diubah
                   </span>
                 )}
               </h4>
               {excerpt.trim() && (
-                <p className="text-xs leading-relaxed text-[#526072] dark:text-zinc-300/80">{excerpt}</p>
+                <p className="text-xs leading-relaxed text-tki-muted dark:text-zinc-300/80">{excerpt}</p>
               )}
               <div className="space-y-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.08]">
                 {blocks.filter((b) => b.text.trim()).length === 0 ? (
-                  <p className="text-[11px] italic text-[#526072]">Isi paragraf dan subjudul akan muncul langsung saat Anda mengetik.</p>
+                  <p className="text-[11px] italic text-tki-muted">Isi paragraf dan subjudul akan muncul langsung saat Anda mengetik.</p>
                 ) : (
                   blocks
                     .filter((b) => b.text.trim())
                     .map((b, i) =>
                       b.type === 'heading' ? (
-                        <h5 key={i} className="pt-1 text-xs font-bold text-[#0f172a] dark:text-white">
+                        <h5 key={i} className="pt-1 text-xs font-bold text-tki-ink dark:text-white">
                           {b.text}
                         </h5>
                       ) : (
@@ -598,7 +598,7 @@ export function ArticlesPage() {
                 disabled={!canUndo}
                 onClick={handleUndo}
                 title="Batalkan perubahan terakhir (Ctrl+Z)"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f1f5f9] disabled:opacity-35 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-tki-ink hover:bg-[#f1f5f9] disabled:opacity-35 dark:border-white/15 dark:bg-tki-elev-2 dark:text-white"
               >
                 <Undo2 className="h-3.5 w-3.5" />
                 Undo
@@ -608,12 +608,12 @@ export function ArticlesPage() {
                 disabled={!canRedo}
                 onClick={handleRedo}
                 title="Ulangi perubahan yang dibatalkan (Ctrl+Y)"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f1f5f9] disabled:opacity-35 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-tki-ink hover:bg-[#f1f5f9] disabled:opacity-35 dark:border-white/15 dark:bg-tki-elev-2 dark:text-white"
               >
                 <Redo2 className="h-3.5 w-3.5" />
                 Redo
               </button>
-              <span className="ml-1 text-[10.5px] tabular-nums text-[#526072] dark:text-zinc-400">
+              <span className="ml-1 text-[10.5px] tabular-nums text-tki-muted dark:text-zinc-400">
                 Riwayat {Math.max(1, historyIdx + 1)}/{Math.max(1, history.length)}
               </span>
             </div>
@@ -627,7 +627,7 @@ export function ArticlesPage() {
                   setHistoryIdx((i) => Math.min(39, i + 1));
                   showToast('Semua perubahan dikembalikan ke versi awal.', 'info');
                 }}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#0369a1] hover:underline dark:text-[#7dd3fc]"
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-tki-accent-3 hover:underline dark:text-tki-bright"
               >
                 <RotateCcw className="h-3 w-3" />
                 Kembalikan Semua
@@ -637,7 +637,7 @@ export function ArticlesPage() {
 
           {changedItems.length > 0 && (
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
-              <span className="text-[10.5px] font-semibold text-[#526072] dark:text-zinc-400">
+              <span className="text-[10.5px] font-semibold text-tki-muted dark:text-zinc-400">
                 Diubah ({changedItems.length}) · klik untuk langsung buka:
               </span>
               {changedItems.map((item) => (
@@ -647,8 +647,8 @@ export function ArticlesPage() {
                   onClick={() => setStep(item.step)}
                   className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold transition ${
                     step === item.step
-                      ? 'bg-[#2563eb] text-white dark:bg-[#38bdf8] dark:text-[#090d12]'
-                      : 'bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#d2ebd9] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]'
+                      ? 'bg-tki-accent text-white dark:bg-tki-bright dark:text-[#0b0f0d]'
+                      : 'bg-tki-tint text-tki-accent-hover hover:bg-tki-soft-hover dark:bg-tki-bright/15 dark:text-tki-bright'
                   }`}
                 >
                   {item.label}
@@ -670,12 +670,12 @@ export function ArticlesPage() {
                   if (!editing && !showSlug) setSlug(slugify(e.target.value));
                 }}
               />
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#526072]">
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-tki-muted">
                 <span>Alamat URL: <code className="font-mono">/{slug || slugify(title) || '...'}</code></span>
                 <button
                   type="button"
                   onClick={() => setShowSlug((v) => !v)}
-                  className="cursor-pointer font-medium text-[#2563eb] hover:underline dark:text-[#38bdf8]"
+                  className="cursor-pointer font-medium text-tki-accent hover:underline dark:text-tki-bright"
                 >
                   {showSlug ? 'Tutup' : 'Ubah'}
                 </button>
@@ -693,8 +693,8 @@ export function ArticlesPage() {
                     onClick={() => setCategory(cat)}
                     className={`cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium transition-colors duration-150 ${
                       category === cat
-                        ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
-                        : 'border-black/10 bg-[#f1f5f9] text-[#334155] dark:border-white/12 dark:bg-[#161c26] dark:text-zinc-300'
+                        ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                        : 'border-black/10 bg-[#f1f5f9] text-[#334155] dark:border-white/12 dark:bg-tki-elev-2 dark:text-zinc-300'
                     }`}
                   >
                     {cat}
@@ -720,7 +720,7 @@ export function ArticlesPage() {
                   <button
                     type="button"
                     onClick={() => setReadingMinutes(String(estimatedMinutes))}
-                    className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]"
+                    className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright"
                   >
                     Hitung otomatis (±{estimatedMinutes})
                   </button>
@@ -734,21 +734,21 @@ export function ArticlesPage() {
         {step === 1 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-[#526072]">
+              <p className="text-xs text-tki-muted">
                 {nonEmptyBlocks} blok terisi · estimasi ±{estimatedMinutes} mnt baca
               </p>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setBlocks((prev) => [...prev, { type: 'paragraph', text: '' }])}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-tki-ink hover:bg-[#f5f6f7] dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
                 >
                   <Plus className="h-3 w-3" /> Paragraf
                 </button>
                 <button
                   type="button"
                   onClick={() => setBlocks((prev) => [...prev, { type: 'heading', text: '' }])}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-tki-ink hover:bg-[#f5f6f7] dark:border-white/12 dark:bg-white/[0.08] dark:text-white"
                 >
                   <Plus className="h-3 w-3" /> Subjudul
                 </button>
@@ -756,17 +756,17 @@ export function ArticlesPage() {
             </div>
 
             {blocks.map((blk, i) => (
-              <div key={i} className="rounded-xl border border-black/[0.08] bg-[#fafbfc] p-3 dark:border-white/10 dark:bg-[#161c26]">
+              <div key={i} className="rounded-xl border border-black/[0.08] bg-[#fafbfc] p-3 dark:border-white/10 dark:bg-tki-elev-2">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#526072]">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-tki-muted">
                     {blk.type === 'heading' ? <Heading2 className="h-3.5 w-3.5" /> : <Text className="h-3.5 w-3.5" />}
                     {blk.type === 'heading' ? 'Subjudul' : 'Paragraf'} #{i + 1}
                   </span>
                   <div className="flex items-center gap-1">
-                    <button type="button" disabled={i === 0} onClick={() => moveBlock(i, -1)} className="cursor-pointer rounded-md p-1 text-[#526072] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" title="Naikkan">
+                    <button type="button" disabled={i === 0} onClick={() => moveBlock(i, -1)} className="cursor-pointer rounded-md p-1 text-tki-muted hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" title="Naikkan">
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" disabled={i === blocks.length - 1} onClick={() => moveBlock(i, 1)} className="cursor-pointer rounded-md p-1 text-[#526072] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" title="Turunkan">
+                    <button type="button" disabled={i === blocks.length - 1} onClick={() => moveBlock(i, 1)} className="cursor-pointer rounded-md p-1 text-tki-muted hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" title="Turunkan">
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                     {blocks.length > 1 && (
@@ -783,7 +783,7 @@ export function ArticlesPage() {
                     setBlocks((prev) => prev.map((item, idx) => (idx === i ? { ...item, text: e.target.value } : item)))
                   }
                   placeholder={blk.type === 'heading' ? 'Tulis subjudul...' : 'Tulis isi paragraf...'}
-                  className="w-full rounded-lg border border-black/[0.08] bg-white px-3 py-2 text-xs outline-none focus:border-[#0f172a]/40 dark:border-white/10 dark:bg-[#11161e] dark:text-white"
+                  className="w-full rounded-lg border border-black/[0.08] bg-white px-3 py-2 text-xs outline-none focus:border-tki-ink/40 dark:border-white/10 dark:bg-tki-elev-1 dark:text-white"
                 />
               </div>
             ))}
@@ -807,7 +807,7 @@ export function ArticlesPage() {
               <div className="flex items-center justify-between">
                 <label className={label}>Foto Sampul (Key / URL)</label>
                 {canReadMedia && (
-                  <button type="button" onClick={() => setPickerOpen(true)} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                  <button type="button" onClick={() => setPickerOpen(true)} className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright">
                     Pilih dari Foto &amp; File
                   </button>
                 )}
@@ -843,8 +843,8 @@ export function ArticlesPage() {
                   onClick={() => setPublished(val)}
                   className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                     published === val
-                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
-                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
+                      ? 'border-tki-ink bg-tki-ink text-white dark:border-white dark:bg-white dark:text-tki-ink'
+                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-tki-elev-2'
                   }`}
                 >
                   <p className="text-xs font-bold">{titleText}</p>

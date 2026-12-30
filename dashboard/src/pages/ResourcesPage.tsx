@@ -367,7 +367,7 @@ export function ResourcesPage() {
                     src={b.cover_path || `/images/brosur/${b.slug.replace(/-ringkas$|-lipat$/, '')}.webp`}
                     alt={`Sampul ${b.title}`}
                     className="h-full w-full transition group-hover:scale-105"
-                    fallbackIcon={<FileText className="h-5 w-5 text-[#0284c7]" />}
+                    fallbackIcon={<FileText className="h-5 w-5 text-[#3f6b4b]" />}
                   />
                 </button>
                 <div>
@@ -376,7 +376,7 @@ export function ResourcesPage() {
                     <StatusPill label={b.edition === 'main' ? 'Utama' : b.edition === 'print' ? 'Cetak' : 'Peta'} tone="neutral" />
                     <StatusPill label={b.is_published ? 'Publik' : 'Draf'} tone={b.is_published ? 'green' : 'amber'} />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#526072]">
+                  <p className="mt-0.5 text-xs text-tki-muted">
                     {b.pages} hlm · {b.size_label} · {b.file_path}
                   </p>
                 </div>
@@ -385,14 +385,14 @@ export function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setPreviewBrochure(b)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-blue-700 hover:bg-sky-100 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-tki-rule bg-tki-tint px-3 text-xs font-semibold text-tki-accent hover:bg-tki-soft-hover dark:border-tki-bright/25 dark:bg-tki-bright/15 dark:text-tki-bright"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   Lihat PDF
                 </button>
                 {canWrite && (
                   <>
-                    <button type="button" onClick={() => openBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit brosur">
+                    <button type="button" onClick={() => openBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-tki-ink dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit brosur">
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={() => void deleteBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus brosur">
@@ -415,7 +415,7 @@ export function ResourcesPage() {
                   type="button"
                   onClick={() => setPlayingVideo(v)}
                   title="Putar video"
-                  className="group relative h-14 w-24 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 bg-[#0f172a] dark:border-white/15"
+                  className="group relative h-14 w-24 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 bg-tki-ink dark:border-white/15"
                 >
                   <MediaThumb
                     src={v.poster_path}
@@ -424,7 +424,7 @@ export function ResourcesPage() {
                     fallbackIcon={<Film className="h-5 w-5 text-white/70" />}
                   />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/40">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#0f172a] shadow">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-tki-ink shadow">
                       <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
                     </span>
                   </span>
@@ -438,21 +438,21 @@ export function ResourcesPage() {
                     <StatusPill label={v.duration} tone="neutral" />
                     <StatusPill label={v.is_published ? 'Publik' : 'Draf'} tone={v.is_published ? 'green' : 'amber'} />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#526072]">{v.video_path}</p>
+                  <p className="mt-0.5 text-xs text-tki-muted">{v.video_path}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPlayingVideo(v)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#0f172a] px-3.5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-tki-ink px-3.5 text-xs font-semibold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   Putar
                 </button>
                 {canWrite && (
                   <>
-                    <button type="button" onClick={() => openVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit video">
+                    <button type="button" onClick={() => openVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-tki-ink dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit video">
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={() => void deleteVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus video">
@@ -471,7 +471,7 @@ export function ResourcesPage() {
           {faqs.filter((f) => !q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q)).map((f, idx) => (
             <div key={f.id} className="flex flex-wrap items-start justify-between gap-4 p-5">
               <div className="flex min-w-0 items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f172a] font-[family-name:var(--font-display)] text-sm font-extrabold text-white dark:bg-sky-500/20 dark:text-sky-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tki-ink font-[family-name:var(--font-display)] text-sm font-extrabold text-white dark:bg-tki-bright/20 dark:text-tki-bright">
                   {idx + 1}
                 </div>
                 <div className="min-w-0">
@@ -480,7 +480,7 @@ export function ResourcesPage() {
                     <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
                     {f.link_label && <StatusPill label={`Tautan: ${f.link_label}`} tone="neutral" />}
                   </div>
-                  <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">
+                  <p className="mt-1 max-w-3xl text-xs leading-relaxed text-tki-muted dark:text-zinc-300/75">
                     {f.answer}
                   </p>
                 </div>
@@ -489,14 +489,14 @@ export function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setPreviewFaq(f)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-blue-700 hover:bg-sky-100 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-tki-rule bg-tki-tint px-3 text-xs font-semibold text-tki-accent hover:bg-tki-soft-hover dark:border-tki-bright/25 dark:bg-tki-bright/15 dark:text-tki-bright"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   Pratinjau
                 </button>
                 {canWrite && (
                   <>
-                    <button type="button" onClick={() => openFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit FAQ">
+                    <button type="button" onClick={() => openFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-tki-ink dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit FAQ">
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button type="button" onClick={() => void deleteFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus FAQ">
@@ -517,13 +517,13 @@ export function ResourcesPage() {
         onClose={() => setBModal(false)}
         previewTitle="Pratinjau Kartu Brosur"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
-            <div className="flex h-52 items-center justify-center bg-[#eef1ec] p-4 dark:bg-white/[0.05]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-tki-surface">
+            <div className="flex h-52 items-center justify-center bg-tki-tint p-4 dark:bg-white/[0.05]">
               {bCoverPath.trim() ? (
                 <MediaThumb src={bCoverPath.trim()} alt={bTitle || 'Sampul brosur'} className="max-h-full max-w-full rounded-md object-contain shadow-md" />
               ) : (
-                <div className="flex flex-col items-center gap-1.5 text-[#526072]">
-                  <FileText className="h-9 w-9 text-[#0284c7]" />
+                <div className="flex flex-col items-center gap-1.5 text-tki-muted">
+                  <FileText className="h-9 w-9 text-[#3f6b4b]" />
                   <span className="text-[11px]">Belum ada poster sampul</span>
                 </div>
               )}
@@ -533,10 +533,10 @@ export function ResourcesPage() {
                 <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
                   {bTitle.trim() || 'Judul Brosur'}
                 </h4>
-                <span className="text-[11px] text-[#526072]">{bPages || 1} hlm</span>
+                <span className="text-[11px] text-tki-muted">{bPages || 1} hlm</span>
               </div>
-              {bSub.trim() && <p className="text-xs text-[#526072] dark:text-zinc-400">{bSub}</p>}
-              <p className="pt-1 text-[11px] font-medium text-[#2563eb] dark:text-[#38bdf8]">
+              {bSub.trim() && <p className="text-xs text-tki-muted dark:text-zinc-400">{bSub}</p>}
+              <p className="pt-1 text-[11px] font-medium text-tki-accent dark:text-tki-bright">
                 PDF · {bSize || '1,0 MB'} · {bEdition === 'main' ? 'Utama' : bEdition === 'print' ? 'Cetak' : 'Peta'}
               </p>
             </div>
@@ -567,7 +567,7 @@ export function ResourcesPage() {
             <div className="flex items-center justify-between">
               <label className={label}>Lokasi File PDF</label>
               {canReadMedia && (
-                <button type="button" onClick={() => setPicker('brochure')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                <button type="button" onClick={() => setPicker('brochure')} className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright">
                   Pilih dari Foto &amp; File
                 </button>
               )}
@@ -578,7 +578,7 @@ export function ResourcesPage() {
             <div className="flex items-center justify-between">
               <label className={label}>Poster / Gambar Sampul (opsional)</label>
               {canReadMedia && (
-                <button type="button" onClick={() => setPicker('brochure-cover')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                <button type="button" onClick={() => setPicker('brochure-cover')} className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright">
                   Pilih Foto Sampul
                 </button>
               )}
@@ -587,7 +587,7 @@ export function ResourcesPage() {
             {bCoverPath.trim() && (
               <div className="mt-2 flex items-center gap-3 rounded-xl border border-black/[0.06] bg-[#fafbfc] p-2 dark:border-white/10 dark:bg-white/[0.03]">
                 <img src={bCoverPath.trim()} alt="Pratinjau sampul brosur" className="h-14 w-11 rounded-md object-cover" />
-                <span className="truncate text-[11px] text-[#526072]">Pratinjau sampul brosur</span>
+                <span className="truncate text-[11px] text-tki-muted">Pratinjau sampul brosur</span>
               </div>
             )}
           </div>
@@ -608,7 +608,7 @@ export function ResourcesPage() {
               <input type="checkbox" checked={bPub} onChange={(e) => setBPub(e.target.checked)} />
               Tampilkan di website
             </label>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-tki-ink px-5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-tki-ink">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -620,8 +620,8 @@ export function ResourcesPage() {
         onClose={() => setVModal(false)}
         previewTitle="Pratinjau Kartu Video"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
-            <div className="relative flex aspect-video items-center justify-center bg-[#0f172a]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-tki-surface">
+            <div className="relative flex aspect-video items-center justify-center bg-tki-ink">
               <MediaThumb
                 src={vPoster}
                 alt={vTitle || 'Poster video'}
@@ -636,7 +636,7 @@ export function ResourcesPage() {
               <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
                 {vTitle.trim() || 'Judul Video'}
               </h4>
-              <p className="mt-1 truncate text-[11px] text-[#526072]">{vPath || 'Belum memilih file video'}</p>
+              <p className="mt-1 truncate text-[11px] text-tki-muted">{vPath || 'Belum memilih file video'}</p>
             </div>
           </div>
         }
@@ -663,7 +663,7 @@ export function ResourcesPage() {
             <div className="flex items-center justify-between">
               <label className={label}>File Poster</label>
               {canReadMedia && (
-                <button type="button" onClick={() => setPicker('poster')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                <button type="button" onClick={() => setPicker('poster')} className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright">
                   Pilih Foto
                 </button>
               )}
@@ -674,7 +674,7 @@ export function ResourcesPage() {
             <div className="flex items-center justify-between">
               <label className={label}>File Video</label>
               {canReadMedia && (
-                <button type="button" onClick={() => setPicker('video')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                <button type="button" onClick={() => setPicker('video')} className="cursor-pointer text-[11px] font-semibold text-tki-accent hover:underline dark:text-tki-bright">
                   Pilih Video
                 </button>
               )}
@@ -686,7 +686,7 @@ export function ResourcesPage() {
               <input type="checkbox" checked={vPub} onChange={(e) => setVPub(e.target.checked)} />
               Tampilkan di website
             </label>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-tki-ink px-5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-tki-ink">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -698,16 +698,16 @@ export function ResourcesPage() {
         onClose={() => setFModal(false)}
         previewTitle="Pratinjau Tampilan FAQ"
         preview={
-          <div className="rounded-2xl border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            <p className="text-[10.5px] font-semibold text-[#2563eb] uppercase dark:text-[#38bdf8]">Tanya Jawab</p>
+          <div className="rounded-2xl border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-tki-elev-1">
+            <p className="text-[10.5px] font-semibold text-tki-accent uppercase dark:text-tki-bright">Tanya Jawab</p>
             <h4 className="mt-1.5 text-sm font-bold leading-snug">
               {fQuestion.trim() || 'Pertanyaan akan tampil di sini?'}
             </h4>
-            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#526072] dark:text-zinc-300">
+            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-tki-muted dark:text-zinc-300">
               {fAnswer.trim() || 'Jawaban lengkap akan terlihat langsung saat Anda mengetik.'}
             </p>
             {fLinkLabel.trim() && (
-              <span className="mt-3 inline-block text-xs font-semibold text-[#2563eb] underline underline-offset-4 dark:text-[#38bdf8]">
+              <span className="mt-3 inline-block text-xs font-semibold text-tki-accent underline underline-offset-4 dark:text-tki-bright">
                 {fLinkLabel}
               </span>
             )}
@@ -738,7 +738,7 @@ export function ResourcesPage() {
               <input type="checkbox" checked={fPub} onChange={(e) => setFPub(e.target.checked)} />
               Tampilkan di website
             </label>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-tki-ink px-5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-tki-ink">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -788,7 +788,7 @@ export function ResourcesPage() {
                   href={pdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] px-4 py-2 font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-tki-ink px-4 py-2 font-semibold text-white hover:bg-tki-ink-hover dark:bg-white dark:text-tki-ink"
                 >
                   Buka PDF di Tab Baru <ExternalLink className="h-3.5 w-3.5" />
                 </a>
@@ -844,14 +844,14 @@ export function ResourcesPage() {
         maxWidth="max-w-2xl"
       >
         {previewFaq && (
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-[#0b0f16]">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-tki-surface">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wide text-blue-600 uppercase dark:text-sky-400">
+              <span className="text-[11px] font-bold tracking-wide text-tki-accent uppercase dark:text-tki-bright">
                 Pertanyaan Umum
               </span>
               <StatusPill label={previewFaq.is_published ? 'Publik' : 'Draf'} tone={previewFaq.is_published ? 'green' : 'amber'} />
             </div>
-            <h4 className="font-[family-name:var(--font-display)] text-lg leading-snug font-bold text-[#0f172a] dark:text-white">
+            <h4 className="font-[family-name:var(--font-display)] text-lg leading-snug font-bold text-tki-ink dark:text-white">
               {previewFaq.question}
             </h4>
             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -862,7 +862,7 @@ export function ResourcesPage() {
                 href={previewFaq.link_href.startsWith('http') ? previewFaq.link_href : `https://website-tki-production.up.railway.app${previewFaq.link_href}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-blue-600 underline underline-offset-4 dark:text-sky-400"
+                className="inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-tki-accent underline underline-offset-4 dark:text-tki-bright"
               >
                 {previewFaq.link_label} <ExternalLink className="h-3.5 w-3.5" />
               </a>
