@@ -65,6 +65,10 @@ body,
   scrollbar-color: rgba(107, 114, 128, 0.3) transparent;
 }
 
+main {
+  scrollbar-gutter: stable;
+}
+
 @keyframes modal-in {
   from {
     opacity: 0;

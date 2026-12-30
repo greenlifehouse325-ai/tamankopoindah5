@@ -18,7 +18,18 @@ export function ResourcesPage() {
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
 
-  const [tab, setTab] = useState<TabKey>('brochures');
+  const [tab, setTab] = useState<TabKey>(() => {
+    try {
+      const saved = window.sessionStorage.getItem('tki_resources_tab');
+      if (saved === 'brochures' || saved === 'videos' || saved === 'faqs') {
+        window.sessionStorage.removeItem('tki_resources_tab');
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'brochures';
+  });
   const [brochures, setBrochures] = useState<BrochureRecord[]>([]);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
   const [faqs, setFaqs] = useState<FaqRecord[]>([]);

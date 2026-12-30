@@ -5,6 +5,8 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
+  Eye,
   FileBox,
   FileText,
   Film,
@@ -18,6 +20,7 @@ import {
   MapPin,
   Newspaper,
   PackageCheck,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -69,11 +72,13 @@ interface DriveItem {
   id: string;
   title: string;
   subtitle: string;
-  folder: Exclude<FolderId, 'all'>;
+  folder: Exclude<FolderId, 'all' | 'uploaded'>;
   source: 'uploaded' | 'website';
   typeLabel: string;
   thumbUrl: string | null;
+  mediaUrl: string | null;
   route: RouteKey;
+  targetSubTab?: string;
   rawRef: string;
   asset?: AssetRecord;
   isPdf?: boolean;
@@ -99,9 +104,8 @@ const KIND_CHOICES: KindChoice[] = [
   { value: 'model3d_texture', title: 'Tekstur 3D', desc: 'Lightmap / mood WebP', icon: ImageIcon },
 ];
 
-const FOLDERS: Array<{ id: FolderId; label: string; icon: typeof FolderOpen }> = [
-  { id: 'all', label: 'Semua File', icon: HardDrive },
-  { id: 'uploaded', label: 'Upload Server', icon: UploadCloud },
+const FOLDERS: Array<{ id: Exclude<FolderId, 'uploaded'>; label: string; icon: typeof FolderOpen }> = [
+  { id: 'all', label: 'Semua', icon: HardDrive },
   { id: 'clusters', label: 'Klaster & Rumah', icon: Building2 },
   { id: 'facilities', label: 'Fasilitas', icon: MapPin },
   { id: 'articles', label: 'Berita & Promo', icon: Newspaper },
@@ -166,9 +170,11 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [folder, setFolder] = useState<FolderId>('all');
+  const [folder, setFolder] = useState<Exclude<FolderId, 'uploaded'>>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'uploaded' | 'website'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
+  const [previewItem, setPreviewItem] = useState<DriveItem | null>(null);
 
   // Upload modal state
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -236,6 +242,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Foto Klaster',
             thumbUrl: resolveMediaThumb(c.hero),
+            mediaUrl: resolveMediaThumb(c.hero, 960),
             route: 'clusters',
             rawRef: c.hero,
           });
@@ -249,6 +256,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Denah',
             thumbUrl: resolveMediaThumb(c.siteplan),
+            mediaUrl: resolveMediaThumb(c.siteplan, 960),
             route: 'clusters',
             rawRef: c.siteplan,
           });
@@ -262,6 +270,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Galeri',
             thumbUrl: resolveMediaThumb(g.image_key),
+            mediaUrl: resolveMediaThumb(g.image_key, 960),
             route: 'clusters',
             rawRef: g.image_key,
           });
@@ -276,6 +285,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               source: 'website',
               typeLabel: 'Foto Unit',
               thumbUrl: resolveMediaThumb(u.image),
+              mediaUrl: resolveMediaThumb(u.image, 960),
               route: 'clusters',
               rawRef: u.image,
             });
@@ -289,6 +299,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               source: 'website',
               typeLabel: 'Denah',
               thumbUrl: resolveMediaThumb(u.floorplan),
+              mediaUrl: resolveMediaThumb(u.floorplan, 960),
               route: 'clusters',
               rawRef: u.floorplan,
             });
@@ -306,6 +317,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Foto Fasilitas',
             thumbUrl: resolveMediaThumb(f.image),
+            mediaUrl: resolveMediaThumb(f.image, 960),
             route: 'facilities',
             rawRef: f.image,
           });
@@ -322,6 +334,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Sampul Berita',
             thumbUrl: resolveMediaThumb(a.image),
+            mediaUrl: resolveMediaThumb(a.image, 960),
             route: 'articles',
             rawRef: a.image,
           });
@@ -337,7 +350,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           source: 'website',
           typeLabel: 'PDF',
           thumbUrl: resolveMediaThumb(b.cover_path || `/images/brosur/${b.slug.replace(/-ringkas$|-lipat$/, '')}.webp`),
+          mediaUrl: resolveMediaThumb(b.file_path),
           route: 'resources',
+          targetSubTab: 'brochures',
           rawRef: b.file_path,
           isPdf: true,
         });
@@ -352,7 +367,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           source: 'website',
           typeLabel: 'Video',
           thumbUrl: resolveMediaThumb(v.poster_path),
+          mediaUrl: resolveMediaThumb(v.video_path),
           route: 'resources',
+          targetSubTab: 'videos',
           rawRef: v.video_path,
           isVideo: true,
         });
@@ -368,7 +385,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Destinasi',
             thumbUrl: resolveMediaThumb(d.image),
+            mediaUrl: resolveMediaThumb(d.image, 960),
             route: 'site-content',
+            targetSubTab: 'destinations',
             rawRef: d.image,
           });
         }
@@ -384,7 +403,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Landmark',
             thumbUrl: resolveMediaThumb(l.extra),
+            mediaUrl: resolveMediaThumb(l.extra, 960),
             route: 'site-content',
+            targetSubTab: 'landmarks',
             rawRef: l.extra,
           });
         }
@@ -400,7 +421,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Serah Terima',
             thumbUrl: resolveMediaThumb(h.image_key),
+            mediaUrl: resolveMediaThumb(h.image_key, 960),
             route: 'site-content',
+            targetSubTab: 'handover',
             rawRef: h.image_key,
           });
         }
@@ -416,7 +439,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             source: 'website',
             typeLabel: 'Galeri',
             thumbUrl: resolveMediaThumb(g.image_key),
+            mediaUrl: resolveMediaThumb(g.image_key, 960),
             route: 'site-content',
+            targetSubTab: 'gallery',
             rawRef: g.image_key,
           });
         }
@@ -431,7 +456,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           source: 'website',
           typeLabel: 'Hero',
           thumbUrl: resolveHeroThumb(hr.image_key || hr.page_key),
+          mediaUrl: resolveHeroThumb(hr.image_key || hr.page_key),
           route: 'site-content',
+          targetSubTab: 'heroes',
           rawRef: hr.image_key,
         });
       }
@@ -449,6 +476,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           source: 'website',
           typeLabel: 'Tur 3D',
           thumbUrl: resolveMediaThumb(unitMatch?.image || clusterMatch?.hero),
+          mediaUrl: resolveMediaThumb(unitMatch?.image || clusterMatch?.hero, 960),
           route: 'models3d',
           rawRef: m.slug,
           is3d: true,
@@ -477,31 +505,41 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
   }, [refreshAll]);
 
   const allItems = useMemo<DriveItem[]>(() => {
-    const uploaded: DriveItem[] = assets.map((a) => ({
-      id: `asset-${a.id}`,
-      title: a.original_filename,
-      subtitle: `${formatBytes(a.actual_size_bytes ?? a.expected_size_bytes)} · ${STATUS_LABEL[a.status] ?? a.status}`,
-      folder: 'uploaded',
-      source: 'uploaded',
-      typeLabel: KIND_LABEL[a.kind] ?? a.kind,
-      thumbUrl:
-        a.status === 'active' && a.mime_type.startsWith('image/') && !a.object_key.startsWith('cctv/')
+    const uploaded: DriveItem[] = assets.map((a) => {
+      const targetFolder: Exclude<FolderId, 'all' | 'uploaded'> = a.kind.startsWith('model3d')
+        ? 'models3d'
+        : a.kind === 'pdf' || a.kind === 'video'
+          ? 'resources'
+          : a.kind === 'floorplan'
+            ? 'clusters'
+            : 'site-content';
+      const url =
+        a.status === 'active' && !a.object_key.startsWith('cctv/')
           ? assetPublicUrl(a.object_key)
-          : null,
-      route: 'media',
-      rawRef: a.id,
-      asset: a,
-      isPdf: a.kind === 'pdf',
-      isVideo: a.kind === 'video',
-      is3d: a.kind.startsWith('model3d'),
-    }));
+          : null;
+      return {
+        id: `asset-${a.id}`,
+        title: a.original_filename,
+        subtitle: `${formatBytes(a.actual_size_bytes ?? a.expected_size_bytes)} · ${STATUS_LABEL[a.status] ?? a.status}`,
+        folder: targetFolder,
+        source: 'uploaded',
+        typeLabel: KIND_LABEL[a.kind] ?? a.kind,
+        thumbUrl: a.mime_type.startsWith('image/') ? url : null,
+        mediaUrl: url,
+        route: 'media',
+        rawRef: a.id,
+        asset: a,
+        isPdf: a.kind === 'pdf',
+        isVideo: a.kind === 'video',
+        is3d: a.kind.startsWith('model3d'),
+      };
+    });
     return [...uploaded, ...websiteItems];
   }, [assets, websiteItems]);
 
   const folderCounts = useMemo(() => {
-    const map: Record<FolderId, number> = {
-      all: allItems.length,
-      uploaded: 0,
+    const map: Record<Exclude<FolderId, 'uploaded'>, number> = {
+      all: 0,
       clusters: 0,
       facilities: 0,
       articles: 0,
@@ -509,18 +547,41 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
       'site-content': 0,
       models3d: 0,
     };
-    for (const item of allItems) map[item.folder] += 1;
+    for (const item of allItems) {
+      if (sourceFilter !== 'all' && item.source !== sourceFilter) continue;
+      map.all += 1;
+      map[item.folder] += 1;
+    }
     return map;
-  }, [allItems]);
+  }, [allItems, sourceFilter]);
+
+  const uploadedCount = assets.length;
+  const websiteCount = websiteItems.length;
 
   const visibleItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return allItems.filter((item) => {
+      if (sourceFilter !== 'all' && item.source !== sourceFilter) return false;
       if (folder !== 'all' && item.folder !== folder) return false;
       if (!q) return true;
       return `${item.title} ${item.subtitle} ${item.typeLabel} ${item.rawRef}`.toLowerCase().includes(q);
     });
-  }, [allItems, folder, search]);
+  }, [allItems, folder, sourceFilter, search]);
+
+  const openItemSection = (item: DriveItem) => {
+    if (!onNavigate) return;
+    try {
+      if (item.route === 'resources' && item.targetSubTab) {
+        window.sessionStorage.setItem('tki_resources_tab', item.targetSubTab);
+      }
+      if (item.route === 'site-content' && item.targetSubTab) {
+        window.sessionStorage.setItem('tki_site_content_tab', item.targetSubTab);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    onNavigate(item.route);
+  };
 
   const activeChoice = KIND_CHOICES.find((c) => c.value === kind) ?? KIND_CHOICES[0];
   const uploading = stage === 'presign' || stage === 'put' || stage === 'verify';
@@ -705,8 +766,8 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
         }
       />
 
-      {/* Google Drive Style Folder Cards */}
-      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
+      {/* Consistent-size Content Folder Cards (Upload Server moved cleanly to Sumber filter below) */}
+      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
         {FOLDERS.map((f) => {
           const Icon = f.icon;
           const active = folder === f.id;
@@ -715,9 +776,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               key={f.id}
               type="button"
               onClick={() => setFolder(f.id)}
-              className={`group flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition ${
+              className={`group flex h-[60px] w-full cursor-pointer items-center gap-2.5 rounded-2xl border px-3.5 text-left transition-colors ${
                 active
-                  ? 'border-[#0f172a] bg-[#0f172a] text-white shadow-sm dark:border-white dark:bg-white dark:text-[#0f172a]'
+                  ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
                   : `${card} hover:border-blue-400 hover:bg-sky-50/50 dark:hover:border-sky-400/40`
               }`}
             >
@@ -733,9 +794,9 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
         })}
       </section>
 
-      {/* Compact Toolbar (Search + View Switcher + Refresh) */}
+      {/* Compact Toolbar (Search + Dedicated Source Toggle + View Switcher + Refresh) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className={`flex h-10 min-w-[240px] flex-1 items-center gap-2.5 rounded-full px-4 sm:max-w-md ${card}`}>
+        <div className={`flex h-10 min-w-[220px] flex-1 items-center gap-2.5 rounded-full px-4 sm:max-w-md ${card}`}>
           <Search className="h-4 w-4 shrink-0 text-slate-400" />
           <input
             value={search}
@@ -745,7 +806,31 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Separate Source Filter so Upload Server is not mixed inside content folders */}
+          <div className={`inline-flex h-10 items-center gap-0.5 rounded-full p-1 text-[11px] font-semibold ${card}`}>
+            {(
+              [
+                ['all', `Semua (${allItems.length})`],
+                ['uploaded', `Upload Server (${uploadedCount})`],
+                ['website', `Bawaan Website (${websiteCount})`],
+              ] as const
+            ).map(([key, text]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSourceFilter(key)}
+                className={`h-8 cursor-pointer whitespace-nowrap rounded-full px-3 transition ${
+                  sourceFilter === key
+                    ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
+                    : 'text-slate-500 hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={() => void refreshAll(true)}
@@ -784,13 +869,13 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
         <div className={`flex flex-col items-center justify-center gap-3 rounded-3xl p-14 text-center ${card}`}>
           <FolderOpen className="h-10 w-10 text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-semibold">
-            {folder === 'uploaded' && assets.length === 0
-              ? 'Belum ada file baru yang diunggah langsung ke server'
+            {sourceFilter === 'uploaded' && assets.length === 0
+              ? 'Belum ada file baru yang diunggah ke server'
               : 'Tidak ada file yang cocok'}
           </p>
           <p className="max-w-md text-xs text-slate-500 dark:text-slate-400">
-            {folder === 'uploaded'
-              ? 'Semua gambar bawaan website bisa dilihat di folder Klaster, Fasilitas, Berita, Brosur & Video, Banner & Galeri, serta Tur 3D.'
+            {sourceFilter === 'uploaded'
+              ? 'Pilih "Bawaan Website" untuk melihat seluruh gambar, brosur, video, dan model 3D yang aktif di website.'
               : 'Coba ubah kata kunci pencarian atau pilih folder lain di atas.'}
           </p>
           {canWrite && (
@@ -808,7 +893,12 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleItems.map((item) => (
             <article key={item.id} className={`group flex flex-col overflow-hidden rounded-2xl transition hover:border-blue-400 dark:hover:border-sky-400/40 ${card}`}>
-              <div className="relative h-40 w-full overflow-hidden border-b border-slate-100 bg-slate-100 dark:border-white/[0.06] dark:bg-[#11161e]">
+              <button
+                type="button"
+                onClick={() => setPreviewItem(item)}
+                className="relative h-40 w-full cursor-pointer overflow-hidden border-b border-slate-100 bg-slate-100 text-left dark:border-white/[0.06] dark:bg-[#11161e]"
+                title={item.isVideo ? 'Putar video' : item.isPdf ? 'Lihat PDF' : 'Lihat gambar'}
+              >
                 <MediaThumb
                   src={item.thumbUrl}
                   alt={item.title}
@@ -816,6 +906,13 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                   fallbackIcon={renderTypeIcon(item)}
                   fallbackText={item.typeLabel}
                 />
+                {item.isVideo && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/40">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#0f172a] shadow-lg">
+                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    </span>
+                  </span>
+                )}
                 <div className="absolute top-2.5 left-2.5">
                   <span className="rounded-full bg-[#0f172a]/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
                     {item.typeLabel}
@@ -827,7 +924,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                     tone={item.source === 'uploaded' ? 'green' : 'neutral'}
                   />
                 </div>
-              </div>
+              </button>
 
               <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
                 <div className="min-w-0">
@@ -888,15 +985,27 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   ) : (
-                    onNavigate && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(item.route)}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-sky-400"
-                      >
-                        Buka <ArrowUpRight className="h-3 w-3" />
-                      </button>
-                    )
+                    <div className="flex items-center gap-2">
+                      {(item.isVideo || item.isPdf) && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewItem(item)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1 text-[10.5px] font-semibold text-white dark:bg-white dark:text-[#0f172a]"
+                        >
+                          {item.isVideo ? <Play className="h-2.5 w-2.5 fill-current" /> : <Eye className="h-3 w-3" />}
+                          {item.isVideo ? 'Putar' : 'Lihat'}
+                        </button>
+                      )}
+                      {onNavigate && (
+                        <button
+                          type="button"
+                          onClick={() => openItemSection(item)}
+                          className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-sky-400"
+                        >
+                          Buka <ArrowUpRight className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -977,15 +1086,27 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                           )}
                         </>
                       ) : (
-                        onNavigate && (
-                          <button
-                            type="button"
-                            onClick={() => onNavigate(item.route)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
-                          >
-                            Buka <ArrowUpRight className="h-3 w-3" />
-                          </button>
-                        )
+                        <div className="flex items-center gap-1.5">
+                          {(item.isVideo || item.isPdf) && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewItem(item)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1.5 text-[11px] font-semibold text-white dark:bg-white dark:text-[#0f172a]"
+                            >
+                              {item.isVideo ? <Play className="h-3 w-3 fill-current" /> : <Eye className="h-3 w-3" />}
+                              {item.isVideo ? 'Putar' : 'Lihat'}
+                            </button>
+                          )}
+                          {onNavigate && (
+                            <button
+                              type="button"
+                              onClick={() => openItemSection(item)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                            >
+                              Buka <ArrowUpRight className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </td>
@@ -996,7 +1117,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
         </div>
       )}
 
-      {hasMore && nextCursor && (folder === 'all' || folder === 'uploaded') && (
+      {hasMore && nextCursor && sourceFilter !== 'website' && (
         <div className="flex justify-center">
           <button
             type="button"
@@ -1149,6 +1270,75 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             </button>
           </div>
         </div>
+      </AdminModal>
+
+      {/* In-place Media Preview Modal (Video Player / PDF Viewer / Full-size Image Lightbox) */}
+      <AdminModal
+        open={previewItem !== null}
+        title={previewItem?.title ?? 'Pratinjau Media'}
+        subtitle={previewItem?.subtitle}
+        onClose={() => setPreviewItem(null)}
+        maxWidth={previewItem?.isPdf ? 'max-w-5xl' : 'max-w-4xl'}
+      >
+        {previewItem && (
+          <div className="space-y-4">
+            {previewItem.isVideo && previewItem.mediaUrl ? (
+              <video
+                key={previewItem.mediaUrl}
+                src={previewItem.mediaUrl}
+                poster={previewItem.thumbUrl ?? undefined}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[68vh] w-full rounded-xl bg-black"
+              />
+            ) : previewItem.isPdf && previewItem.mediaUrl ? (
+              <iframe
+                src={previewItem.mediaUrl}
+                title={`Pratinjau PDF ${previewItem.title}`}
+                className="h-[68vh] w-full rounded-xl border border-slate-200 bg-white dark:border-white/10"
+              />
+            ) : (
+              <div className="flex max-h-[68vh] items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-[#0b0f16]">
+                <MediaThumb
+                  src={previewItem.mediaUrl || previewItem.thumbUrl}
+                  alt={previewItem.title}
+                  className="max-h-[64vh] w-auto max-w-full rounded-lg object-contain"
+                  fallbackIcon={renderTypeIcon(previewItem)}
+                  fallbackText="Pratinjau tidak tersedia"
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="truncate font-mono text-[11px] text-slate-500">{previewItem.rawRef}</span>
+              <div className="flex items-center gap-2">
+                {previewItem.source === 'website' && onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = previewItem;
+                      setPreviewItem(null);
+                      openItemSection(target);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/10"
+                  >
+                    Buka di Menu <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {previewItem.mediaUrl && (
+                  <a
+                    href={previewItem.mediaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] px-4 py-2 font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                  >
+                    Buka Tab Baru <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </AdminModal>
     </div>
   );

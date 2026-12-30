@@ -64,7 +64,18 @@ export function SiteContentPage() {
   const canWrite = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
 
-  const [tab, setTab] = useState<TabKey>('destinations');
+  const [tab, setTab] = useState<TabKey>(() => {
+    try {
+      const saved = window.sessionStorage.getItem('tki_site_content_tab') as TabKey | null;
+      if (saved && TABS.some((t) => t.key === saved)) {
+        window.sessionStorage.removeItem('tki_site_content_tab');
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'destinations';
+  });
   const [search, setSearch] = useState('');
   const [picker, setPicker] = useState<PickerTarget>(null);
 
