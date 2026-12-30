@@ -1,13 +1,14 @@
-import { Box, Camera, Edit3, EyeOff, Home, Layers, Map, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
+import { Box, Camera, Edit3, ExternalLink, EyeOff, Home, Layers, Map, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatDateTime, parseLocaleDecimal, slugify } from '../lib/api';
+import { PUBLIC_SITE_URL } from '../lib/media-ref';
 import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
-import type { AssetRecord, CursorPage, Model3dRecord } from '../lib/types';
+import type { AssetRecord, ClusterDetail, CursorPage, Model3dRecord } from '../lib/types';
 
 interface ModelDraft {
   step: number;
@@ -82,6 +83,7 @@ export function Models3dPage() {
 
   const [models, setModels] = useState<Model3dRecord[]>([]);
   const [assets, setAssets] = useState<AssetRecord[]>([]);
+  const [clusters, setClusters] = useState<ClusterDetail[]>([]);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('all');
 
@@ -154,8 +156,12 @@ export function Models3dPage() {
 
   const load = useCallback(async () => {
     try {
-      const list = await apiFetch<Model3dRecord[]>('/api/v1/admin/models3d');
+      const [list, clusterList] = await Promise.all([
+        apiFetch<Model3dRecord[]>('/api/v1/admin/models3d'),
+        hasPermission('content:read') ? apiFetch<ClusterDetail[]>('/api/v1/admin/clusters').catch(() => []) : Promise.resolve([]),
+      ]);
       setModels(list);
+      setClusters(clusterList);
       if (canReadMedia) {
         const page = await apiFetch<CursorPage<AssetRecord>>('/api/v1/admin/media?status=active&limit=100');
         setAssets(page.items);
@@ -163,7 +169,20 @@ export function Models3dPage() {
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal memuat model 3D.', 'error');
     }
-  }, [canReadMedia, showToast]);
+  }, [canReadMedia, hasPermission, showToast]);
+
+  const resolveModelPreview = useCallback(
+    (m: { cluster_slug: string | null; unit_slug: string | null; slug: string }) => {
+      const byUnit = m.unit_slug
+        ? clusters.flatMap((c) => c.units).find((u) => u.slug === m.unit_slug)
+        : clusters.flatMap((c) => c.units).find((u) => m.slug.toLowerCase().includes(u.slug.toLowerCase()));
+      if (byUnit?.image) return byUnit.image;
+      const byCluster = m.cluster_slug ? clusters.find((c) => c.slug === m.cluster_slug) : null;
+      if (byCluster?.hero) return byCluster.hero;
+      return null;
+    },
+    [clusters],
+  );
 
   useEffect(() => {
     void load();
@@ -435,39 +454,66 @@ export function Models3dPage() {
             Belum ada model 3D yang cocok.
           </div>
         ) : (
-          filtered.map((m) => (
-            <div key={m.id} className={`flex flex-col justify-between rounded-2xl p-5 ${card}`}>
+          filtered.map((m) => {
+            const previewKey = resolveModelPreview(m);
+            const liveUrl =
+              m.is_published && m.cluster_slug
+                ? `${PUBLIC_SITE_URL}/cluster/${m.cluster_slug}/`
+                : null;
+            return (
+            <div key={m.id} className={`flex flex-col justify-between overflow-hidden rounded-2xl ${card}`}>
               <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f172a] text-[#38bdf8]">
-                      <Box className="h-5 w-5" />
-                    </div>
+                <div className="relative h-40 w-full overflow-hidden border-b border-slate-100 bg-[#0f172a] dark:border-white/[0.06]">
+                  <MediaThumb
+                    src={previewKey}
+                    alt={`Pratinjau 3D ${m.title}`}
+                    className="h-full w-full"
+                    fallbackIcon={<Box className="h-8 w-8 text-sky-400" />}
+                    fallbackText="Pratinjau 3D"
+                  />
+                  <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0f172a]/80 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-xs">
+                    <Box className="h-3 w-3 text-sky-400" />
+                    {KIND_LABELS[m.kind] ?? m.kind} · Lt {m.floor_level}
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <StatusPill label={m.is_published ? 'Publik' : 'Draf'} tone={m.is_published ? 'green' : 'amber'} />
+                  </div>
+                </div>
+                <div className="p-5 pb-3">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="font-[family-name:var(--font-display)] text-base font-bold">{m.title}</h3>
                       <p className="font-mono text-[11px] text-[#526072]">{m.slug}</p>
                     </div>
+                    {liveUrl && (
+                      <a
+                        href={liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[10.5px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                      >
+                        Lihat Tur <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
                   </div>
-                  <StatusPill label={m.is_published ? 'Publik' : 'Draf'} tone={m.is_published ? 'green' : 'amber'} />
-                </div>
 
-                <div className="mt-4 flex flex-wrap gap-1.5 text-[11px]">
-                  <StatusPill label={KIND_LABELS[m.kind] ?? m.kind} tone="neutral" />
-                  <StatusPill label={m.format} tone="neutral" />
-                  <StatusPill label={`v${m.version} · Lt ${m.floor_level}`} tone="neutral" />
-                  {m.cluster_slug && <StatusPill label={`klaster: ${m.cluster_slug}`} tone="green" />}
-                  {m.width_m && m.depth_m && <StatusPill label={`${m.width_m}×${m.depth_m} m`} tone="neutral" />}
-                </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                    <StatusPill label={m.format} tone="neutral" />
+                    <StatusPill label={`v${m.version}`} tone="neutral" />
+                    {m.cluster_slug && <StatusPill label={`klaster: ${m.cluster_slug}`} tone="green" />}
+                    {m.width_m && m.depth_m && <StatusPill label={`${m.width_m}×${m.depth_m} m`} tone="neutral" />}
+                  </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[#f1f5f9] p-3 text-[11px] dark:bg-white/[0.04]">
-                  <div><span className="text-[#526072]">Model Utama:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#526072]">Versi Ringan:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#526072]">Cahaya:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#526072]">Suasana:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#f1f5f9] p-3 text-[11px] dark:bg-white/[0.04]">
+                    <div><span className="text-[#526072]">Model Utama:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-[#526072]">Versi Ringan:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-[#526072]">Cahaya:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
+                    <div><span className="text-[#526072]">Suasana:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] px-5 py-3 dark:border-white/[0.06]">
                 <span className="text-[10px] tabular-nums text-[#526072]">Diperbarui {formatDateTime(m.updated_at)}</span>
                 {canWrite && (
                   <div className="flex items-center gap-1.5">
@@ -493,7 +539,8 @@ export function Models3dPage() {
                 )}
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -515,7 +562,17 @@ export function Models3dPage() {
         canProceed={step === 0 ? Boolean(title.trim()) : true}
         previewTitle="Pratinjau Kartu Tur 3D"
         preview={
-          <div className="space-y-3 rounded-2xl border border-black/[0.08] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#11161e]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <div className="relative h-40 w-full bg-[#0f172a]">
+              <MediaThumb
+                src={resolveModelPreview({ cluster_slug: clusterSlug || null, unit_slug: unitSlug || null, slug })}
+                alt={title || 'Pratinjau 3D'}
+                className="h-full w-full"
+                fallbackIcon={<Box className="h-8 w-8 text-sky-400" />}
+                fallbackText="Pratinjau Model 3D"
+              />
+            </div>
+            <div className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
@@ -538,6 +595,7 @@ export function Models3dPage() {
               <p>• Cahaya &amp; Bayangan: <strong>{lightAssetId ? findAssetName(lightAssetId) : 'Opsional'}</strong></p>
               <p>• Gambar Mobile: <strong>{mobileAssetId ? findAssetName(mobileAssetId) : 'Opsional'}</strong></p>
               <p>• Suasana Ruang: <strong>{moodAssetId ? findAssetName(moodAssetId) : 'Opsional'}</strong></p>
+            </div>
             </div>
           </div>
         }

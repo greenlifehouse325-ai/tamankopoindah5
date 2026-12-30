@@ -1,7 +1,7 @@
 import { Edit3, FileText, Film, HelpCircle, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar } from '../components/DraftBanner';
 import { useAdmin } from '../lib/admin-context';
@@ -341,19 +341,15 @@ export function ResourcesPage() {
         <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
           {brochures.filter((b) => !q || b.title.toLowerCase().includes(q)).map((b) => (
             <div key={b.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div className="flex items-start gap-3">
-                {b.cover_path ? (
-                  <img
-                    src={b.cover_path}
+              <div className="flex items-center gap-3.5">
+                <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/15">
+                  <MediaThumb
+                    src={b.cover_path || b.cluster_slug}
                     alt={`Sampul ${b.title}`}
-                    loading="lazy"
-                    className="h-12 w-10 shrink-0 rounded-lg border border-black/10 object-cover dark:border-white/15"
+                    className="h-full w-full"
+                    fallbackIcon={<FileText className="h-5 w-5 text-[#0284c7]" />}
                   />
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
-                    <FileText className="h-4 w-4" />
-                  </div>
-                )}
+                </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{b.title}</h3>
@@ -384,9 +380,17 @@ export function ResourcesPage() {
         <div className={`divide-y divide-black/[0.06] overflow-hidden rounded-2xl dark:divide-white/[0.06] ${card}`}>
           {videos.filter((v) => !q || v.title.toLowerCase().includes(q)).map((v) => (
             <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
-                  <Film className="h-4 w-4" />
+              <div className="flex items-center gap-3.5">
+                <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 bg-[#0f172a] dark:border-white/15">
+                  <MediaThumb
+                    src={v.poster_path}
+                    alt={`Poster ${v.title}`}
+                    className="h-full w-full"
+                    fallbackIcon={<Film className="h-5 w-5 text-white/70" />}
+                  />
+                  <span className="absolute right-1 bottom-1 rounded bg-black/75 px-1 py-0.5 text-[9.5px] font-bold text-white">
+                    {v.duration}
+                  </span>
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -452,10 +456,10 @@ export function ResourcesPage() {
         onClose={() => setBModal(false)}
         previewTitle="Pratinjau Kartu Brosur"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
             <div className="flex h-52 items-center justify-center bg-[#eef1ec] p-4 dark:bg-white/[0.05]">
               {bCoverPath.trim() ? (
-                <img src={bCoverPath.trim()} alt={bTitle || 'Sampul brosur'} className="max-h-full max-w-full rounded-md object-contain shadow-md" />
+                <MediaThumb src={bCoverPath.trim()} alt={bTitle || 'Sampul brosur'} className="max-h-full max-w-full rounded-md object-contain shadow-md" />
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-[#526072]">
                   <FileText className="h-9 w-9 text-[#0284c7]" />
@@ -555,13 +559,14 @@ export function ResourcesPage() {
         onClose={() => setVModal(false)}
         previewTitle="Pratinjau Kartu Video"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            <div className="relative flex aspect-video items-center justify-center bg-[#1c2420]">
-              {(vPoster.startsWith('http') || vPoster.startsWith('/')) ? (
-                <img src={vPoster} alt={vTitle || 'Poster video'} className="h-full w-full object-cover" />
-              ) : (
-                <Film className="h-10 w-10 text-white/60" />
-              )}
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <div className="relative flex aspect-video items-center justify-center bg-[#0f172a]">
+              <MediaThumb
+                src={vPoster}
+                alt={vTitle || 'Poster video'}
+                className="h-full w-full"
+                fallbackIcon={<Film className="h-10 w-10 text-white/60" />}
+              />
               <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">
                 {vDuration || '00:30'}
               </span>

@@ -67,6 +67,7 @@ interface AdminContextValue {
   unreadCount: number;
   bellPulse: boolean;
   markAllNotificationsRead: () => void;
+  dismissNotification: (id: string) => void;
   clearNotifications: () => void;
   confirmDialog: ActiveConfirm | null;
   confirmAction: (opts: ConfirmOptions) => Promise<boolean>;
@@ -190,6 +191,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const dismissNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
   const clearNotifications = useCallback(() => {
@@ -452,6 +457,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       unreadCount,
       bellPulse,
       markAllNotificationsRead,
+      dismissNotification,
       clearNotifications,
       confirmDialog,
       confirmAction,
@@ -483,6 +489,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       unreadCount,
       bellPulse,
       markAllNotificationsRead,
+      dismissNotification,
       clearNotifications,
       confirmDialog,
       confirmAction,

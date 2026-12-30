@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { resolveHeroThumb } from '../lib/media-ref';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, slugify } from '../lib/api';
@@ -537,17 +538,25 @@ export function SiteContentPage() {
           {destinations
             .filter((d) => !q || d.label.toLowerCase().includes(q) || d.facility_slug.toLowerCase().includes(q))
             .map((d) => (
-              <div key={d.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Compass className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
-                    <p className="truncate text-sm font-semibold">{d.label}</p>
-                    {d.is_wide && <StatusPill label="Lebar" tone="amber" />}
+              <div key={d.id} className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${card}`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/10">
+                    <MediaThumb
+                      src={d.image}
+                      alt={d.label}
+                      className="h-full w-full"
+                      fallbackIcon={<Compass className="h-4 w-4 opacity-60" />}
+                    />
                   </div>
-                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
-                    {d.facility_slug} &middot; {d.address || d.query}
-                  </p>
-                  <p className="mt-1 truncate text-[11px] text-[#526072]/80">{d.image}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold">{d.label}</p>
+                      {d.is_wide && <StatusPill label="Lebar" tone="amber" />}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#526072] dark:text-zinc-400">
+                      {d.facility_slug} &middot; {d.address || d.query}
+                    </p>
+                  </div>
                 </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
@@ -586,15 +595,22 @@ export function SiteContentPage() {
           {landmarks
             .filter((l) => !q || l.facility_slug.toLowerCase().includes(q) || l.caption.toLowerCase().includes(q))
             .map((l) => (
-              <div key={l.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Landmark className="h-4 w-4 shrink-0 text-[#0284c7]" />
-                    <p className="truncate text-sm font-semibold">{l.facility_slug}</p>
+              <div key={l.id} className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${card}`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/10">
+                    <MediaThumb
+                      src={l.extra}
+                      alt={l.caption || l.facility_slug}
+                      className="h-full w-full"
+                      fallbackIcon={<Landmark className="h-4 w-4 opacity-60" />}
+                    />
                   </div>
-                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
-                    {Array.isArray(l.nearby) ? l.nearby.length : 0} lokasi sekitar &middot; {l.caption}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{l.facility_slug}</p>
+                    <p className="mt-0.5 truncate text-xs text-[#526072] dark:text-zinc-400">
+                      {Array.isArray(l.nearby) ? l.nearby.length : 0} lokasi sekitar &middot; {l.caption}
+                    </p>
+                  </div>
                 </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
@@ -638,16 +654,25 @@ export function SiteContentPage() {
           {handovers
             .filter((h) => !q || h.title.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q))
             .map((h) => (
-              <div key={h.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Camera className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
-                    <p className="truncate text-sm font-semibold">{h.title}</p>
-                    <StatusPill label={h.is_published ? 'Tayang' : 'Draf'} tone={h.is_published ? 'green' : 'neutral'} />
+              <div key={h.id} className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${card}`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/10">
+                    <MediaThumb
+                      src={h.image_key}
+                      alt={h.title}
+                      className="h-full w-full"
+                      fallbackIcon={<Camera className="h-4 w-4 opacity-60" />}
+                    />
                   </div>
-                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
-                    {h.slug} &middot; {h.video_slug ? `Video ${h.video_slug} (${h.start_seconds}d)` : 'Tanpa tautan video'}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold">{h.title}</p>
+                      <StatusPill label={h.is_published ? 'Tayang' : 'Draf'} tone={h.is_published ? 'green' : 'neutral'} />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#526072] dark:text-zinc-400">
+                      {h.slug} &middot; {h.video_slug ? `Video ${h.video_slug} (${h.start_seconds}d)` : 'Tanpa tautan video'}
+                    </p>
+                  </div>
                 </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
@@ -692,16 +717,23 @@ export function SiteContentPage() {
                 g.image_key.toLowerCase().includes(q),
             )
             .map((g) => (
-              <div key={g.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ImageIcon className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
-                    <span className="truncate text-xs font-semibold">{g.group_label}</span>
+              <div key={g.id} className={`overflow-hidden rounded-2xl ${card}`}>
+                <div className="relative h-36 w-full overflow-hidden border-b border-slate-100 dark:border-white/[0.06]">
+                  <MediaThumb
+                    src={g.image_key}
+                    alt={g.caption || g.image_key}
+                    className="h-full w-full"
+                    fallbackIcon={<ImageIcon className="h-5 w-5 opacity-55" />}
+                  />
+                  <div className="absolute top-2.5 right-2.5">
                     <StatusPill label={g.is_published ? 'Tayang' : 'Draf'} tone={g.is_published ? 'green' : 'neutral'} />
                   </div>
-                  <p className="mt-1 truncate text-xs">{g.caption || g.image_key}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#526072] dark:text-zinc-400">{g.image_key}</p>
                 </div>
+                <div className="flex items-start justify-between gap-2 p-3.5">
+                  <div className="min-w-0">
+                    <span className="truncate text-[11px] font-semibold text-blue-600 dark:text-sky-400">{g.group_label}</span>
+                    <p className="mt-0.5 truncate text-xs font-medium">{g.caption || g.image_key}</p>
+                  </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
                     <button
@@ -729,6 +761,7 @@ export function SiteContentPage() {
                     </button>
                   </div>
                 )}
+                </div>
               </div>
             ))}
         </div>
@@ -739,19 +772,26 @@ export function SiteContentPage() {
           {heroes
             .filter((hr) => !q || hr.page_key.toLowerCase().includes(q) || hr.alt_text.toLowerCase().includes(q))
             .map((hr) => (
-              <div key={hr.page_key} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Map className="h-4 w-4 shrink-0 text-[#0284c7]" />
-                    <p className="truncate text-sm font-semibold">{hr.page_key}</p>
-                  </div>
-                  <p className="mt-1 truncate text-xs text-[#526072] dark:text-zinc-400">
-                    Desktop: {hr.image_key}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#526072]/80">
-                    Mobile: {hr.portrait_path || 'Belum diatur'}
-                  </p>
+              <div key={hr.page_key} className={`overflow-hidden rounded-2xl ${card}`}>
+                <div className="relative h-32 w-full overflow-hidden border-b border-slate-100 dark:border-white/[0.06]">
+                  <MediaThumb
+                    src={resolveHeroThumb(hr.image_key || hr.page_key)}
+                    alt={hr.alt_text || hr.page_key}
+                    className="h-full w-full"
+                    width={960}
+                    fallbackIcon={<Map className="h-5 w-5 opacity-55" />}
+                  />
                 </div>
+                <div className="flex items-start justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{hr.page_key}</p>
+                    <p className="mt-0.5 truncate text-xs text-[#526072] dark:text-zinc-400">
+                      Desktop: {hr.image_key}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-[#526072]/80">
+                      Mobile: {hr.portrait_path || 'Belum diatur'}
+                    </p>
+                  </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
                     <button
@@ -779,6 +819,7 @@ export function SiteContentPage() {
                     </button>
                   </div>
                 )}
+                </div>
               </div>
             ))}
         </div>

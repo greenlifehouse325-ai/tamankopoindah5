@@ -965,39 +965,42 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               {/* Subtle soft backing ring so donut feels framed & polished */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-[8%] rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
+                className="pointer-events-none absolute inset-[8%] z-0 rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
               />
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart key={`pie-${chartReplayKey}`}>
-                  <Pie
-                    data={compositionData.filter((d) => d.value > 0)}
-                    dataKey="value"
-                    nameKey="name"
-                    isAnimationActive
-                    animationBegin={0}
-                    animationDuration={800}
-                    animationEasing="ease-out"
-                    innerRadius="58%"
-                    outerRadius="92%"
-                    paddingAngle={2.5}
-                    stroke="none"
-                  >
-                    {compositionData
-                      .filter((d) => d.value > 0)
-                      .map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                  </Pie>
-                  <Tooltip content={<HairlineTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              {/* Center count sits BELOW the tooltip layer so slice hover tooltip is never covered */}
+              <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center">
                 <div className="flex h-[50%] w-[50%] flex-col items-center justify-center rounded-full bg-white shadow-[0_4px_18px_rgba(15,23,42,0.06)] dark:bg-[#161c26]">
                   <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-extrabold text-[#0f172a] tabular-nums dark:text-white xl:text-4xl">
                     {totalEntities}
                   </span>
                   <span className="mt-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400">total item</span>
                 </div>
+              </div>
+              <div className="relative z-20 h-full w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart key={`pie-${chartReplayKey}`}>
+                    <Pie
+                      data={compositionData.filter((d) => d.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      isAnimationActive
+                      animationBegin={0}
+                      animationDuration={800}
+                      animationEasing="ease-out"
+                      innerRadius="58%"
+                      outerRadius="92%"
+                      paddingAngle={2.5}
+                      stroke="none"
+                    >
+                      {compositionData
+                        .filter((d) => d.value > 0)
+                        .map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} className="cursor-pointer" />
+                        ))}
+                    </Pie>
+                    <Tooltip wrapperStyle={{ zIndex: 50, pointerEvents: 'none' }} content={<HairlineTooltip />} />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             </div>
 

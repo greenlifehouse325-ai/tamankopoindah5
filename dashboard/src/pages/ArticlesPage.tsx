@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Edit3, Heading2, Newspaper, Plus, Redo2, RotateCcw, Text, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
@@ -449,9 +449,14 @@ export function ArticlesPage() {
         ) : (
           filtered.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center justify-between gap-4 p-5 transition-colors duration-100 hover:bg-[#f1f5f9]/60 dark:hover:bg-white/[0.02]">
-              <div className="flex min-w-0 items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-white">
-                  <Newspaper className="h-4 w-4 text-[#2563eb] dark:text-[#38bdf8]" />
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/10">
+                  <MediaThumb
+                    src={a.image}
+                    alt={a.title}
+                    className="h-full w-full"
+                    fallbackIcon={<Newspaper className="h-5 w-5 opacity-55" />}
+                  />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -507,15 +512,14 @@ export function ArticlesPage() {
         canProceed={canProceed}
         previewTitle="Pratinjau Artikel"
         preview={
-          <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            {(image.startsWith('http') || image.startsWith('/')) ? (
-              <img src={image} alt={title || 'Sampul artikel'} className="h-44 w-full object-cover" />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
-                <Newspaper className="h-6 w-6 opacity-60" />
-                <span className="text-[11px]">{image ? `Foto bawaan: ${image}` : 'Belum ada foto sampul'}</span>
-              </div>
-            )}
+          <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <MediaThumb
+              src={image}
+              alt={title || 'Sampul artikel'}
+              className="h-44 w-full"
+              fallbackIcon={<Newspaper className="h-6 w-6 opacity-60" />}
+              fallbackText={image ? `Foto: ${image}` : 'Belum ada foto sampul'}
+            />
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
                 <span className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 font-semibold text-[#1d4ed8] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">

@@ -25,6 +25,7 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAdmin } from '../lib/admin-context';
@@ -102,6 +103,7 @@ export function AdminShell({
     unreadCount,
     bellPulse,
     markAllNotificationsRead,
+    dismissNotification,
     clearNotifications,
     confirmDialog,
     confirmAction,
@@ -541,19 +543,14 @@ export function AdminShell({
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.08]">
-                    <div>
-                      <p className="text-xs font-bold">Notifikasi &amp; Pengingat</p>
-                      <p className="text-[10.5px] text-[#526072] dark:text-zinc-400">
-                        Pengingat draf &amp; riwayat peringatan terbaru
-                      </p>
-                    </div>
+                    <p className="text-xs font-bold">Notifikasi</p>
                     {notifications.length > 0 && (
                       <button
                         type="button"
                         onClick={clearNotifications}
-                        className="cursor-pointer text-[11px] font-semibold text-[#526072] hover:text-rose-600 dark:text-zinc-400"
+                        className="cursor-pointer text-[11px] font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
                       >
-                        Bersihkan
+                        Hapus semua
                       </button>
                     )}
                   </div>
@@ -613,29 +610,37 @@ export function AdminShell({
                     )}
 
                     {notifications.length === 0 ? (
-                      <p className="py-6 text-center text-[11.5px] text-[#526072] dark:text-zinc-400">
-                        Belum ada notifikasi baru. Peringatan atau error yang lewat akan otomatis tersimpan di sini.
+                      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                        Belum ada notifikasi.
                       </p>
                     ) : (
                       <div className="space-y-1.5">
                         {notifications.map((n) => (
                           <div
                             key={n.id}
-                            className="flex items-start gap-2.5 rounded-xl border border-black/[0.05] bg-[#fafbfc] p-3 text-[11.5px] leading-relaxed dark:border-white/[0.07] dark:bg-white/[0.03]"
+                            className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-xs leading-snug dark:border-white/[0.07] dark:bg-white/[0.03]"
                           >
                             {n.tone === 'error' ? (
                               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
                             ) : n.tone === 'info' ? (
-                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" />
+                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                             ) : (
-                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                             )}
                             <div className="min-w-0 flex-1">
                               <p className="font-medium">{n.message}</p>
-                              <p className="mt-0.5 text-[10px] text-[#526072] dark:text-zinc-400">
+                              <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                 {formatDraftTime(n.createdAt)}
                               </p>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => dismissNotification(n.id)}
+                              aria-label="Hapus notifikasi"
+                              className="shrink-0 cursor-pointer rounded-full p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-rose-600 dark:hover:bg-white/10"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -867,10 +872,10 @@ export function AdminShell({
                       t.exiting ? 'animate-toast-fly' : 'animate-toast-enter'
                     } ${
                       t.tone === 'error'
-                        ? 'border border-rose-400/35 bg-rose-600 text-white'
+                        ? 'border border-rose-400/40 bg-rose-600 text-white'
                         : t.tone === 'info'
-                          ? 'border border-sky-400/25 bg-[#0f172a] text-sky-300 dark:border-slate-200 dark:bg-white dark:text-[#0f172a]'
-                          : 'border border-blue-400/30 bg-[#0f172a] text-sky-300 dark:border-blue-500/25 dark:bg-white dark:text-blue-700'
+                          ? 'border border-amber-400/50 bg-amber-400 text-[#1c1917]'
+                          : 'border border-emerald-400/40 bg-emerald-600 text-white'
                     }`}
                   >
                     {t.tone === 'error' ? (
@@ -881,15 +886,17 @@ export function AdminShell({
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#0f172a]'}>
+                      <p className={t.tone === 'info' ? 'text-[#1c1917]' : 'text-white'}>
                         {t.message}
                       </p>
-                      <p className="mt-0.5 text-[10px] font-medium opacity-75">
+                      <p className="mt-0.5 text-[10px] font-medium opacity-80">
                         {formatDraftTime(t.createdAt)} · hover untuk jeda &amp; lihat semua
                       </p>
                     </div>
                     {!toastsExpanded && fromNewest === 0 && toasts.length > 1 && (
-                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-black/10 dark:text-[#0f172a]">
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        t.tone === 'info' ? 'bg-black/15 text-[#1c1917]' : 'bg-white/25 text-white'
+                      }`}>
                         +{toasts.length - 1}
                       </span>
                     )}
