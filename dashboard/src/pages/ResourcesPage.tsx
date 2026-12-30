@@ -1,4 +1,4 @@
-import { Edit3, FileText, Film, HelpCircle, Trash2 } from 'lucide-react';
+import { Edit3, ExternalLink, Eye, FileText, Film, HelpCircle, Play, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminModal } from '../components/AdminModal';
 import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
@@ -6,6 +6,7 @@ import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar } from '../components/DraftBanner';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, formatBytes, slugify } from '../lib/api';
+import { resolveMediaThumb } from '../lib/media-ref';
 import { clearDraft, loadDraft, useAutoSaveDraft } from '../lib/use-draft';
 import type { BrochureRecord, FaqRecord, VideoRecord } from '../lib/types';
 
@@ -64,6 +65,9 @@ export function ResourcesPage() {
   const [fPub, setFPub] = useState(true);
 
   const [picker, setPicker] = useState<null | 'brochure' | 'brochure-cover' | 'poster' | 'video'>(null);
+  const [previewBrochure, setPreviewBrochure] = useState<BrochureRecord | null>(null);
+  const [playingVideo, setPlayingVideo] = useState<VideoRecord | null>(null);
+  const [previewFaq, setPreviewFaq] = useState<FaqRecord | null>(null);
 
   const [bDraftAt, setBDraftAt] = useState<string | null>(null);
   const [bPending, setBPending] = useState<{ savedAt: string; data: { title: string; slug: string; cluster: string; sub: string; path: string; assetId: string | null; coverPath?: string; coverAssetId?: string | null; pages: string; size: string; edition: 'main' | 'print' | 'map'; sort: string; pub: boolean } } | null>(null);
@@ -342,14 +346,19 @@ export function ResourcesPage() {
           {brochures.filter((b) => !q || b.title.toLowerCase().includes(q)).map((b) => (
             <div key={b.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex items-center gap-3.5">
-                <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setPreviewBrochure(b)}
+                  title="Lihat pratinjau PDF"
+                  className="group relative h-14 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/15"
+                >
                   <MediaThumb
                     src={b.cover_path || b.cluster_slug}
                     alt={`Sampul ${b.title}`}
-                    className="h-full w-full"
+                    className="h-full w-full transition group-hover:scale-105"
                     fallbackIcon={<FileText className="h-5 w-5 text-[#0284c7]" />}
                   />
-                </div>
+                </button>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{b.title}</h3>
@@ -361,16 +370,26 @@ export function ResourcesPage() {
                   </p>
                 </div>
               </div>
-              {canWrite && (
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => openBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit brosur">
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" onClick={() => void deleteBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus brosur">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewBrochure(b)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-blue-700 hover:bg-sky-100 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Lihat PDF
+                </button>
+                {canWrite && (
+                  <>
+                    <button type="button" onClick={() => openBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit brosur">
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => void deleteBrochure(b)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus brosur">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -381,17 +400,27 @@ export function ResourcesPage() {
           {videos.filter((v) => !q || v.title.toLowerCase().includes(q)).map((v) => (
             <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex items-center gap-3.5">
-                <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 bg-[#0f172a] dark:border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setPlayingVideo(v)}
+                  title="Putar video"
+                  className="group relative h-14 w-24 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 bg-[#0f172a] dark:border-white/15"
+                >
                   <MediaThumb
                     src={v.poster_path}
                     alt={`Poster ${v.title}`}
-                    className="h-full w-full"
+                    className="h-full w-full transition group-hover:scale-105 group-hover:opacity-80"
                     fallbackIcon={<Film className="h-5 w-5 text-white/70" />}
                   />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/40">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#0f172a] shadow">
+                      <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                    </span>
+                  </span>
                   <span className="absolute right-1 bottom-1 rounded bg-black/75 px-1 py-0.5 text-[9.5px] font-bold text-white">
                     {v.duration}
                   </span>
-                </div>
+                </button>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold">{v.title}</h3>
@@ -401,16 +430,26 @@ export function ResourcesPage() {
                   <p className="mt-0.5 text-xs text-[#526072]">{v.video_path}</p>
                 </div>
               </div>
-              {canWrite && (
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => openVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit video">
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" onClick={() => void deleteVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus video">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPlayingVideo(v)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#0f172a] px-3.5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Putar
+                </button>
+                {canWrite && (
+                  <>
+                    <button type="button" onClick={() => openVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit video">
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => void deleteVideo(v)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus video">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -434,16 +473,26 @@ export function ResourcesPage() {
                   </p>
                 </div>
               </div>
-              {canWrite && (
-                <div className="flex shrink-0 gap-2">
-                  <button type="button" onClick={() => openFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit FAQ">
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" onClick={() => void deleteFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus FAQ">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewFaq(f)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-blue-700 hover:bg-sky-100 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Pratinjau
+                </button>
+                {canWrite && (
+                  <>
+                    <button type="button" onClick={() => openFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] dark:border-white/10 dark:bg-white/[0.06] dark:text-white" aria-label="Edit FAQ">
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => void deleteFaq(f)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" aria-label="Hapus FAQ">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -703,6 +752,112 @@ export function ResourcesPage() {
           }
         }}
       />
+
+      {/* Interactive PDF Brochure Preview Modal */}
+      <AdminModal
+        open={previewBrochure !== null}
+        title={previewBrochure ? `Pratinjau Brosur · ${previewBrochure.title}` : 'Pratinjau Brosur'}
+        subtitle={previewBrochure ? `${previewBrochure.pages} halaman · ${previewBrochure.size_label}` : undefined}
+        onClose={() => setPreviewBrochure(null)}
+        maxWidth="max-w-5xl"
+      >
+        {previewBrochure && (() => {
+          const pdfUrl = resolveMediaThumb(previewBrochure.file_path) ?? previewBrochure.file_path;
+          return (
+            <div className="space-y-3">
+              <iframe
+                src={pdfUrl}
+                title={`Pratinjau PDF ${previewBrochure.title}`}
+                className="h-[68vh] w-full rounded-xl border border-slate-200 bg-white dark:border-white/10"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500">Jika PDF tidak tampil di browser ini, buka langsung di tab baru.</span>
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] px-4 py-2 font-semibold text-white hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                >
+                  Buka PDF di Tab Baru <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          );
+        })()}
+      </AdminModal>
+
+      {/* Interactive Video Player Modal */}
+      <AdminModal
+        open={playingVideo !== null}
+        title={playingVideo ? `Putar Video · ${playingVideo.title}` : 'Putar Video'}
+        subtitle={playingVideo ? `Durasi ${playingVideo.duration}` : undefined}
+        onClose={() => setPlayingVideo(null)}
+        maxWidth="max-w-4xl"
+      >
+        {playingVideo && (() => {
+          const videoUrl = resolveMediaThumb(playingVideo.video_path) ?? playingVideo.video_path;
+          const posterUrl = resolveMediaThumb(playingVideo.poster_path) ?? undefined;
+          return (
+            <div className="space-y-3">
+              <video
+                key={videoUrl}
+                src={videoUrl}
+                poster={posterUrl}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[68vh] w-full rounded-xl bg-black"
+              />
+              <div className="flex justify-end">
+                <a
+                  href={videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/10"
+                >
+                  Buka Video di Tab Baru <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          );
+        })()}
+      </AdminModal>
+
+      {/* Interactive FAQ Live Preview Modal */}
+      <AdminModal
+        open={previewFaq !== null}
+        title="Pratinjau Tanya Jawab"
+        subtitle="Tampilan kartu seperti yang dilihat pengunjung di halaman /faq/."
+        onClose={() => setPreviewFaq(null)}
+        maxWidth="max-w-2xl"
+      >
+        {previewFaq && (
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-[#0b0f16]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold tracking-wide text-blue-600 uppercase dark:text-sky-400">
+                Pertanyaan Umum
+              </span>
+              <StatusPill label={previewFaq.is_published ? 'Publik' : 'Draf'} tone={previewFaq.is_published ? 'green' : 'amber'} />
+            </div>
+            <h4 className="font-[family-name:var(--font-display)] text-lg leading-snug font-bold text-[#0f172a] dark:text-white">
+              {previewFaq.question}
+            </h4>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {previewFaq.answer}
+            </p>
+            {previewFaq.link_label && previewFaq.link_href && (
+              <a
+                href={previewFaq.link_href.startsWith('http') ? previewFaq.link_href : `https://website-tki-production.up.railway.app${previewFaq.link_href}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-blue-600 underline underline-offset-4 dark:text-sky-400"
+              >
+                {previewFaq.link_label} <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+        )}
+      </AdminModal>
     </div>
   );
 }

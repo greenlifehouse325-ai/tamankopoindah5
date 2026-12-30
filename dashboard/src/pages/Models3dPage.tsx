@@ -456,10 +456,11 @@ export function Models3dPage() {
         ) : (
           filtered.map((m) => {
             const previewKey = resolveModelPreview(m);
-            const liveUrl =
-              m.is_published && m.cluster_slug
-                ? `${PUBLIC_SITE_URL}/cluster/${m.cluster_slug}/`
-                : null;
+            const unitSlugMap: Record<string, string> = { peony: 'peony-c' };
+            const mappedUnit = m.unit_slug ? (unitSlugMap[m.unit_slug] ?? m.unit_slug) : null;
+            const liveUrl = m.cluster_slug
+              ? `${PUBLIC_SITE_URL}/cluster/${m.cluster_slug}/${mappedUnit ? `#tipe-${mappedUnit}` : ''}`
+              : `${PUBLIC_SITE_URL}/peta/`;
             return (
             <div key={m.id} className={`flex flex-col justify-between overflow-hidden rounded-2xl ${card}`}>
               <div>
@@ -480,21 +481,21 @@ export function Models3dPage() {
                   </div>
                 </div>
                 <div className="p-5 pb-3">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-[family-name:var(--font-display)] text-base font-bold">{m.title}</h3>
                       <p className="font-mono text-[11px] text-[#526072]">{m.slug}</p>
                     </div>
-                    {liveUrl && (
-                      <a
-                        href={liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[10.5px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
-                      >
-                        Lihat Tur <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                    <a
+                      href={liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0f172a] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-700 dark:bg-sky-400 dark:text-[#090d12] dark:hover:bg-sky-300"
+                    >
+                      <Box className="h-3.5 w-3.5" />
+                      Review Desain 3D
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
