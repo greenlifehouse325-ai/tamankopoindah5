@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Edit3, Heading2, Newspaper, Plus, Text, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Edit3, Heading2, Newspaper, Plus, Redo2, RotateCcw, Text, Trash2, Undo2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
@@ -61,6 +61,10 @@ export function ArticlesPage() {
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [pendingDraft, setPendingDraft] = useState<{ savedAt: string; data: ArticleDraft } | null>(null);
   const [newDraftMeta, setNewDraftMeta] = useState<string | null>(() => loadDraft<ArticleDraft>('article:new')?.savedAt ?? null);
+  const [baseline, setBaseline] = useState<ArticleDraft | null>(null);
+  const [history, setHistory] = useState<ArticleDraft[]>([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+  const skipHistoryRef = useRef(false);
 
   const draftScope = editing ? `article:${editing.id}` : 'article:new';
   const currentDraft = useMemo<ArticleDraft>(
@@ -96,8 +100,9 @@ export function ArticlesPage() {
     },
   });
 
-  const applyDraft = (data: ArticleDraft) => {
-    setStep(data.step ?? 0);
+  const applyDraft = (data: ArticleDraft, preserveStep = false) => {
+    skipHistoryRef.current = true;
+    if (!preserveStep) setStep(data.step ?? 0);
     setTitle(data.title ?? '');
     setSlug(data.slug ?? '');
     setDate(data.date || todayWibDate());
@@ -113,6 +118,121 @@ export function ArticlesPage() {
     setPublished(data.published ?? true);
     setBlocks(data.blocks?.length ? data.blocks : [{ type: 'paragraph', text: '' }]);
   };
+
+  const snapshotKey = (d: ArticleDraft) =>
+    JSON.stringify({
+      title: d.title,
+      slug: d.slug,
+      date: d.date,
+      category: d.category,
+      image: d.image,
+      imageAssetId: d.imageAssetId,
+      source: d.source,
+      externalSourceUrl: d.externalSourceUrl,
+      focalPosition: d.focalPosition,
+      editorialSlot: d.editorialSlot,
+      readingMinutes: d.readingMinutes,
+      excerpt: d.excerpt,
+      published: d.published,
+      blocks: d.blocks,
+    });
+
+  // Record Undo/Redo history snapshots (debounced 350ms while user edits)
+  useEffect(() => {
+    if (!modal || !baseline) return;
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setHistory((prev) => {
+        const sliced = prev.slice(0, historyIdx + 1);
+        const last = sliced[sliced.length - 1];
+        if (last && snapshotKey(last) === snapshotKey(currentDraft)) return prev;
+        const next = [...sliced, currentDraft].slice(-40);
+        setHistoryIdx(next.length - 1);
+        return next;
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [modal, baseline, currentDraft, historyIdx]);
+
+  const canUndo = historyIdx > 0;
+  const canRedo = historyIdx >= 0 && historyIdx < history.length - 1;
+
+  const handleUndo = useCallback(() => {
+    if (!canUndo) return;
+    const nextIdx = historyIdx - 1;
+    const snap = history[nextIdx];
+    if (!snap) return;
+    setHistoryIdx(nextIdx);
+    applyDraft(snap, true);
+  }, [canUndo, historyIdx, history]);
+
+  const handleRedo = useCallback(() => {
+    if (!canRedo) return;
+    const nextIdx = historyIdx + 1;
+    const snap = history[nextIdx];
+    if (!snap) return;
+    setHistoryIdx(nextIdx);
+    applyDraft(snap, true);
+  }, [canRedo, historyIdx, history]);
+
+  // Keyboard shortcuts: Ctrl+Y / Ctrl+Shift+Z for Redo, Ctrl+Z outside text inputs for Undo
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      const target = e.target as HTMLElement | null;
+      const isTextField = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        handleRedo();
+      } else if (key === 'z' && !e.shiftKey && !isTextField) {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal, handleUndo, handleRedo]);
+
+  const changedItems = useMemo(() => {
+    if (!baseline) return [] as Array<{ id: string; label: string; step: number }>;
+    const list: Array<{ id: string; label: string; step: number }> = [];
+    if (title !== baseline.title) list.push({ id: 'title', label: 'Judul', step: 0 });
+    if (slug !== baseline.slug) list.push({ id: 'slug', label: 'Alamat URL', step: 0 });
+    if (category !== baseline.category) list.push({ id: 'category', label: 'Kategori', step: 0 });
+    if (date !== baseline.date) list.push({ id: 'date', label: 'Tanggal', step: 0 });
+
+    if (blocks.length !== baseline.blocks.length) {
+      list.push({ id: 'blocks-len', label: `Isi (${blocks.length} blok)`, step: 1 });
+    } else {
+      blocks.forEach((b, idx) => {
+        const orig = baseline.blocks[idx];
+        if (!orig || b.type !== orig.type || b.text !== orig.text) {
+          list.push({ id: `block-${idx}`, label: `Blok #${idx + 1}`, step: 1 });
+        }
+      });
+    }
+
+    if (excerpt !== baseline.excerpt) list.push({ id: 'excerpt', label: 'Ringkasan', step: 2 });
+    if (image !== baseline.image || imageAssetId !== baseline.imageAssetId) {
+      list.push({ id: 'image', label: 'Foto Sampul', step: 2 });
+    }
+    if (published !== baseline.published) list.push({ id: 'published', label: published ? 'Status: Publik' : 'Status: Draf', step: 2 });
+    if (readingMinutes !== baseline.readingMinutes) list.push({ id: 'reading', label: 'Waktu Baca', step: 2 });
+    if (
+      source !== baseline.source ||
+      externalSourceUrl !== baseline.externalSourceUrl ||
+      focalPosition !== baseline.focalPosition ||
+      editorialSlot !== baseline.editorialSlot
+    ) {
+      list.push({ id: 'meta', label: 'Info Tambahan', step: 2 });
+    }
+    return list;
+  }, [baseline, title, slug, category, date, blocks, excerpt, image, imageAssetId, published, readingMinutes, source, externalSourceUrl, focalPosition, editorialSlot]);
 
   const load = useCallback(async () => {
     try {
@@ -169,9 +289,32 @@ export function ArticlesPage() {
     setExcerpt(a?.excerpt ?? '');
     setPublished(a?.is_published ?? true);
     setBlocks(a?.blocks?.length ? a.blocks : [{ type: 'paragraph', text: '' }]);
+    const initialSnap: ArticleDraft = {
+      step: 0,
+      title: a?.title ?? '',
+      slug: a?.slug ?? '',
+      date: a?.date ?? todayWibDate(),
+      category: a?.category ?? 'Kabar kawasan',
+      image: a?.image ?? 'udara-127',
+      imageAssetId: a?.image_asset_id ?? null,
+      source: a?.source ?? '',
+      externalSourceUrl: a?.external_source_url ?? '',
+      focalPosition: a?.focal_position ?? '',
+      editorialSlot: a?.editorial_slot ?? '',
+      readingMinutes: String(a?.readingMinutes ?? 1),
+      excerpt: a?.excerpt ?? '',
+      published: a?.is_published ?? true,
+      blocks: a?.blocks?.length ? a.blocks : [{ type: 'paragraph', text: '' }],
+    };
+    setBaseline(initialSnap);
+    setHistory([initialSnap]);
+    setHistoryIdx(0);
+    skipHistoryRef.current = true;
     const saved = loadDraft<ArticleDraft>(a ? `article:${a.id}` : 'article:new');
     if (saved && autoRestore) {
       applyDraft(saved.data);
+      setHistory([initialSnap, saved.data]);
+      setHistoryIdx(1);
       setPendingDraft(null);
       setDraftSavedAt(saved.savedAt);
     } else if (saved) {
@@ -387,6 +530,11 @@ export function ArticlesPage() {
               </div>
               <h4 className="font-[family-name:var(--font-display)] text-base leading-snug font-bold">
                 {title.trim() || 'Judul artikel akan tampil di sini'}
+                {baseline && title !== baseline.title && (
+                  <span className="ml-2 inline-block rounded-full bg-[#faefe6] px-2 py-0.5 align-middle text-[9.5px] font-semibold text-[#9a5226] dark:bg-[#e39a62]/20 dark:text-[#f1b687]">
+                    diubah
+                  </span>
+                )}
               </h4>
               {excerpt.trim() && (
                 <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/80">{excerpt}</p>
@@ -420,6 +568,11 @@ export function ArticlesPage() {
           onRestore={() => {
             if (!pendingDraft) return;
             applyDraft(pendingDraft.data);
+            setHistory((prev) => {
+              const base = baseline ? [baseline] : prev.slice(0, 1);
+              return [...base, pendingDraft.data];
+            });
+            setHistoryIdx(1);
             setDraftSavedAt(pendingDraft.savedAt);
             setPendingDraft(null);
           }}
@@ -431,6 +584,75 @@ export function ArticlesPage() {
             showToast('Draf dihapus.', 'info');
           }}
         />
+
+        {/* Undo / Redo & Quick-Jump Shortcut untuk Bagian yang Sudah Diubah */}
+        <div className="mb-4 rounded-xl border border-black/[0.08] bg-[#fafbfc] p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!canUndo}
+                onClick={handleUndo}
+                title="Batalkan perubahan terakhir (Ctrl+Z)"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1d242c] hover:bg-[#f1efe9] disabled:opacity-35 dark:border-white/15 dark:bg-[#1c1f24] dark:text-white"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                Undo
+              </button>
+              <button
+                type="button"
+                disabled={!canRedo}
+                onClick={handleRedo}
+                title="Ulangi perubahan yang dibatalkan (Ctrl+Y)"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1d242c] hover:bg-[#f1efe9] disabled:opacity-35 dark:border-white/15 dark:bg-[#1c1f24] dark:text-white"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+                Redo
+              </button>
+              <span className="ml-1 text-[10.5px] tabular-nums text-[#5b646f] dark:text-zinc-400">
+                Riwayat {Math.max(1, historyIdx + 1)}/{Math.max(1, history.length)}
+              </span>
+            </div>
+
+            {changedItems.length > 0 && baseline && (
+              <button
+                type="button"
+                onClick={() => {
+                  applyDraft(baseline, true);
+                  setHistory((prev) => [...prev.slice(0, historyIdx + 1), baseline].slice(-40));
+                  setHistoryIdx((i) => Math.min(39, i + 1));
+                  showToast('Semua perubahan dikembalikan ke versi awal.', 'info');
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#9a5226] hover:underline dark:text-[#f1b687]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Kembalikan Semua
+              </button>
+            )}
+          </div>
+
+          {changedItems.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
+              <span className="text-[10.5px] font-semibold text-[#5b646f] dark:text-zinc-400">
+                Diubah ({changedItems.length}) · klik untuk langsung buka:
+              </span>
+              {changedItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setStep(item.step)}
+                  className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold transition ${
+                    step === item.step
+                      ? 'bg-[#1b7f52] text-white dark:bg-[#34d399] dark:text-[#111316]'
+                      : 'bg-[#e6f4ed] text-[#16603f] hover:bg-[#d2ebd9] dark:bg-[#34d399]/15 dark:text-[#34d399]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {step === 0 && (
           <div className="space-y-4">
             <div>
