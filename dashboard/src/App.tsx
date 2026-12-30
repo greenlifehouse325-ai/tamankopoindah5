@@ -1,4 +1,4 @@
-import { Clock, Loader2, RefreshCw } from 'lucide-react';
+import { Clock, Loader2, RefreshCw, ServerOff, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminShell, type RouteKey } from './components/AdminShell';
 import { AdminProvider, useAdmin } from './lib/admin-context';
@@ -50,7 +50,7 @@ function readHashRoute(): RouteKey {
 }
 
 function DashboardRouter() {
-  const { user, authReady, authTransientError, authRetryAt, retrySessionCheck, hasPermission, onSessionCleared } = useAdmin();
+  const { user, authReady, authTransientError, authTransientKind, authRetryAt, retrySessionCheck, hasPermission, onSessionCleared } = useAdmin();
   const authWaitSec = useCountdown(authRetryAt);
   const [route, setRouteState] = useState<RouteKey>(() => readHashRoute());
 
@@ -96,34 +96,60 @@ function DashboardRouter() {
   }
 
   if (authTransientError && !user) {
+    const isRateLimit = authTransientKind === 'rate_limit';
+    const isOffline = authTransientKind === 'offline';
+    const iconBoxCls = isRateLimit
+      ? 'bg-amber-100 text-amber-700 ring-amber-50 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/10'
+      : isOffline
+        ? 'bg-rose-100 text-rose-600 ring-rose-50 dark:bg-rose-500/20 dark:text-rose-400 dark:ring-rose-500/10'
+        : 'bg-sky-100 text-sky-700 ring-sky-50 dark:bg-sky-500/20 dark:text-sky-300 dark:ring-sky-500/10';
+    const heading = isRateLimit
+      ? 'Terlalu Banyak Permintaan'
+      : isOffline
+        ? 'Server Belum Terjangkau'
+        : 'Layanan Sedang Memuat Ulang';
+    const subline = isRateLimit
+      ? 'Ini batas keamanan normal. Sesi Anda tetap aman tanpa perlu login ulang.'
+      : isOffline
+        ? 'Pastikan koneksi internet atau layanan backend sedang berjalan, lalu coba lagi.'
+        : 'Biasanya selesai dalam beberapa detik saat pembaruan server berlangsung.';
+
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-tki-canvas px-6 text-center text-tki-ink dark:bg-tki-shell dark:text-white">
-        <div className="max-w-sm rounded-3xl border border-tki-rule bg-white p-7 shadow-sm dark:border-white/10 dark:bg-tki-elev-1">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-            <Clock className="h-5 w-5" />
+        <div className="tki-clay max-w-[390px] rounded-[30px] bg-white p-8 dark:bg-tki-elev-1">
+          <div className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ring-8 ${iconBoxCls}`}>
+            {isRateLimit ? (
+              <Clock className="h-8 w-8 stroke-[2.2]" />
+            ) : isOffline ? (
+              <WifiOff className="h-8 w-8 stroke-[2.2]" />
+            ) : (
+              <ServerOff className="h-8 w-8 stroke-[2.2]" />
+            )}
           </div>
-          <h1 className="font-[family-name:var(--font-display)] text-lg font-bold">
-            Koneksi Dibatasi Sementara
+          <h1 className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-tight">
+            {heading}
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-tki-muted dark:text-slate-300">
+          <p className="mx-auto mt-2.5 max-w-[310px] text-[13px] leading-relaxed text-tki-muted dark:text-slate-300">
             {authTransientError}
           </p>
-          <p className="mt-1.5 text-[11px] text-tki-muted dark:text-slate-400">
-            Sesi login Anda tetap aman dan tidak perlu masuk ulang.
+          <p className="mx-auto mt-2 max-w-[300px] text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+            {subline}
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-tki-tint px-3.5 py-1.5 text-xs font-bold text-tki-ink tabular-nums dark:bg-white/10 dark:text-tki-bright">
-            <Clock className="h-3.5 w-3.5" />
-            {authWaitSec > 0 ? `Bisa dicoba lagi dalam ${formatCountdown(authWaitSec)}` : 'Siap dicoba lagi sekarang'}
-          </div>
-          <div className="mt-4">
+          {isRateLimit && authRetryAt && (
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3.5 py-1.5 font-mono text-xs font-bold text-amber-800 tabular-nums dark:bg-amber-500/15 dark:text-amber-200">
+              <Clock className="h-3.5 w-3.5" />
+              {authWaitSec > 0 ? `Bisa dicoba lagi dalam ${formatCountdown(authWaitSec)}` : 'Siap dicoba lagi sekarang'}
+            </div>
+          )}
+          <div className="mt-6">
             <button
               type="button"
-              disabled={authWaitSec > 0}
+              disabled={isRateLimit && authWaitSec > 0}
               onClick={retrySessionCheck}
-              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-tki-ink px-6 text-xs font-semibold text-white transition hover:bg-tki-ink-hover disabled:cursor-not-allowed disabled:opacity-55 dark:bg-tki-bright dark:text-[#0b0f0d]"
+              className="tki-clay-btn inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-tki-ink px-7 text-xs font-bold text-white transition hover:bg-tki-ink-hover disabled:cursor-not-allowed disabled:opacity-55 dark:bg-white dark:text-tki-ink"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              {authWaitSec > 0 ? `Tunggu ${formatCountdown(authWaitSec)}` : 'Coba Lagi Sekarang'}
+              {isRateLimit && authWaitSec > 0 ? `Tunggu ${formatCountdown(authWaitSec)}` : 'Coba Lagi'}
             </button>
           </div>
         </div>

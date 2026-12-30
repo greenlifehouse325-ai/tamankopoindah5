@@ -394,18 +394,22 @@ main {
 }
 
 .tki-sidebar-desktop {
-  contain: layout style;
+  overflow: hidden;
+  contain: layout style paint;
+  transform: translate3d(0, 0, 0);
+  will-change: width;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tki-sidebar-label {
-  animation: tki-sidebar-fade 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: tki-sidebar-fade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .tki-drawer-panel {
   will-change: transform;
   contain: layout paint;
   transform: translate3d(-108%, 0, 0);
-  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tki-drawer-panel.is-open {
@@ -415,7 +419,7 @@ main {
 .tki-drawer-backdrop {
   will-change: opacity;
   opacity: 0;
-  transition: opacity 180ms ease;
+  transition: opacity 220ms ease;
 }
 
 .tki-drawer-backdrop.is-open {

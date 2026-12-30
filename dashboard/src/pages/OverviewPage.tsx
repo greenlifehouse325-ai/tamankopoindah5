@@ -935,7 +935,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           <div className="relative min-h-[205px] w-full flex-1">
             <div key={`${chartMode}-${chartReplayKey}`} className="tki-bars-anim absolute inset-0">
             {chartMode === 'distribution' ? (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={140}>
                 <BarChart data={distributionData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
@@ -973,7 +973,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 Belum ada data klaster.
               </div>
             ) : chartMode === 'units' ? (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={140}>
                 <BarChart key={`units-${chartReplayKey}`} data={clusterChartData} barGap={6} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
@@ -1001,7 +1001,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={140}>
                 <BarChart key={`area-${chartReplayKey}`} data={clusterChartData} barGap={6} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
@@ -1077,7 +1077,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </div>
               </div>
               <div className="relative z-20 h-full w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={140}>
                   <PieChart key={`pie-${chartReplayKey}`}>
                     <Pie
                       data={compositionData.filter((d) => d.value > 0)}

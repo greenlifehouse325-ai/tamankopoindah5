@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ApiError, apiFetch, invalidateApiCache, setUnauthorizedHandler } from './api';
+import { ApiError, apiFetch, invalidateApiCache, setUnauthorizedHandler, type ApiErrorKind } from './api';
 import type { AuthPrincipal, DashboardStats, LoginResponse } from './types';
 
 export interface ToastAction {
@@ -58,6 +58,7 @@ interface AdminContextValue {
   user: AuthPrincipal | null;
   authReady: boolean;
   authTransientError: string | null;
+  authTransientKind: ApiErrorKind | null;
   authRetryAt: number | null;
   retrySessionCheck: () => void;
   isDark: boolean;
@@ -104,6 +105,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthPrincipal | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authTransientError, setAuthTransientError] = useState<string | null>(null);
+  const [authTransientKind, setAuthTransientKind] = useState<ApiErrorKind | null>(null);
   const [authRetryAt, setAuthRetryAt] = useState<number | null>(null);
   const [authCheckNonce, setAuthCheckNonce] = useState(0);
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -367,6 +369,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const retrySessionCheck = useCallback(() => {
     setAuthTransientError(null);
+    setAuthTransientKind(null);
     setAuthRetryAt(null);
     setAuthReady(false);
     setAuthCheckNonce((n) => n + 1);
@@ -379,25 +382,36 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         hadUserRef.current = true;
         setAuthTransientError(null);
+        setAuthTransientKind(null);
         setAuthRetryAt(null);
         setUser(profile);
         void refreshStats();
       })
       .catch((err) => {
         if (!active) return;
-        // Only treat real 401/403 as logged out. Never kick the admin out on 429 rate-limit or network blip!
+        // Only treat real 401/403 as logged out. Show distinct clear states for 429 vs offline vs server restart!
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
           hadUserRef.current = false;
           setAuthTransientError(null);
+          setAuthTransientKind(null);
           setAuthRetryAt(null);
           setUser(null);
-        } else {
-          const waitSec = err instanceof ApiError && err.retryAfterSeconds ? err.retryAfterSeconds : 15;
+        } else if (err instanceof ApiError && err.kind === 'rate_limit') {
+          const waitSec = err.retryAfterSeconds ?? 60;
+          setAuthTransientKind('rate_limit');
           setAuthRetryAt(Date.now() + waitSec * 1000);
+          setAuthTransientError(err.message);
+        } else if (err instanceof ApiError && err.kind === 'offline') {
+          setAuthTransientKind('offline');
+          setAuthRetryAt(null);
+          setAuthTransientError(err.message);
+        } else {
+          setAuthTransientKind('server_error');
+          setAuthRetryAt(null);
           setAuthTransientError(
             err instanceof Error
               ? err.message
-              : 'Koneksi ke server sedang sibuk. Silakan ulangi setelah hitung mundur selesai.',
+              : 'Layanan sedang memuat ulang atau mengalami gangguan singkat. Silakan coba lagi.',
           );
         }
       })
@@ -582,6 +596,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       user,
       authReady,
       authTransientError,
+      authTransientKind,
       authRetryAt,
       retrySessionCheck,
       isDark,
@@ -620,6 +635,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       user,
       authReady,
       authTransientError,
+      authTransientKind,
       authRetryAt,
       retrySessionCheck,
       isDark,

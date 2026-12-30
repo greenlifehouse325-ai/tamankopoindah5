@@ -3,14 +3,28 @@ import { toFriendlyErrorMessage } from './error-messages';
 export const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
+export type ApiErrorKind = 'rate_limit' | 'offline' | 'server_error' | 'auth' | 'client';
+
 export class ApiError extends Error {
   status: number;
+  kind: ApiErrorKind;
   retryAfterSeconds?: number;
-  constructor(status: number, message: string, retryAfterSeconds?: number) {
+  constructor(status: number, message: string, retryAfterSeconds?: number, kind?: ApiErrorKind) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.kind =
+      kind ??
+      (status === 429
+        ? 'rate_limit'
+        : status === 0
+          ? 'offline'
+          : status >= 500
+            ? 'server_error'
+            : status === 401 || status === 403
+              ? 'auth'
+              : 'client');
   }
 }
 
@@ -29,7 +43,11 @@ function parseRetryAfter(header: string | null, fallback: number): number {
   return fallback;
 }
 
-type RefreshResult = { state: 'ok' | 'unauthorized' | 'retryable'; retryAfterSeconds?: number };
+type RefreshResult = {
+  state: 'ok' | 'unauthorized' | 'retryable';
+  kind?: ApiErrorKind;
+  retryAfterSeconds?: number;
+};
 let refreshPromise: Promise<RefreshResult> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -79,14 +97,18 @@ async function attemptRefresh(): Promise<RefreshResult> {
       .then((res): RefreshResult => {
         if (res.ok || res.status === 409) return { state: 'ok' };
         if (res.status === 429) {
-          return { state: 'retryable', retryAfterSeconds: parseRetryAfter(res.headers.get('retry-after'), 60) };
+          return {
+            state: 'retryable',
+            kind: 'rate_limit',
+            retryAfterSeconds: parseRetryAfter(res.headers.get('retry-after'), 60),
+          };
         }
         if (res.status >= 500) {
-          return { state: 'retryable', retryAfterSeconds: parseRetryAfter(res.headers.get('retry-after'), 15) };
+          return { state: 'retryable', kind: 'server_error' };
         }
-        return { state: 'unauthorized' };
+        return { state: 'unauthorized', kind: 'auth' };
       })
-      .catch((): RefreshResult => ({ state: 'retryable', retryAfterSeconds: 10 }))
+      .catch((): RefreshResult => ({ state: 'retryable', kind: 'offline' }))
       .finally(() => {
         refreshPromise = null;
       });
@@ -125,11 +147,21 @@ export async function apiFetch<T>(
       headers.set('Content-Type', 'application/json');
     }
 
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers,
-      credentials: 'include',
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+      });
+    } catch {
+      throw new ApiError(
+        0,
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda atau tunggu beberapa saat lalu coba lagi.',
+        undefined,
+        'offline',
+      );
+    }
 
     if (res.status === 401 && retryOn401 && !NO_REFRESH_PATHS.has(cleanPath)) {
       const refreshResult = await attemptRefresh();
@@ -139,11 +171,26 @@ export async function apiFetch<T>(
       if (refreshResult.state === 'unauthorized') {
         apiGetCache.clear();
         unauthorizedHandler?.();
-      } else {
+      } else if (refreshResult.kind === 'rate_limit') {
         throw new ApiError(
           429,
-          'Server sedang membatasi permintaan sementara. Sesi Anda tetap aman, silakan ulangi setelah hitung mundur selesai.',
+          'Aktivitas terlalu rapat dalam waktu singkat. Sesi Anda tetap aman, silakan ulangi setelah hitung mundur selesai.',
           refreshResult.retryAfterSeconds ?? 60,
+          'rate_limit',
+        );
+      } else if (refreshResult.kind === 'offline') {
+        throw new ApiError(
+          0,
+          'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+          undefined,
+          'offline',
+        );
+      } else {
+        throw new ApiError(
+          503,
+          'Server sedang memuat ulang atau mengalami gangguan singkat. Sesi Anda tetap aman, silakan coba lagi.',
+          undefined,
+          'server_error',
         );
       }
     }
@@ -167,15 +214,31 @@ export async function apiFetch<T>(
       const rawMsg =
         typeof parsed === 'object' && parsed !== null && 'message' in parsed
           ? String((parsed as { message: unknown }).message)
-          : `Permintaan gagal (HTTP ${res.status}).`;
-      const friendly = toFriendlyErrorMessage(rawMsg, res.status);
+          : '';
+      const friendly = toFriendlyErrorMessage(rawMsg || `HTTP ${res.status}`, res.status);
       let retryAfterSeconds: number | undefined;
-      if (res.status === 429 || rawMsg.toLowerCase().includes('terlalu banyak permintaan')) {
+      const lower = rawMsg.toLowerCase();
+      if (res.status === 429 || lower.includes('terlalu banyak permintaan')) {
         retryAfterSeconds = parseRetryAfter(res.headers.get('retry-after'), 60);
-      } else if (rawMsg.toLowerCase().includes('15 menit') || rawMsg.toLowerCase().includes('dikunci')) {
+      } else if (lower.includes('15 menit') || lower.includes('dikunci')) {
         retryAfterSeconds = parseRetryAfter(res.headers.get('retry-after'), 900);
       }
-      throw new ApiError(res.status, friendly, retryAfterSeconds);
+      // If Vite dev proxy returned 500/502/504 with empty body, server is likely unreachable/restarting.
+      const kind: ApiErrorKind =
+        res.status === 429
+          ? 'rate_limit'
+          : (res.status === 502 || res.status === 504 || (res.status === 500 && !rawMsg))
+            ? 'offline'
+            : res.status >= 500
+              ? 'server_error'
+              : res.status === 401 || res.status === 403
+                ? 'auth'
+                : 'client';
+      const msg =
+        kind === 'offline'
+          ? 'Server belum merespons atau sedang dimulai ulang. Pastikan server aktif lalu tekan Coba Lagi.'
+          : friendly;
+      throw new ApiError(res.status, msg, retryAfterSeconds, kind);
     }
 
     if (method !== 'GET') {
