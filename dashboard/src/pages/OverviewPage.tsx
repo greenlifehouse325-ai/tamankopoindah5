@@ -774,7 +774,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
                     content={<HairlineTooltip />}
                   />
-                  <Bar dataKey="total" name="Total" isAnimationActive={false} radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  <Bar dataKey="total" name="Total" isAnimationActive animationDuration={650} animationEasing="ease-out" radius={[6, 6, 0, 0]} maxBarSize={36}>
                     {distributionData.map((entry, idx) => (
                       <Cell
                         key={entry.name}
@@ -809,7 +809,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <Bar
                     dataKey="Tersedia"
                     stackId="u"
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={650}
+                    animationEasing="ease-out"
                     fill={isDark ? '#e2e8f0' : '#0f172a'}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
@@ -817,7 +819,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <Bar
                     dataKey="Terjual"
                     stackId="u"
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={650}
+                    animationEasing="ease-out"
                     fill="#2563eb"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
@@ -836,14 +840,18 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   />
                   <Bar
                     dataKey="Rata LB"
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={650}
+                    animationEasing="ease-out"
                     fill={isDark ? '#e2e8f0' : '#0f172a'}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
                   />
                   <Bar
                     dataKey="Rata LT"
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={650}
+                    animationEasing="ease-out"
                     fill="#0ea5e9"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
@@ -870,27 +878,39 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
 
         {/* Donut Composition right beside Status Rumah (above the fold!) */}
         <section className={`flex flex-col justify-between rounded-[24px] p-5 xl:col-span-5 ${panelClass}`}>
-          <div>
-            <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
-              Komposisi Isi
-            </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Distribusi seluruh konten aktif di website.
-            </p>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+                Komposisi Isi
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Distribusi seluruh konten aktif di website.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-0.5 text-[10.5px] font-bold text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">
+              {compositionData.filter((d) => d.value > 0).length} kategori
+            </span>
           </div>
 
-          <div className="mt-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
-            <div className="relative mx-auto h-[210px] w-full max-w-[230px] sm:col-span-6 xl:h-[260px] xl:max-w-[270px]">
+          <div className="my-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
+            <div className="relative mx-auto h-[230px] w-full max-w-[250px] sm:col-span-6 xl:h-[290px] xl:max-w-[300px]">
+              {/* Subtle soft backing ring so donut feels framed & polished */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[9%] rounded-full border border-slate-200/70 bg-slate-50/60 dark:border-white/[0.07] dark:bg-white/[0.02]"
+              />
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={compositionData.filter((d) => d.value > 0)}
                     dataKey="value"
                     nameKey="name"
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={750}
+                    animationEasing="ease-out"
                     innerRadius="58%"
-                    outerRadius="84%"
-                    paddingAngle={2}
+                    outerRadius="90%"
+                    paddingAngle={2.5}
                     stroke="none"
                   >
                     {compositionData
@@ -903,10 +923,12 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#0f172a] tabular-nums dark:text-white">
-                  {totalEntities}
-                </span>
-                <span className="text-[10.5px] text-slate-500">total item</span>
+                <div className="flex h-[50%] w-[50%] flex-col items-center justify-center rounded-full bg-white shadow-[0_4px_18px_rgba(15,23,42,0.06)] dark:bg-[#161c26]">
+                  <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-extrabold text-[#0f172a] tabular-nums dark:text-white xl:text-4xl">
+                    {totalEntities}
+                  </span>
+                  <span className="mt-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400">total item</span>
+                </div>
               </div>
             </div>
 
@@ -914,19 +936,49 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               {compositionData.map((item) => {
                 const pct = totalEntities > 0 ? Math.round((item.value / totalEntities) * 100) : 0;
                 return (
-                  <div key={item.name} className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2 text-slate-600 dark:text-slate-300">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: item.color }} />
-                      <span className="truncate">{item.name}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className="text-[11px] text-slate-400">{pct}%</span>
-                      <span className="w-5 text-right font-bold text-[#0f172a] dark:text-white">{item.value}</span>
-                    </span>
+                  <div
+                    key={item.name}
+                    className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 dark:border-white/[0.06] dark:bg-white/[0.025]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2 font-medium text-slate-700 dark:text-slate-200">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="truncate">{item.name}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="text-[10.5px] text-slate-400">{pct}%</span>
+                        <span className="w-5 text-right font-bold text-[#0f172a] dark:text-white">{item.value}</span>
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
+                      <div
+                        className="h-full rounded-full transition-all duration-700 ease-out"
+                        style={{ width: `${pct}%`, backgroundColor: item.color }}
+                      />
+                    </div>
                   </div>
                 );
               })}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] dark:border-white/[0.06]">
+            {(() => {
+              const top = [...compositionData].sort((a, b) => b.value - a.value)[0];
+              const topPct = top && totalEntities > 0 ? Math.round((top.value / totalEntities) * 100) : 0;
+              return (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Terbanyak: <strong className="text-[#0f172a] dark:text-white">{top?.name ?? '-'}</strong> ({topPct}%)
+                </span>
+              );
+            })()}
+            <button
+              type="button"
+              onClick={() => onNavigate('media')}
+              className="inline-flex cursor-pointer items-center gap-1 font-semibold text-blue-600 hover:underline dark:text-sky-400"
+            >
+              Kelola File <ArrowRight className="h-3 w-3" />
+            </button>
           </div>
         </section>
       </div>
