@@ -1,7 +1,7 @@
 import { Building2, ChevronDown, ChevronUp, Edit3, Home, Images, Plus, Store, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminModal } from '../components/AdminModal';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal, NumberStepper } from '../components/GuidedFlowModal';
@@ -587,9 +587,15 @@ export function ClustersPage() {
             return (
               <div key={c.id} className={`rounded-2xl p-5 ${card}`}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-white">
-                      <Building2 className="h-5 w-5 text-[#2563eb] dark:text-[#38bdf8]" />
+                  <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start">
+                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-slate-200/80 sm:h-24 sm:w-36 dark:border-white/10">
+                      <MediaThumb
+                        src={c.hero || c.gallery[0]}
+                        alt={`Tampak klaster ${c.name}`}
+                        className="h-full w-full"
+                        fallbackIcon={<Building2 className="h-6 w-6 opacity-60" />}
+                        fallbackText="Belum ada foto"
+                      />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -670,32 +676,54 @@ export function ClustersPage() {
                       {c.units.map((u) => (
                         <div
                           key={u.id}
-                          className={`rounded-xl border p-4 ${isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-black/[0.06] bg-[#f1f5f9]'}`}
+                          className={`overflow-hidden rounded-xl border ${isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-slate-200/80 bg-white shadow-2xs'}`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <p className="text-sm font-bold">{u.name}</p>
-                              <p className="text-[11px] text-[#526072]">/{u.slug}</p>
+                          <div className="relative h-36 w-full overflow-hidden">
+                            <MediaThumb
+                              src={u.image || c.hero}
+                              alt={`Tipe unit ${u.name}`}
+                              className="h-full w-full"
+                              fallbackIcon={<Home className="h-6 w-6 opacity-60" />}
+                              fallbackText="Belum ada foto"
+                            />
+                            <div className="absolute top-2.5 right-2.5">
+                              <StatusPill label={u.is_sold ? 'Terjual' : 'Tersedia'} tone={u.is_sold ? 'rose' : 'green'} />
                             </div>
-                            <StatusPill label={u.is_sold ? 'Terjual' : 'Tersedia'} tone={u.is_sold ? 'rose' : 'green'} />
                           </div>
-                          <p className="mt-3 text-xs tabular-nums text-[#526072] dark:text-zinc-300/70">
-                            LB {u.building_label || u.building} m² · LT {u.land_label || u.land} m² · {u.floors} lt
-                          </p>
-                          <p className="mt-0.5 text-[11px] tabular-nums text-[#526072]">
-                            {u.bedrooms_label || u.bedrooms} KT · {u.bathrooms_label || u.bathrooms} KM · {u.carports} Carport
-                          </p>
-                          {u.price_label && <p className="mt-1 text-[11px] font-semibold text-[#2563eb] dark:text-[#38bdf8]">{u.price_label}</p>}
-                          {canWrite && (
-                            <div className="mt-3 flex gap-3">
-                              <button type="button" onClick={() => openUnitModal(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
-                                Edit
-                              </button>
-                              <button type="button" onClick={() => void deleteUnit(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-rose-600 hover:underline dark:text-rose-300">
-                                Hapus
-                              </button>
+                          <div className="p-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold">{u.name}</p>
+                                <p className="text-[11px] text-[#526072]">/{u.slug}</p>
+                              </div>
+                              {u.floorplan && (
+                                <div className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 bg-slate-50 dark:border-white/10 dark:bg-white/[0.06]" title="Denah unit">
+                                  <MediaThumb
+                                    src={u.floorplan}
+                                    alt={`Denah ${u.name}`}
+                                    className="h-full w-full"
+                                  />
+                                </div>
+                              )}
                             </div>
-                          )}
+                            <p className="mt-2.5 text-xs tabular-nums text-[#526072] dark:text-zinc-300/70">
+                              LB {u.building_label || u.building} m² · LT {u.land_label || u.land} m² · {u.floors} lt
+                            </p>
+                            <p className="mt-0.5 text-[11px] tabular-nums text-[#526072]">
+                              {u.bedrooms_label || u.bedrooms} KT · {u.bathrooms_label || u.bathrooms} KM · {u.carports} Carport
+                            </p>
+                            {u.price_label && <p className="mt-1 text-[11px] font-semibold text-[#2563eb] dark:text-[#38bdf8]">{u.price_label}</p>}
+                            {canWrite && (
+                              <div className="mt-3 flex gap-3 border-t border-slate-100 pt-2.5 dark:border-white/[0.06]">
+                                <button type="button" onClick={() => openUnitModal(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
+                                  Edit
+                                </button>
+                                <button type="button" onClick={() => void deleteUnit(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-rose-600 hover:underline dark:text-rose-300">
+                                  Hapus
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -725,15 +753,14 @@ export function ClustersPage() {
         canProceed={clusterCanProceed}
         previewTitle="Pratinjau Kartu Klaster"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            {(cHero.startsWith('http') || cHero.startsWith('/')) ? (
-              <img src={cHero} alt={cName || 'Foto klaster'} className="h-44 w-full object-cover" />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
-                <Building2 className="h-6 w-6 opacity-60" />
-                <span className="text-[11px]">{cHero ? `Foto bawaan: ${cHero}` : 'Belum ada gambar utama'}</span>
-              </div>
-            )}
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <MediaThumb
+              src={cHero}
+              alt={cName || 'Foto klaster'}
+              className="h-44 w-full"
+              fallbackIcon={<Building2 className="h-6 w-6 opacity-60" />}
+              fallbackText={cHero ? `Foto: ${cHero}` : 'Belum ada gambar utama'}
+            />
             <div className="space-y-2.5 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[10.5px] font-semibold text-[#2563eb] uppercase dark:text-[#38bdf8]">
@@ -987,15 +1014,14 @@ export function ClustersPage() {
         canProceed={unitCanProceed}
         previewTitle="Pratinjau Kartu Tipe Unit"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            {(uImage.startsWith('http') || uImage.startsWith('/')) ? (
-              <img src={uImage} alt={uName || 'Foto unit'} className="h-44 w-full object-cover" />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
-                <Home className="h-6 w-6 opacity-60" />
-                <span className="text-[11px]">{uImage ? `Foto bawaan: ${uImage}` : 'Belum ada foto unit'}</span>
-              </div>
-            )}
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <MediaThumb
+              src={uImage}
+              alt={uName || 'Foto unit'}
+              className="h-44 w-full"
+              fallbackIcon={<Home className="h-6 w-6 opacity-60" />}
+              fallbackText={uImage ? `Foto: ${uImage}` : 'Belum ada foto unit'}
+            />
             <div className="space-y-2.5 p-4">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
@@ -1188,9 +1214,19 @@ export function ClustersPage() {
               <div className="divide-y divide-black/[0.06] rounded-xl border border-black/[0.08] dark:divide-white/[0.06] dark:border-white/10">
                 {(galleryCluster.gallery_items ?? []).map((item) => (
                   <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                    <div className="min-w-0">
-                      <p className="truncate font-mono text-[11px] font-semibold">{item.image_key}</p>
-                      <p className="truncate text-[11px] text-[#526072]">{item.caption || '-'}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/10">
+                        <MediaThumb
+                          src={item.image_key}
+                          alt={item.caption || item.image_key}
+                          className="h-full w-full"
+                          fallbackIcon={<Images className="h-4 w-4 opacity-50" />}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-[11px] font-semibold">{item.image_key}</p>
+                        <p className="truncate text-[11px] text-[#526072]">{item.caption || '-'}</p>
+                      </div>
                     </div>
                     {canWrite && (
                       <button

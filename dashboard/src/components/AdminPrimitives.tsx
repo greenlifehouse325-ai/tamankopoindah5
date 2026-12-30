@@ -1,6 +1,7 @@
 import { ArrowUpRight, Plus, Search } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAdmin } from '../lib/admin-context';
+import { resolveMediaThumb } from '../lib/media-ref';
 
 export function useAdminTheme() {
   const { isDark } = useAdmin();
@@ -171,5 +172,47 @@ export function StatusPill({
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${styles[tone]}`}>
       {label}
     </span>
+  );
+}
+
+export function MediaThumb({
+  src,
+  alt,
+  className = 'h-32 w-full',
+  fallbackIcon,
+  fallbackText,
+  width = 480,
+}: {
+  src: string | null | undefined;
+  alt: string;
+  className?: string;
+  fallbackIcon?: ReactNode;
+  fallbackText?: string;
+  width?: 480 | 960;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const url = resolveMediaThumb(src, width);
+  const showFallback = !url || failedSrc === url;
+
+  if (showFallback) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center gap-1 bg-slate-100 text-slate-400 dark:bg-white/[0.06] dark:text-slate-500 ${className}`}
+      >
+        {fallbackIcon}
+        {fallbackText && <span className="px-2 text-center text-[10.5px] font-medium">{fallbackText}</span>}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={url}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedSrc(url)}
+      className={`object-cover ${className}`}
+    />
   );
 }

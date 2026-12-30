@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Edit3, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import { MediaThumb, PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import { AssetPickerModal } from '../components/AssetPickerModal';
 import { DraftStatusBar, SavedDraftCard } from '../components/DraftBanner';
 import { GuidedFlowModal } from '../components/GuidedFlowModal';
@@ -237,20 +237,28 @@ export function FacilitiesPage() {
           </div>
         ) : (
           filtered.map((f) => (
-            <div key={f.id} className={`flex flex-col justify-between rounded-2xl p-5 ${card}`}>
+            <div key={f.id} className={`flex flex-col justify-between overflow-hidden rounded-2xl ${card}`}>
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-white">
-                    <MapPin className="h-4 w-4 text-[#2563eb] dark:text-[#38bdf8]" />
+                <div className="relative h-40 w-full overflow-hidden border-b border-slate-100 dark:border-white/[0.06]">
+                  <MediaThumb
+                    src={f.image}
+                    alt={`Foto fasilitas ${f.name}`}
+                    className="h-full w-full"
+                    fallbackIcon={<MapPin className="h-6 w-6 opacity-60" />}
+                    fallbackText="Belum ada foto"
+                  />
+                  <div className="absolute top-3 right-3">
+                    <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
                   </div>
-                  <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
                 </div>
-                <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold">{f.name}</h3>
-                <p className="text-[11px] text-[#526072]">/{f.slug} · {f.label}</p>
-                <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">{f.description}</p>
+                <div className="p-5 pb-3">
+                  <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">{f.name}</h3>
+                  <p className="text-[11px] text-[#526072]">/{f.slug} · {f.label}</p>
+                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">{f.description}</p>
+                </div>
               </div>
               {canWrite && (
-                <div className="mt-4 flex justify-end gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
+                <div className="flex justify-end gap-2 border-t border-black/[0.06] px-5 py-3 dark:border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => openModal(f)}
@@ -288,15 +296,14 @@ export function FacilitiesPage() {
         canProceed={stepValid}
         previewTitle="Pratinjau Kartu Fasilitas"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
-            {(image.startsWith('http') || image.startsWith('/')) ? (
-              <img src={image} alt={name || 'Foto fasilitas'} className="h-44 w-full object-cover" />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
-                <MapPin className="h-6 w-6 opacity-60" />
-                <span className="text-[11px]">{image ? `Foto bawaan: ${image}` : 'Belum ada foto'}</span>
-              </div>
-            )}
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#0b0f16]">
+            <MediaThumb
+              src={image}
+              alt={name || 'Foto fasilitas'}
+              className="h-44 w-full"
+              fallbackIcon={<MapPin className="h-6 w-6 opacity-60" />}
+              fallbackText={image ? `Foto: ${image}` : 'Belum ada foto'}
+            />
             <div className="space-y-2.5 p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10.5px] font-semibold text-[#2563eb] uppercase dark:text-[#38bdf8]">
