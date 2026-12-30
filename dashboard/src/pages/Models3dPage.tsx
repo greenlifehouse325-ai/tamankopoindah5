@@ -408,7 +408,7 @@ export function Models3dPage() {
         onTabChange={setTab}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Cari judul, slug, atau klaster..."
+        searchPlaceholder="Cari nama model atau klaster..."
         tabs={[
           { key: 'all', label: 'Semua' },
           { key: 'published', label: 'Publik' },
@@ -460,10 +460,10 @@ export function Models3dPage() {
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[#f1efe9] p-3 text-[11px] dark:bg-white/[0.04]">
-                  <div><span className="text-[#5b646f]">Mesh:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#5b646f]">Packed:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#5b646f]">Light:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
-                  <div><span className="text-[#5b646f]">Mood:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
+                  <div><span className="text-[#5b646f]">Model Utama:</span> <span className="font-mono">{m.mesh_asset_id ? m.mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                  <div><span className="text-[#5b646f]">Versi Ringan:</span> <span className="font-mono">{m.packed_mesh_asset_id ? m.packed_mesh_asset_id.slice(0, 8) : '-'}</span></div>
+                  <div><span className="text-[#5b646f]">Cahaya:</span> <span className="font-mono">{m.light_asset_id ? m.light_asset_id.slice(0, 8) : '-'}</span></div>
+                  <div><span className="text-[#5b646f]">Suasana:</span> <span className="font-mono">{m.mood_asset_id ? m.mood_asset_id.slice(0, 8) : '-'}</span></div>
                 </div>
               </div>
 
@@ -513,6 +513,34 @@ export function Models3dPage() {
         submitting={saving}
         submitLabel={editing ? 'Simpan Perubahan' : 'Simpan Model 3D'}
         canProceed={step === 0 ? Boolean(title.trim()) : true}
+        previewTitle="Pratinjau Kartu Tur 3D"
+        preview={
+          <div className="space-y-3 rounded-2xl border border-black/[0.08] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
+                  {title.trim() || 'Nama Model 3D'}
+                </h4>
+                <p className="font-mono text-[11px] text-[#5b646f]">/{slug || slugify(title) || 'slug-model'}</p>
+              </div>
+              <StatusPill label={isPublished ? 'Publik' : 'Draf'} tone={isPublished ? 'green' : 'amber'} />
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+              <StatusPill label={KIND_LABELS[kind]} tone="neutral" />
+              <StatusPill label={`v${version || 1} · Lt ${floorLevel || 0}`} tone="neutral" />
+              {clusterSlug.trim() && <StatusPill label={`klaster: ${clusterSlug}`} tone="green" />}
+              {widthM.trim() && depthM.trim() && <StatusPill label={`${widthM}×${depthM} m`} tone="neutral" />}
+            </div>
+            <div className="space-y-1.5 rounded-xl bg-[#f1efe9] p-3 text-[11px] dark:bg-white/[0.04]">
+              <p className="font-semibold">Kelengkapan file 3D:</p>
+              <p>• Model 3D Utama: <strong>{meshAssetId ? findAssetName(meshAssetId) : 'Belum dipilih'}</strong></p>
+              <p>• Versi Ringan (HP): <strong>{packedAssetId ? findAssetName(packedAssetId) : 'Belum dipilih'}</strong></p>
+              <p>• Cahaya &amp; Bayangan: <strong>{lightAssetId ? findAssetName(lightAssetId) : 'Opsional'}</strong></p>
+              <p>• Gambar Mobile: <strong>{mobileAssetId ? findAssetName(mobileAssetId) : 'Opsional'}</strong></p>
+              <p>• Suasana Ruang: <strong>{moodAssetId ? findAssetName(moodAssetId) : 'Opsional'}</strong></p>
+            </div>
+          </div>
+        }
       >
         <DraftStatusBar
           savedAt={draftSavedAt}
@@ -545,12 +573,12 @@ export function Models3dPage() {
                 }}
               />
               <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#5b646f]">
-                <span>ID URL: <code className="font-mono">/{slug || slugify(title) || '...'}</code></span>
+                <span>Alamat tampilan (otomatis dibuat): <code className="font-mono">/{slug || slugify(title) || '...'}</code></span>
                 <button type="button" onClick={() => setShowSlug((v) => !v)} className="cursor-pointer font-medium text-[#1b7f52] hover:underline dark:text-[#34d399]">
-                  {showSlug ? 'Tutup' : 'Ubah'}
+                  {showSlug ? 'Tutup' : 'Ubah manual'}
                 </button>
               </div>
-              {showSlug && <input className={input} value={slug} onChange={(e) => setSlug(e.target.value)} />}
+              {showSlug && <input className={input} placeholder="nama-tautan-huruf-kecil" value={slug} onChange={(e) => setSlug(e.target.value)} />}
             </div>
 
             <div>
@@ -586,11 +614,11 @@ export function Models3dPage() {
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div>
-                <label className={label}>Format</label>
+                <label className={label}>Jenis File 3D</label>
                 <select className={input} value={format} onChange={(e) => setFormat(e.target.value as Model3dRecord['format'])}>
-                  <option value="tki_bin_v1">tki_bin_v1</option>
-                  <option value="glb">GLB</option>
-                  <option value="gltf">glTF</option>
+                  <option value="tki_bin_v1">Standar TKI (.bin)</option>
+                  <option value="glb">GLB (umum)</option>
+                  <option value="gltf">glTF (umum)</option>
                 </select>
               </div>
               <div><label className={label}>Versi</label><input className={input} type="number" min="1" value={version} onChange={(e) => setVersion(e.target.value)} /></div>
@@ -602,41 +630,51 @@ export function Models3dPage() {
         )}
 
         {step === 1 && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={label}>Mesh Utama (.bin / .glb)</label>
-              <select className={input} value={meshAssetId} onChange={(e) => setMeshAssetId(e.target.value)}>
-                <option value="">Belum ditautkan</option>
-                {meshOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={label}>Mesh Ringan Gzip (.packed.bin)</label>
-              <select className={input} value={packedAssetId} onChange={(e) => setPackedAssetId(e.target.value)}>
-                <option value="">Belum ditautkan</option>
-                {packedOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={label}>Tekstur Lightmap (opsional)</label>
-              <select className={input} value={lightAssetId} onChange={(e) => setLightAssetId(e.target.value)}>
-                <option value="">Kosong</option>
-                {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={label}>Tekstur Mobile (opsional)</label>
-              <select className={input} value={mobileAssetId} onChange={(e) => setMobileAssetId(e.target.value)}>
-                <option value="">Kosong</option>
-                {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className={label}>Tekstur Suasana / Mood (opsional)</label>
-              <select className={input} value={moodAssetId} onChange={(e) => setMoodAssetId(e.target.value)}>
-                <option value="">Kosong</option>
-                {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
-              </select>
+          <div className="space-y-4">
+            <p className="rounded-xl border border-[#1b7f52]/15 bg-[#e6f4ed]/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#144c33] dark:border-[#34d399]/20 dark:bg-[#34d399]/10 dark:text-[#a8edd0]">
+              Semua file di bawah ini disiapkan terlebih dahulu oleh tim desain/developer di menu <strong>Foto &amp; File</strong>. Pilih sesuai namanya di masing-masing kolom.
+            </p>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label className={label}>File Model 3D Utama</label>
+                <select className={input} value={meshAssetId} onChange={(e) => setMeshAssetId(e.target.value)}>
+                  <option value="">Belum dipilih</option>
+                  {meshOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
+                </select>
+                <p className="mt-1 text-[10.5px] text-[#5b646f]">Bentuk utama bangunan/ruangan 3D (.bin atau .glb).</p>
+              </div>
+              <div>
+                <label className={label}>File 3D Versi Ringan (HP / Cepat)</label>
+                <select className={input} value={packedAssetId} onChange={(e) => setPackedAssetId(e.target.value)}>
+                  <option value="">Belum dipilih</option>
+                  {packedOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
+                </select>
+                <p className="mt-1 text-[10.5px] text-[#5b646f]">Versi terkompresi agar tur cepat dibuka pengunjung.</p>
+              </div>
+              <div>
+                <label className={label}>Gambar Cahaya &amp; Bayangan (opsional)</label>
+                <select className={input} value={lightAssetId} onChange={(e) => setLightAssetId(e.target.value)}>
+                  <option value="">Kosongkan jika belum ada</option>
+                  {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
+                </select>
+                <p className="mt-1 text-[10.5px] text-[#5b646f]">Membuat ruangan terlihat lebih nyata dan hangat.</p>
+              </div>
+              <div>
+                <label className={label}>Gambar Versi HP (opsional)</label>
+                <select className={input} value={mobileAssetId} onChange={(e) => setMobileAssetId(e.target.value)}>
+                  <option value="">Kosongkan jika belum ada</option>
+                  {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
+                </select>
+                <p className="mt-1 text-[10.5px] text-[#5b646f]">Resolusi lebih ringan khusus tampilan ponsel.</p>
+              </div>
+              <div className="sm:col-span-2">
+                <label className={label}>Gambar Suasana Waktu (opsional)</label>
+                <select className={input} value={moodAssetId} onChange={(e) => setMoodAssetId(e.target.value)}>
+                  <option value="">Kosongkan jika belum ada</option>
+                  {textureOptions.map((a) => <option key={a.id} value={a.id}>{a.original_filename}</option>)}
+                </select>
+                <p className="mt-1 text-[10.5px] text-[#5b646f]">Lapisan warna suasana pagi, sore, atau malam pada tur 3D.</p>
+              </div>
             </div>
           </div>
         )}
@@ -646,8 +684,8 @@ export function Models3dPage() {
             <div className="grid grid-cols-2 gap-2.5">
               {(
                 [
-                  [true, 'Publik', 'Tersedia di API publik /api/v1/models3d'],
-                  [false, 'Draf', 'Hanya tersimpan di dashboard admin'],
+                  [true, 'Publik', 'Langsung tampil di fitur Tur 3D website'],
+                  [false, 'Draf', 'Disimpan di dashboard, belum tampil ke pengunjung'],
                 ] as const
               ).map(([val, titleText, sub]) => (
                 <button
@@ -674,10 +712,10 @@ export function Models3dPage() {
                 {clusterSlug ? ` · klaster ${clusterSlug}` : ''}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
-                <span>Mesh: <strong>{findAssetName(meshAssetId)}</strong></span>
-                <span>Packed: <strong>{findAssetName(packedAssetId)}</strong></span>
-                <span>Lightmap: <strong>{findAssetName(lightAssetId)}</strong></span>
-                <span>Mood: <strong>{findAssetName(moodAssetId)}</strong></span>
+                <span>Model Utama: <strong>{findAssetName(meshAssetId)}</strong></span>
+                <span>Versi Ringan: <strong>{findAssetName(packedAssetId)}</strong></span>
+                <span>Cahaya: <strong>{findAssetName(lightAssetId)}</strong></span>
+                <span>Suasana: <strong>{findAssetName(moodAssetId)}</strong></span>
               </div>
             </div>
           </div>
@@ -687,8 +725,8 @@ export function Models3dPage() {
       {/* Rooms Camera Pose Modal */}
       <AdminModal
         open={roomsModal !== null}
-        title={roomsModal ? `Pose Kamera · ${roomsModal.title}` : 'Pose Kamera'}
-        subtitle={roomsWalkableInfo ?? 'Ganti daftar pose kamera ruangan untuk navigasi tur interior.'}
+        title={roomsModal ? `Titik Kamera Ruangan · ${roomsModal.title}` : 'Titik Kamera Ruangan'}
+        subtitle={roomsWalkableInfo ? 'Atur sudut pandang kamera saat pengunjung berpindah ruangan di tur 3D.' : 'Tambahkan posisi sudut pandang kamera ruangan untuk tur 3D.'}
         onClose={() => setRoomsModal(null)}
         maxWidth="max-w-2xl"
       >

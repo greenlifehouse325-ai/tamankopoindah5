@@ -446,7 +446,38 @@ export function ResourcesPage() {
       )}
 
       {/* Brochure Modal */}
-      <AdminModal open={bModal} title={bId ? 'Edit Brosur' : 'Tambah Brosur'} onClose={() => setBModal(false)}>
+      <AdminModal
+        open={bModal}
+        title={bId ? 'Edit Brosur' : 'Tambah Brosur'}
+        onClose={() => setBModal(false)}
+        previewTitle="Pratinjau Kartu Brosur"
+        preview={
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            <div className="flex h-52 items-center justify-center bg-[#eef1ec] p-4 dark:bg-white/[0.05]">
+              {bCoverPath.trim() ? (
+                <img src={bCoverPath.trim()} alt={bTitle || 'Sampul brosur'} className="max-h-full max-w-full rounded-md object-contain shadow-md" />
+              ) : (
+                <div className="flex flex-col items-center gap-1.5 text-[#5b646f]">
+                  <FileText className="h-9 w-9 text-[#c4713b]" />
+                  <span className="text-[11px]">Belum ada poster sampul</span>
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
+                  {bTitle.trim() || 'Judul Brosur'}
+                </h4>
+                <span className="text-[11px] text-[#5b646f]">{bPages || 1} hlm</span>
+              </div>
+              {bSub.trim() && <p className="text-xs text-[#5b646f] dark:text-zinc-400">{bSub}</p>}
+              <p className="pt-1 text-[11px] font-medium text-[#1b7f52] dark:text-[#34d399]">
+                PDF · {bSize || '1,0 MB'} · {bEdition === 'main' ? 'Utama' : bEdition === 'print' ? 'Cetak' : 'Peta'}
+              </p>
+            </div>
+          </div>
+        }
+      >
         <form onSubmit={(e) => void saveBrochure(e)} className="space-y-3.5">
           <DraftStatusBar
             savedAt={bDraftAt}
@@ -463,7 +494,7 @@ export function ResourcesPage() {
           />
           <div><label className={label}>Judul Brosur</label><input className={input} required value={bTitle} onChange={(e) => { setBTitle(e.target.value); if (!bId) setBSlug(slugify(e.target.value)); }} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className={label}>Slug</label><input className={input} required value={bSlug} onChange={(e) => setBSlug(e.target.value)} /></div>
+            <div><label className={label}>Nama Tautan (otomatis)</label><input className={input} required value={bSlug} onChange={(e) => setBSlug(e.target.value)} placeholder="otomatis-dari-judul" /></div>
             <div><label className={label}>Klaster (opsional)</label><input className={input} value={bCluster} onChange={(e) => setBCluster(e.target.value)} placeholder="gardenville" /></div>
           </div>
           <div><label className={label}>Keterangan Singkat</label><input className={input} value={bSub} onChange={(e) => setBSub(e.target.value)} /></div>
@@ -518,7 +549,32 @@ export function ResourcesPage() {
       </AdminModal>
 
       {/* Video Modal */}
-      <AdminModal open={vModal} title={vId ? 'Edit Video' : 'Tambah Video'} onClose={() => setVModal(false)}>
+      <AdminModal
+        open={vModal}
+        title={vId ? 'Edit Video' : 'Tambah Video'}
+        onClose={() => setVModal(false)}
+        previewTitle="Pratinjau Kartu Video"
+        preview={
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            <div className="relative flex aspect-video items-center justify-center bg-[#1c2420]">
+              {(vPoster.startsWith('http') || vPoster.startsWith('/')) ? (
+                <img src={vPoster} alt={vTitle || 'Poster video'} className="h-full w-full object-cover" />
+              ) : (
+                <Film className="h-10 w-10 text-white/60" />
+              )}
+              <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">
+                {vDuration || '00:30'}
+              </span>
+            </div>
+            <div className="p-4">
+              <h4 className="font-[family-name:var(--font-display)] text-base font-bold">
+                {vTitle.trim() || 'Judul Video'}
+              </h4>
+              <p className="mt-1 truncate text-[11px] text-[#5b646f]">{vPath || 'Belum memilih file video'}</p>
+            </div>
+          </div>
+        }
+      >
         <form onSubmit={(e) => void saveVideo(e)} className="space-y-3.5">
           <DraftStatusBar
             savedAt={vDraftAt}
@@ -534,7 +590,7 @@ export function ResourcesPage() {
           />
           <div><label className={label}>Judul Video</label><input className={input} required value={vTitle} onChange={(e) => { setVTitle(e.target.value); if (!vId) setVSlug(slugify(e.target.value)); }} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className={label}>Slug</label><input className={input} required value={vSlug} onChange={(e) => setVSlug(e.target.value)} /></div>
+            <div><label className={label}>Nama Tautan (otomatis)</label><input className={input} required value={vSlug} onChange={(e) => setVSlug(e.target.value)} placeholder="otomatis-dari-judul" /></div>
             <div><label className={label}>Durasi</label><input className={input} required value={vDuration} onChange={(e) => setVDuration(e.target.value)} placeholder="02:21" /></div>
           </div>
           <div>
@@ -570,7 +626,28 @@ export function ResourcesPage() {
       </AdminModal>
 
       {/* FAQ Modal */}
-      <AdminModal open={fModal} title={fId ? 'Edit Tanya Jawab' : 'Tambah Tanya Jawab'} onClose={() => setFModal(false)}>
+      <AdminModal
+        open={fModal}
+        title={fId ? 'Edit Tanya Jawab' : 'Tambah Tanya Jawab'}
+        onClose={() => setFModal(false)}
+        previewTitle="Pratinjau Tampilan FAQ"
+        preview={
+          <div className="rounded-2xl border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            <p className="text-[10.5px] font-semibold text-[#1b7f52] uppercase dark:text-[#34d399]">Tanya Jawab</p>
+            <h4 className="mt-1.5 text-sm font-bold leading-snug">
+              {fQuestion.trim() || 'Pertanyaan akan tampil di sini?'}
+            </h4>
+            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300">
+              {fAnswer.trim() || 'Jawaban lengkap akan terlihat langsung saat Anda mengetik.'}
+            </p>
+            {fLinkLabel.trim() && (
+              <span className="mt-3 inline-block text-xs font-semibold text-[#1b7f52] underline underline-offset-4 dark:text-[#34d399]">
+                {fLinkLabel}
+              </span>
+            )}
+          </div>
+        }
+      >
         <form onSubmit={(e) => void saveFaq(e)} className="space-y-3.5">
           <DraftStatusBar
             savedAt={fDraftAt}

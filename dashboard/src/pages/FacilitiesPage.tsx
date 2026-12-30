@@ -286,6 +286,43 @@ export function FacilitiesPage() {
         submitting={saving}
         submitLabel={editing ? 'Simpan Perubahan' : 'Simpan Fasilitas'}
         canProceed={stepValid}
+        previewTitle="Pratinjau Kartu Fasilitas"
+        preview={
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            {(image.startsWith('http') || image.startsWith('/')) ? (
+              <img src={image} alt={name || 'Foto fasilitas'} className="h-44 w-full object-cover" />
+            ) : (
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+                <MapPin className="h-6 w-6 opacity-60" />
+                <span className="text-[11px]">{image ? `Foto bawaan: ${image}` : 'Belum ada foto'}</span>
+              </div>
+            )}
+            <div className="space-y-2.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold text-[#1b7f52] uppercase dark:text-[#34d399]">
+                  {fLabel.trim() || 'Label Kategori'}
+                </span>
+                <StatusPill label={published ? 'Publik' : 'Draf'} tone={published ? 'green' : 'amber'} />
+              </div>
+              <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                {name.trim() || 'Nama Fasilitas'}
+              </h4>
+              <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/80">
+                {desc.trim() || 'Deskripsi fasilitas akan tampil di sini.'}
+              </p>
+              {items.filter((x) => x.trim()).length > 0 && (
+                <ul className="space-y-1 border-t border-black/[0.06] pt-2.5 text-[11.5px] text-[#334155] dark:border-white/[0.08] dark:text-zinc-300">
+                  {items.filter((x) => x.trim()).map((pt, idx) => (
+                    <li key={idx} className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#1b7f52] dark:bg-[#34d399]" />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        }
       >
         <DraftStatusBar
           savedAt={draftSavedAt}
@@ -328,7 +365,7 @@ export function FacilitiesPage() {
                 </button>
               </div>
               {showSlug && (
-                <input className={input} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="slug-url" />
+                <input className={input} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="otomatis-dari-nama" />
               )}
             </div>
 

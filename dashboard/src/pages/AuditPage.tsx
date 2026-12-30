@@ -21,10 +21,83 @@ function actionTone(action: string): 'green' | 'amber' | 'rose' | 'neutral' {
 
 const ACTOR_LABEL: Record<string, string> = {
   user: 'Admin',
-  api_key: 'Perangkat/API',
-  system: 'Sistem',
-  anonymous: 'Pengunjung',
+  api_key: 'Perangkat / Integrasi',
+  system: 'Sistem Otomatis',
+  anonymous: 'Pengunjung Website',
 };
+
+const RESOURCE_LABEL: Record<string, string> = {
+  cluster: 'Klaster',
+  unit: 'Tipe Rumah',
+  article: 'Berita & Promo',
+  facility: 'Fasilitas',
+  brochure: 'Brosur PDF',
+  video: 'Video',
+  faq: 'Tanya Jawab',
+  asset: 'Foto / File',
+  model3d: 'Tur 3D',
+  inquiry: 'Pesan Masuk',
+  site_settings: 'Profil Situs',
+  marketing_contact: 'Kontak Marketing',
+  sync: 'Publikasi Website',
+  user: 'Akun Admin',
+  redirect: 'Pengalihan Alamat',
+  destination: 'Destinasi',
+  landmark: 'Landmark',
+  handover: 'Serah Terima',
+  estate_gallery: 'Galeri Kawasan',
+  page_hero: 'Banner Halaman',
+  map_pin: 'Pin Peta',
+  page_section: 'Bagian Halaman',
+};
+
+const ACTION_LABEL: Record<string, string> = {
+  'auth.login': 'Berhasil masuk dashboard',
+  'auth.login_failed': 'Gagal masuk (email/sandi salah)',
+  'auth.account_locked': 'Akun dikunci sementara (15 mnt)',
+  'auth.logout': 'Keluar dari dashboard',
+  'auth.refresh': 'Memperpanjang sesi otomatis',
+  'auth.refresh_reuse': 'Peringatan keamanan sesi lama dipakai ulang',
+  'media.presign_upload': 'Menyiapkan unggahan file',
+  'media.complete_upload': 'File selesai diunggah & diperiksa',
+  'media.delete': 'Menghapus file media',
+  'content.cluster.create': 'Menambah klaster baru',
+  'content.cluster.update': 'Mengubah data klaster',
+  'content.cluster.delete': 'Menghapus klaster',
+  'content.unit.create': 'Menambah tipe unit baru',
+  'content.unit.update': 'Mengubah data tipe unit',
+  'content.unit.delete': 'Menghapus tipe unit',
+  'content.article.create': 'Menulis artikel baru',
+  'content.article.update': 'Mengubah artikel',
+  'content.article.delete': 'Menghapus artikel',
+  'content.facility.create': 'Menambah fasilitas baru',
+  'content.facility.update': 'Mengubah fasilitas',
+  'content.facility.delete': 'Menghapus fasilitas',
+  'content.brochure.upsert': 'Menyimpan brosur PDF',
+  'content.brochure.delete': 'Menghapus brosur PDF',
+  'content.video.upsert': 'Menyimpan video',
+  'content.video.delete': 'Menghapus video',
+  'content.faq.upsert': 'Menyimpan tanya jawab',
+  'content.faq.delete': 'Menghapus tanya jawab',
+  'content.site.update': 'Mengubah profil & kontak situs',
+  'content.marketing.upsert': 'Menyimpan kontak marketing',
+  'content.marketing.delete': 'Menghapus kontak marketing',
+  'content.sync.publish': 'Menerbitkan perubahan ke website',
+  'inquiry.create': 'Pesan baru dari pengunjung',
+  'inquiry.update': 'Memperbarui status/catatan pesan',
+  'models3d.create': 'Menambah model 3D baru',
+  'models3d.update': 'Mengubah data model 3D',
+  'models3d.publish': 'Menerbitkan model 3D ke website',
+  'models3d.unpublish': 'Mengembalikan model 3D ke draf',
+  'models3d.delete': 'Menghapus model 3D',
+  'models3d.rooms_update': 'Mengubah titik kamera ruangan 3D',
+};
+
+function describeAction(action: string): string {
+  if (ACTION_LABEL[action]) return ACTION_LABEL[action];
+  const readable = action.replace(/[._]/g, ' ');
+  return readable.charAt(0).toUpperCase() + readable.slice(1);
+}
 
 export function AuditPage() {
   const { showToast } = useAdmin();
@@ -78,7 +151,7 @@ export function AuditPage() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Cari aksi, data, atau request ID..."
+        searchPlaceholder="Cari aktivitas, bagian, atau kode laporan..."
         rightExtra={
           <button
             type="button"
@@ -102,10 +175,10 @@ export function AuditPage() {
             <thead>
               <tr className="border-b border-[#1d242c]/[0.06] text-[11px] text-[#5b646f] dark:border-white/[0.06]">
                 <th className="px-4 py-3 font-semibold">Waktu</th>
-                <th className="px-4 py-3 font-semibold">Aksi</th>
+                <th className="px-4 py-3 font-semibold">Kejadian</th>
                 <th className="px-4 py-3 font-semibold">Bagian</th>
-                <th className="px-4 py-3 font-semibold">Pelaku</th>
-                <th className="px-4 py-3 font-semibold">Request ID</th>
+                <th className="px-4 py-3 font-semibold">Oleh</th>
+                <th className="px-4 py-3 font-semibold">Kode Laporan</th>
                 <th className="px-4 py-3 font-semibold">Detail</th>
               </tr>
             </thead>
@@ -114,12 +187,12 @@ export function AuditPage() {
                 <tr key={entry.id} className="hover:bg-[#f1efe9]/60 dark:hover:bg-white/[0.02]">
                   <td className="whitespace-nowrap px-4 py-3 text-[#5b646f]">{formatDateTime(entry.created_at)}</td>
                   <td className="px-4 py-3">
-                    <StatusPill label={entry.action} tone={actionTone(entry.action)} />
+                    <StatusPill label={describeAction(entry.action)} tone={actionTone(entry.action)} />
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-semibold">{entry.resource_type}</span>
+                    <span className="font-semibold">{RESOURCE_LABEL[entry.resource_type] ?? entry.resource_type}</span>
                     {entry.resource_id && (
-                      <span className="ml-1.5 font-mono text-[10px] text-[#5b646f]">{entry.resource_id.slice(0, 8)}</span>
+                      <span className="ml-1.5 font-mono text-[10px] text-[#5b646f]">#{entry.resource_id.slice(0, 8)}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-[11px] text-[#5b646f]">
@@ -160,17 +233,17 @@ export function AuditPage() {
 
       <AdminModal
         open={selected !== null}
-        title={selected ? `Detail Aktivitas · ${selected.action}` : 'Detail Aktivitas'}
+        title={selected ? `Detail · ${describeAction(selected.action)}` : 'Detail Aktivitas'}
         subtitle={selected ? formatDateTime(selected.created_at) : undefined}
         onClose={() => setSelected(null)}
       >
         {selected && (
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1efe9] p-3 dark:bg-white/[0.04]">
-              <div><span className="text-[#5b646f]">Bagian:</span> <strong>{selected.resource_type}</strong></div>
-              <div><span className="text-[#5b646f]">Pelaku:</span> <strong>{ACTOR_LABEL[selected.actor_type] ?? selected.actor_type}</strong></div>
-              <div className="col-span-2"><span className="text-[#5b646f]">Resource ID:</span> <code className="font-mono">{selected.resource_id ?? '-'}</code></div>
-              <div className="col-span-2"><span className="text-[#5b646f]">Request ID:</span> <code className="font-mono">{selected.request_id ?? '-'}</code></div>
+              <div><span className="text-[#5b646f]">Bagian:</span> <strong>{RESOURCE_LABEL[selected.resource_type] ?? selected.resource_type}</strong></div>
+              <div><span className="text-[#5b646f]">Dilakukan oleh:</span> <strong>{ACTOR_LABEL[selected.actor_type] ?? selected.actor_type}</strong></div>
+              <div className="col-span-2"><span className="text-[#5b646f]">Kode teknis (untuk developer):</span> <code className="font-mono">{selected.action}</code></div>
+              <div className="col-span-2"><span className="text-[#5b646f]">Kode laporan (kirim jika ada kendala):</span> <code className="font-mono">{selected.request_id ?? '-'}</code></div>
             </div>
             <div>
               <p className="mb-1 text-[11px] font-semibold text-[#5b646f]">Ringkasan Data</p>

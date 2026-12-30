@@ -362,6 +362,57 @@ export function ArticlesPage() {
         submitting={saving}
         submitLabel={editing ? 'Simpan Artikel' : published ? 'Terbitkan Artikel' : 'Simpan Draf'}
         canProceed={canProceed}
+        previewTitle="Pratinjau Artikel"
+        preview={
+          <article className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            {(image.startsWith('http') || image.startsWith('/')) ? (
+              <img src={image} alt={title || 'Sampul artikel'} className="h-44 w-full object-cover" />
+            ) : (
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+                <Newspaper className="h-6 w-6 opacity-60" />
+                <span className="text-[11px]">{image ? `Foto bawaan: ${image}` : 'Belum ada foto sampul'}</span>
+              </div>
+            )}
+            <div className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
+                <span className="rounded-full bg-[#e6f4ed] px-2.5 py-0.5 font-semibold text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                  {category.trim() || 'Kategori'}
+                </span>
+                <span className="text-[#5b646f] dark:text-zinc-400">
+                  {date || todayWibDate()} · {readingMinutes || estimatedMinutes} mnt baca
+                </span>
+                <span className="rounded-full bg-[#faefe6] px-2 py-0.5 font-semibold text-[#9a5226] dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
+                  {published ? 'Publik' : 'Draf'}
+                </span>
+              </div>
+              <h4 className="font-[family-name:var(--font-display)] text-base leading-snug font-bold">
+                {title.trim() || 'Judul artikel akan tampil di sini'}
+              </h4>
+              {excerpt.trim() && (
+                <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/80">{excerpt}</p>
+              )}
+              <div className="space-y-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.08]">
+                {blocks.filter((b) => b.text.trim()).length === 0 ? (
+                  <p className="text-[11px] italic text-[#5b646f]">Isi paragraf dan subjudul akan muncul langsung saat Anda mengetik.</p>
+                ) : (
+                  blocks
+                    .filter((b) => b.text.trim())
+                    .map((b, i) =>
+                      b.type === 'heading' ? (
+                        <h5 key={i} className="pt-1 text-xs font-bold text-[#1d242c] dark:text-white">
+                          {b.text}
+                        </h5>
+                      ) : (
+                        <p key={i} className="text-[11.5px] leading-relaxed text-[#334155] dark:text-zinc-300">
+                          {b.text}
+                        </p>
+                      ),
+                    )
+                )}
+              </div>
+            </div>
+          </article>
+        }
       >
         <DraftStatusBar
           savedAt={draftSavedAt}

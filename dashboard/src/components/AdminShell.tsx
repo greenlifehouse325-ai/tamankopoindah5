@@ -350,11 +350,11 @@ export function AdminShell({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={toggleTheme}
+                  onClick={(e) => toggleTheme(e)}
                   aria-label="Ganti tema"
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/70 transition hover:bg-white/15 hover:text-white"
                 >
-                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {isDark ? <Sun key="sun-e" className="animate-theme-icon h-4 w-4" /> : <Moon key="moon-e" className="animate-theme-icon h-4 w-4" />}
                 </button>
                 <button
                   type="button"
@@ -378,11 +378,11 @@ export function AdminShell({
               </button>
               <button
                 type="button"
-                onClick={toggleTheme}
+                onClick={(e) => toggleTheme(e)}
                 aria-label="Ganti tema"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
               >
-                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {isDark ? <Sun key="sun-c" className="animate-theme-icon h-4 w-4" /> : <Moon key="moon-c" className="animate-theme-icon h-4 w-4" />}
               </button>
               <button
                 type="button"
@@ -488,18 +488,36 @@ export function AdminShell({
         <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">
           {children}
           <footer
-            className={`mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-xs ${
+            className={`mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-xs ${
               isDark
-                ? 'border-white/[0.08] bg-[#141619]/80 text-zinc-400'
-                : 'border-black/[0.07] bg-white/80 text-[#5b646f]'
+                ? 'border-white/[0.08] bg-[#141619]/85 text-zinc-400'
+                : 'border-black/[0.07] bg-white/85 text-[#5b646f]'
             }`}
           >
             <div>
               <p className={`font-semibold ${isDark ? 'text-zinc-100' : 'text-[#1d242c]'}`}>
-                Dokumentasi Panel Admin Taman Kopo Indah
+                Buku Panduan Admin &amp; Bantuan Developer
               </p>
-              <p className="mt-0.5 text-[11px]">
-                Panduan singkat format file, langkah menerbitkan perubahan, dan arti pesan kendala umum.
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                <span>Developer: <strong className={isDark ? 'text-zinc-200' : 'text-[#1d242c]'}>Arief Fajar</strong></span>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="https://wa.me/628814554581"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]"
+                >
+                  WA 0881-4554-581
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="https://instagram.com/arief.fajr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#c4713b] hover:underline dark:text-[#f1b687]"
+                >
+                  IG @arief.fajr
+                </a>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -513,7 +531,7 @@ export function AdminShell({
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                Baca Dokumentasi
+                Baca Dokumentasi Admin
               </button>
               <button
                 type="button"
@@ -635,59 +653,120 @@ export function AdminShell({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`animate-modal-in flex max-h-[84vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border shadow-2xl ${
+            className={`animate-modal-in flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border shadow-2xl ${
               isDark ? 'border-white/10 bg-[#141619] text-zinc-100' : 'border-black/10 bg-white text-[#1d242c]'
             }`}
           >
             <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] px-6 py-4 dark:border-white/[0.08]">
               <div>
                 <p className="text-[11px] font-semibold tracking-wide text-[#1b7f52] uppercase dark:text-[#34d399]">
-                  Dokumentasi Operator
+                  Buku Panduan Admin
                 </p>
-                <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold">
-                  Panduan Penggunaan &amp; Pesan Error
+                <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold sm:text-xl">
+                  Dokumentasi Penggunaan, Arti Log &amp; Kontak Developer
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDocOpen(false)}
-                className="cursor-pointer rounded-full bg-[#f1efe9] px-3 py-1.5 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:bg-white/10 dark:text-white"
+                className="cursor-pointer rounded-full bg-[#f1efe9] px-3.5 py-1.5 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:bg-white/10 dark:text-white"
               >
                 Tutup
               </button>
             </div>
-            <div className="space-y-4 overflow-y-auto px-6 py-5 text-xs leading-relaxed">
+            <div className="space-y-5 overflow-y-auto px-6 py-5 text-xs leading-relaxed">
               <section>
-                <h4 className="font-bold">1. Format File yang Didukung</h4>
+                <h4 className="text-sm font-bold">1. Alur Kerja Harian (Anti-Lupa)</h4>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
+                  <li>Saat memilih foto/video/PDF di formulir mana pun, Anda bisa langsung memakai tab <strong>Upload Baru</strong> tanpa menutup formulir.</li>
+                  <li>Semua ketikan otomatis tersimpan sebagai <strong>draf lokal</strong> (auto-save) di perangkat ini. Bila browser tertutup, buka kembali menunya lalu klik <strong>Lanjutkan Draf</strong>.</li>
+                  <li>Periksa tampilan di panel <strong>Pratinjau</strong> di sebelah kanan formulir sebelum menekan simpan.</li>
+                  <li>Buka menu <strong>Ringkasan</strong> untuk melihat pengingat bila masih ada draf, item belum diterbitkan, atau file menunggu verifikasi.</li>
+                </ol>
+              </section>
+
+              <section>
+                <h4 className="text-sm font-bold">2. Arti Istilah di Dashboard (Bahasa Sederhana)</h4>
+                <ul className="mt-1.5 grid gap-1.5 text-[#5b646f] sm:grid-cols-2 dark:text-zinc-300">
+                  <li><strong>Nama Tautan / Alamat URL (sebelumnya Slug):</strong> bagian alamat halaman website (misalnya <code>/cluster/gardenville</code>). Dibuat otomatis dari judul, jadi tidak perlu diubah kecuali perlu.</li>
+                  <li><strong>Draf vs Publik:</strong> <em>Draf</em> hanya terlihat oleh admin di dashboard; <em>Publik</em> langsung tayang untuk pengunjung website.</li>
+                  <li><strong>File 3D Utama vs Versi Ringan:</strong> file utama adalah bentuk 3D asli dari tim desain; versi ringan adalah versi hemat ukuran supaya cepat dibuka di HP.</li>
+                  <li><strong>Cahaya &amp; Suasana 3D:</strong> gambar pendukung agar pencahayaan pagi/sore/malam di tur 3D terlihat lebih nyata.</li>
+                  <li><strong>Pengalihan Alamat (Redirect):</strong> mengarahkan pengunjung dari link lama ke link baru supaya tidak muncul halaman kosong.</li>
+                  <li><strong>Kode Laporan:</strong> nomor unik catatan saat terjadi kendala. Kirim nomor ini ke developer jika butuh pengecekan cepat.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h4 className="text-sm font-bold">3. Format File yang Didukung</h4>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li><strong>Foto, Banner Hero, Denah, Tekstur 3D:</strong> JPG, PNG, WebP, atau AVIF.</li>
-                  <li><strong>Brosur PDF:</strong> hanya file PDF (.pdf). Dokumen Word (.docx/.doc) atau Excel harus diekspor ke PDF terlebih dahulu.</li>
+                  <li><strong>Foto, Banner Hero, Denah, Tekstur 3D:</strong> JPG, PNG, WebP, atau AVIF (disarankan WebP/JPG di bawah 2 MB).</li>
+                  <li><strong>Brosur PDF:</strong> hanya file <code>.pdf</code>. File Word (<code>.docx/.doc</code>) atau Excel wajib diekspor ke PDF terlebih dahulu. Untuk sampul brosur, isi kolom <em>Poster / Gambar Sampul</em>.</li>
                   <li><strong>Video:</strong> MP4, WebM, atau MOV (disarankan MP4 H.264).</li>
-                  <li><strong>Model 3D:</strong> .bin, .glb, .gltf, serta .packed.bin/.gz khusus tur 3D.</li>
+                  <li><strong>Model 3D:</strong> <code>.bin</code>, <code>.glb</code>, <code>.gltf</code>, atau <code>.packed.bin/.gz</code> khusus tur 3D.</li>
                   <li><strong>Batas ukuran:</strong> maksimal 250 MB per file dan tidak boleh kosong.</li>
                 </ul>
               </section>
+
               <section>
-                <h4 className="font-bold">2. Alur Mengubah Konten Website</h4>
-                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li>Unggah foto atau dokumen terlebih dahulu melalui menu <strong>Foto &amp; File</strong>.</li>
-                  <li>Buka menu konten terkait (<strong>Klaster &amp; Rumah</strong>, <strong>Fasilitas</strong>, <strong>Berita &amp; Promo</strong>, dll.) lalu simpan perubahan.</li>
-                  <li>Website utama memuat pembaruan secara otomatis dari database tanpa perlu membangun ulang manual.</li>
-                </ol>
+                <h4 className="text-sm font-bold">4. Arti Pesan di Riwayat Aktivitas (Log)</h4>
+                <div className="mt-2 overflow-x-auto rounded-xl border border-black/[0.07] dark:border-white/10">
+                  <table className="w-full text-left text-[11.5px]">
+                    <thead className="bg-[#f7f6f2] dark:bg-white/[0.04]">
+                      <tr>
+                        <th className="px-3 py-2 font-semibold">Warna / Pesan Log</th>
+                        <th className="px-3 py-2 font-semibold">Artinya</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/[0.05] text-[#5b646f] dark:divide-white/[0.06] dark:text-zinc-300">
+                      <tr><td className="px-3 py-2 font-semibold text-[#16603f] dark:text-[#34d399]">Hijau · Berhasil masuk / Tambah / Terbitkan</td><td className="px-3 py-2">Aktivitas normal dan berhasil disimpan atau ditayangkan ke website.</td></tr>
+                      <tr><td className="px-3 py-2 font-semibold text-[#9a5226] dark:text-[#f1b687]">Kuning · Mengubah data</td><td className="px-3 py-2">Admin memperbarui info yang sudah ada (klaster, artikel, kontak, atau urutan).</td></tr>
+                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Menghapus data</td><td className="px-3 py-2">Ada data atau file yang dihapus. Periksa pelaku &amp; waktunya jika dirasa tidak disengaja.</td></tr>
+                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Gagal masuk / Akun dikunci 15 mnt</td><td className="px-3 py-2">Ada percobaan salah kata sandi berulang. Sistem mengunci sementara agar akun tetap aman.</td></tr>
+                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Peringatan sesi lama dipakai ulang</td><td className="px-3 py-2">Indikasi sesi login lama digunakan kembali. Segera ganti kata sandi dan hubungi developer.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </section>
+
               <section>
-                <h4 className="font-bold">3. Arti Pesan Kendala Umum</h4>
+                <h4 className="text-sm font-bold">5. Arti Pesan Error Umum &amp; Solusinya</h4>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li><strong>File tidak bisa diunggah ke pilihan ini:</strong> jenis file berbeda dari kategori yang dipilih (misalnya file Word dipilih pada Brosur PDF).</li>
-                  <li><strong>Isi file tidak cocok / rusak:</strong> file asli berbeda dengan ekstensinya atau sempat terpotong saat disimpan. Ekspor ulang file dari aplikasi aslinya.</li>
-                  <li><strong>Sesi masuk berakhir:</strong> sistem otomatis mengamankan akun setelah lama tidak aktif; cukup login kembali.</li>
+                  <li><strong>File tidak bisa diunggah ke pilihan ini:</strong> jenis file tidak cocok (misalnya file Word dipilih pada Brosur PDF). Ekspor ke PDF dulu atau pilih kategori yang sesuai.</li>
+                  <li><strong>Isi file tidak cocok / rusak:</strong> file hasil ganti nama ekstensi atau file terpotong. Ekspor ulang dari aplikasi aslinya.</li>
+                  <li><strong>Sesi masuk berakhir:</strong> akun otomatis keluar karena lama tidak aktif. Cukup login kembali.</li>
                   <li><strong>Terlalu banyak percobaan:</strong> tunggu sekitar 1 menit lalu coba ulangi tindakan Anda.</li>
                 </ul>
               </section>
-              <section>
-                <h4 className="font-bold">4. Pintasan Keyboard</h4>
-                <p className="mt-1 text-[#5b646f] dark:text-zinc-300">
-                  Tekan <strong>Ctrl + K</strong> untuk membuka pencarian cepat menu, dan <strong>Esc</strong> untuk menutup jendela pop-up.
+
+              <section className="rounded-2xl border border-[#1b7f52]/20 bg-[#e6f4ed]/70 p-4 dark:border-[#34d399]/25 dark:bg-[#34d399]/10">
+                <h4 className="text-sm font-bold text-[#144c33] dark:text-[#a8edd0]">6. Kontak Developer &amp; Bantuan Teknis</h4>
+                <p className="mt-1 text-[#21593d] dark:text-zinc-200">
+                  Jika ada bug, error yang tidak dipahami, lupa kata sandi, atau butuh fitur baru, hubungi:
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-full bg-white px-3.5 py-1.5 font-bold text-[#1d242c] shadow-xs dark:bg-[#1c1f24] dark:text-white">
+                    Arief Fajar
+                  </span>
+                  <a
+                    href="https://wa.me/628814554581"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1b7f52] px-4 py-1.5 font-semibold text-white hover:bg-[#166843] dark:bg-[#34d399] dark:text-[#111316]"
+                  >
+                    WhatsApp: 0881-4554-581
+                  </a>
+                  <a
+                    href="https://instagram.com/arief.fajr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#c4713b] px-4 py-1.5 font-semibold text-white hover:bg-[#a85f30]"
+                  >
+                    Instagram: @arief.fajr
+                  </a>
+                </div>
+                <p className="mt-2.5 text-[11px] text-[#21593d]/85 dark:text-zinc-300">
+                  Tip: sertakan screenshot layar serta <strong>Waktu</strong> / <strong>Kode Laporan</strong> dari menu Riwayat Aktivitas agar masalah cepat ditangani.
                 </p>
               </section>
             </div>

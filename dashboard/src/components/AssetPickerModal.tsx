@@ -1,8 +1,32 @@
-import { Check, FileText, Film, HardDrive, Image as ImageIcon, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Check, Eye, FileText, Film, HardDrive, Image as ImageIcon, Loader2, Search, UploadCloud } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { useAdmin } from '../lib/admin-context';
 import { apiFetch, assetPublicUrl, formatBytes } from '../lib/api';
-import type { AssetKind, AssetRecord, CursorPage } from '../lib/types';
+import {
+  ASSET_FORMAT_META,
+  toFriendlyErrorMessage,
+  validateUploadFileClient,
+} from '../lib/error-messages';
+import type { AssetKind, AssetRecord, CursorPage, PresignUploadResponse } from '../lib/types';
 import { AdminModal } from './AdminModal';
+
+function inferMime(file: File): string {
+  const normalized = file.type.split(';')[0].trim().toLowerCase();
+  if (normalized) return normalized;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.glb')) return 'model/gltf-binary';
+  if (lower.endsWith('.gltf')) return 'model/gltf+json';
+  if (lower.endsWith('.gz')) return 'application/gzip';
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.mp4')) return 'video/mp4';
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  return 'application/octet-stream';
+}
 
 export function AssetPickerModal({
   open,
@@ -19,9 +43,44 @@ export function AssetPickerModal({
   onSelect: (asset: AssetRecord, publicUrl: string) => void;
   onClose: () => void;
 }) {
+  const { hasPermission, showToast, refreshStats } = useAdmin();
+  const canUpload = hasPermission('media:write');
+  const kindChoices: AssetKind[] = allowedKinds?.length
+    ? allowedKinds
+    : ['image', 'hero', 'floorplan', 'pdf', 'video'];
+
+  const [mode, setMode] = useState<'browse' | 'upload'>('browse');
   const [items, setItems] = useState<AssetRecord[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Quick inline upload state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadKind, setUploadKind] = useState<AssetKind>(kindChoices[0]);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadStage, setUploadStage] = useState<'idle' | 'presign' | 'put' | 'verify'>('idle');
+
+  useEffect(() => {
+    if (!open) return;
+    setMode('browse');
+    setUploadKind(allowedKinds?.[0] ?? 'image');
+    setFile(null);
+    setUploadError(null);
+    setUploadStage('idle');
+  }, [open, allowedKinds]);
+
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/')) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,41 +103,265 @@ export function AssetPickerModal({
   }, [allowedKinds, query]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || mode !== 'browse') return;
     const timer = window.setTimeout(() => void load(), 150);
     return () => window.clearTimeout(timer);
-  }, [open, load]);
+  }, [open, mode, load]);
 
   const isImageAsset = (a: AssetRecord) =>
     a.mime_type.startsWith('image/') && !a.object_key.startsWith('cctv/');
+
+  const pickFile = (picked: File | null) => {
+    setUploadError(null);
+    if (!picked) {
+      setFile(null);
+      return;
+    }
+    const err = validateUploadFileClient(uploadKind, picked, inferMime(picked));
+    if (err) {
+      setFile(null);
+      setUploadError(err);
+      showToast(err, 'error');
+      return;
+    }
+    setFile(picked);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    pickFile(e.dataTransfer.files?.[0] ?? null);
+  };
+
+  const handleQuickUpload = async () => {
+    if (!file) {
+      setUploadError('Pilih file terlebih dahulu.');
+      return;
+    }
+    const mimeType = inferMime(file);
+    const err = validateUploadFileClient(uploadKind, file, mimeType);
+    if (err) {
+      setUploadError(err);
+      showToast(err, 'error');
+      return;
+    }
+    setUploadError(null);
+    try {
+      setUploadStage('presign');
+      const presign = await apiFetch<PresignUploadResponse>('/api/v1/admin/media/presign-upload', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: uploadKind,
+          filename: file.name,
+          mime_type: mimeType,
+          size_bytes: file.size,
+        }),
+      });
+      if (!(presign.upload_url.startsWith('https://') || presign.upload_url.startsWith('http://') || presign.upload_url.startsWith('/'))) {
+        throw new Error('Skema URL upload tidak diizinkan.');
+      }
+
+      setUploadStage('put');
+      const putRes = await fetch(presign.upload_url, {
+        method: 'PUT',
+        headers: { 'Content-Type': mimeType },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Upload ke storage gagal (HTTP ${putRes.status}).`);
+      }
+
+      setUploadStage('verify');
+      const completed = await apiFetch<{ asset: AssetRecord }>(
+        `/api/v1/admin/media/${presign.asset.id}/complete`,
+        { method: 'POST', body: '{}' },
+      );
+      const finalAsset = completed?.asset ?? { ...presign.asset, status: 'active' as const };
+      showToast(`"${file.name}" berhasil diunggah dan langsung dipilih.`);
+      void refreshStats();
+      onSelect(finalAsset, assetPublicUrl(finalAsset.object_key));
+      onClose();
+    } catch (e) {
+      const friendly = e instanceof Error ? toFriendlyErrorMessage(e.message) : 'File belum berhasil diunggah.';
+      setUploadError(friendly);
+      showToast(friendly, 'error');
+    } finally {
+      setUploadStage('idle');
+    }
+  };
+
+  const activeMeta = ASSET_FORMAT_META[uploadKind];
+  const uploading = uploadStage !== 'idle';
+  const stageText = {
+    idle: 'Upload & Langsung Pilih',
+    presign: 'Menyiapkan tautan upload...',
+    put: 'Mengirim file...',
+    verify: 'Memeriksa file...',
+  }[uploadStage];
 
   return (
     <AdminModal
       open={open}
       title={title}
-      subtitle="Pilih file aktif dari pustaka media agar langsung terhubung tanpa mengetik kode."
+      subtitle="Pilih file yang sudah ada atau langsung unggah file baru tanpa meninggalkan formulir ini."
       onClose={onClose}
-      maxWidth="max-w-3xl"
+      maxWidth="max-w-4xl"
+      busy={uploading}
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2 rounded-xl border border-black/10 bg-[#f1efe9] px-3.5 py-2 dark:border-white/12 dark:bg-[#1c1f24]">
-          <Search className="h-4 w-4 text-[#5b646f]" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama file..."
-            className="w-full bg-transparent text-xs outline-none"
-          />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-full bg-[#f1efe9] p-1 dark:bg-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => setMode('browse')}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                mode === 'browse'
+                  ? 'bg-[#1d242c] text-white dark:bg-[#eceae4] dark:text-[#1d242c]'
+                  : 'text-[#5b646f] hover:text-[#1d242c] dark:text-zinc-300'
+              }`}
+            >
+              Pustaka File
+            </button>
+            {canUpload && (
+              <button
+                type="button"
+                onClick={() => setMode('upload')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  mode === 'upload'
+                    ? 'bg-[#1b7f52] text-white dark:bg-[#34d399] dark:text-[#111316]'
+                    : 'text-[#1b7f52] hover:bg-[#e6f4ed] dark:text-[#34d399] dark:hover:bg-white/10'
+                }`}
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                Upload Baru
+              </button>
+            )}
+          </div>
+
+          {mode === 'browse' && (
+            <div className="flex flex-1 items-center gap-2 rounded-full border border-black/10 bg-[#f1efe9] px-3.5 py-2 sm:max-w-xs dark:border-white/12 dark:bg-[#1c1f24]">
+              <Search className="h-4 w-4 shrink-0 text-[#5b646f]" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari nama file..."
+                className="w-full bg-transparent text-xs outline-none"
+              />
+            </div>
+          )}
         </div>
 
-        {loading ? (
-          <p className="py-10 text-center text-xs text-[#5b646f]">Memuat pustaka file...</p>
+        {mode === 'upload' ? (
+          <div className="space-y-4 rounded-2xl border border-black/[0.08] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-white/[0.03]">
+            {kindChoices.length > 1 && (
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">Jenis file</label>
+                <select
+                  value={uploadKind}
+                  onChange={(e) => {
+                    setUploadKind(e.target.value as AssetKind);
+                    setFile(null);
+                    setUploadError(null);
+                  }}
+                  className="w-full max-w-xs rounded-lg border border-black/12 bg-white px-3 py-2 text-xs outline-none dark:border-white/15 dark:bg-[#1c1f24]"
+                >
+                  {kindChoices.map((k) => (
+                    <option key={k} value={k}>
+                      {ASSET_FORMAT_META[k].label} ({ASSET_FORMAT_META[k].acceptedText})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
+                dragging
+                  ? 'border-[#1b7f52] bg-[#e6f4ed] dark:bg-[#34d399]/10'
+                  : 'border-black/15 bg-white hover:border-[#1b7f52]/60 dark:border-white/15 dark:bg-[#141619]'
+              }`}
+            >
+              {previewUrl ? (
+                <img src={previewUrl} alt="Pratinjau file" className="h-28 w-auto rounded-xl object-cover shadow-sm" />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                  <UploadCloud className="h-6 w-6" />
+                </div>
+              )}
+              <div>
+                <p className="text-sm font-semibold">
+                  {file ? file.name : `Tarik file ${activeMeta.label} ke sini atau klik untuk memilih`}
+                </p>
+                <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  {file
+                    ? `${formatBytes(file.size)} · Siap diunggah & langsung dipilih`
+                    : `Format diterima: ${activeMeta.acceptedText} · Maks. 250 MB`}
+                </p>
+                {!file && <p className="mt-1 text-[11px] text-[#5b646f] dark:text-zinc-400">{activeMeta.exampleTip}</p>}
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={activeMeta.acceptAttr}
+                className="hidden"
+                onChange={(e) => {
+                  pickFile(e.target.files?.[0] ?? null);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
+            {uploadError && (
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200">
+                {uploadError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => setMode('browse')}
+                className="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold text-[#5b646f] hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10"
+              >
+                Kembali ke Pustaka
+              </button>
+              <button
+                type="button"
+                disabled={!file || uploading}
+                onClick={() => void handleQuickUpload()}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#1b7f52] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#166843] disabled:opacity-45 dark:bg-[#34d399] dark:text-[#111316]"
+              >
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+                {stageText}
+              </button>
+            </div>
+          </div>
+        ) : loading ? (
+          <p className="py-12 text-center text-xs text-[#5b646f]">Memuat pustaka file...</p>
         ) : items.length === 0 ? (
-          <p className="rounded-xl bg-[#f1efe9] py-10 text-center text-xs text-[#5b646f] dark:bg-white/[0.04]">
-            Belum ada file aktif yang cocok. Unggah terlebih dahulu di menu Foto &amp; File.
-          </p>
+          <div className="rounded-2xl bg-[#f1efe9] px-6 py-10 text-center dark:bg-white/[0.04]">
+            <p className="text-xs text-[#5b646f]">Belum ada file aktif yang cocok.</p>
+            {canUpload && (
+              <button
+                type="button"
+                onClick={() => setMode('upload')}
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1b7f52] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166843] dark:bg-[#34d399] dark:text-[#111316]"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                Upload File Baru Sekarang
+              </button>
+            )}
+          </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {items.map((asset) => {
               const url = assetPublicUrl(asset.object_key);
               const selected = selectedId === asset.id;
@@ -96,7 +379,7 @@ export function AssetPickerModal({
                       : 'border-black/10 hover:border-[#1d242c]/40 dark:border-white/12 dark:hover:border-white/30'
                   }`}
                 >
-                  <div className="relative flex h-24 w-full items-center justify-center bg-[#eae7df] dark:bg-[#232730]">
+                  <div className="relative flex h-28 w-full items-center justify-center bg-[#eae7df] dark:bg-[#232730]">
                     {isImageAsset(asset) ? (
                       <img
                         src={url}
@@ -105,19 +388,22 @@ export function AssetPickerModal({
                         className="h-full w-full object-cover"
                       />
                     ) : asset.kind === 'pdf' ? (
-                      <FileText className="h-7 w-7 text-[#c4713b]" />
+                      <FileText className="h-8 w-8 text-[#c4713b]" />
                     ) : asset.kind === 'video' ? (
-                      <Film className="h-7 w-7 text-[#1b7f52]" />
+                      <Film className="h-8 w-8 text-[#1b7f52]" />
                     ) : asset.kind.startsWith('image') ? (
-                      <ImageIcon className="h-7 w-7 text-[#5b646f]" />
+                      <ImageIcon className="h-8 w-8 text-[#5b646f]" />
                     ) : (
-                      <HardDrive className="h-7 w-7 text-[#5b646f]" />
+                      <HardDrive className="h-8 w-8 text-[#5b646f]" />
                     )}
                     {selected && (
                       <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1b7f52] text-white">
                         <Check className="h-3 w-3" />
                       </span>
                     )}
+                    <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 hidden items-center justify-center gap-1 rounded-md bg-black/65 py-0.5 text-[10px] font-medium text-white group-hover:flex">
+                      <Eye className="h-3 w-3" /> Pilih
+                    </span>
                   </div>
                   <div className="p-2">
                     <p className="truncate text-[11px] font-semibold">{asset.original_filename}</p>

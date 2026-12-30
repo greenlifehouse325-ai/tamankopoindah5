@@ -113,13 +113,13 @@ export function LoginPage() {
             </span>
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={(e) => toggleTheme(e)}
               aria-label="Ganti tema"
               className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition ${
                 isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white text-[#121417] shadow-xs hover:bg-[#e8eaee]'
               }`}
             >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun key="sun-l" className="animate-theme-icon h-4 w-4" /> : <Moon key="moon-l" className="animate-theme-icon h-4 w-4" />}
             </button>
           </div>
 

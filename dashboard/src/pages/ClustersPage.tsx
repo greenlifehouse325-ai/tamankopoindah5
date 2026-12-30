@@ -548,7 +548,7 @@ export function ClustersPage() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Cari nama atau slug klaster..."
+        searchPlaceholder="Cari nama klaster..."
         activeTab={tab}
         onTabChange={setTab}
         tabs={[
@@ -723,6 +723,45 @@ export function ClustersPage() {
         submitting={saving}
         submitLabel={editingCluster ? 'Simpan Perubahan' : 'Simpan Klaster'}
         canProceed={clusterCanProceed}
+        previewTitle="Pratinjau Kartu Klaster"
+        preview={
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            {(cHero.startsWith('http') || cHero.startsWith('/')) ? (
+              <img src={cHero} alt={cName || 'Foto klaster'} className="h-44 w-full object-cover" />
+            ) : (
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+                <Building2 className="h-6 w-6 opacity-60" />
+                <span className="text-[11px]">{cHero ? `Foto bawaan: ${cHero}` : 'Belum ada gambar utama'}</span>
+              </div>
+            )}
+            <div className="space-y-2.5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10.5px] font-semibold text-[#1b7f52] uppercase dark:text-[#34d399]">
+                  {cCat === 'commercial' ? 'Komersial' : 'Hunian'}
+                </span>
+                <StatusPill label={cPublished ? 'Publik' : 'Draf'} tone={cPublished ? 'green' : 'amber'} />
+              </div>
+              <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                {cName.trim() || 'Nama Klaster'}
+              </h4>
+              <p className="text-xs font-medium text-[#5b646f] dark:text-zinc-300">
+                {cTagline.trim() || 'Tagline singkat klaster'}
+              </p>
+              <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-400">
+                {cDesc.trim() || 'Deskripsi lengkap klaster akan muncul di sini.'}
+              </p>
+              {cFeatures.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
+                  {cFeatures.map((feat) => (
+                    <span key={feat} className="rounded-full bg-[#e6f4ed] px-2.5 py-0.5 text-[10.5px] font-medium text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                      {feat}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        }
       >
         <DraftStatusBar
           savedAt={cDraftSavedAt}
@@ -946,6 +985,39 @@ export function ClustersPage() {
         submitting={saving}
         submitLabel={unitModal?.unit ? 'Simpan Unit' : 'Tambahkan Unit'}
         canProceed={unitCanProceed}
+        previewTitle="Pratinjau Kartu Tipe Unit"
+        preview={
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+            {(uImage.startsWith('http') || uImage.startsWith('/')) ? (
+              <img src={uImage} alt={uName || 'Foto unit'} className="h-44 w-full object-cover" />
+            ) : (
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+                <Home className="h-6 w-6 opacity-60" />
+                <span className="text-[11px]">{uImage ? `Foto bawaan: ${uImage}` : 'Belum ada foto unit'}</span>
+              </div>
+            )}
+            <div className="space-y-2.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                  {uName.trim() || 'Nama Tipe Unit'}
+                </h4>
+                <StatusPill label={uSold ? 'Terjual' : 'Tersedia'} tone={uSold ? 'rose' : 'green'} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1efe9] p-3 text-xs tabular-nums dark:bg-white/[0.04]">
+                <div><span className="block text-[10px] text-[#5b646f]">Bangunan</span><strong>{uBuildingLabel || uBuilding || '-'} m²</strong></div>
+                <div><span className="block text-[10px] text-[#5b646f]">Tanah</span><strong>{uLandLabel || uLand || '-'} m²</strong></div>
+                <div><span className="block text-[10px] text-[#5b646f]">Kamar</span><strong>{uBedsLabel || uBeds} KT · {uBathsLabel || uBaths} KM</strong></div>
+                <div><span className="block text-[10px] text-[#5b646f]">Parkir &amp; Lantai</span><strong>{uCars} mobil · {uFloors} lt</strong></div>
+              </div>
+              {uPriceLabel.trim() && (
+                <p className="text-xs font-bold text-[#1b7f52] dark:text-[#34d399]">{uPriceLabel}</p>
+              )}
+              {uNote.trim() && (
+                <p className="text-[11.5px] leading-relaxed text-[#5b646f] dark:text-zinc-400">{uNote}</p>
+              )}
+            </div>
+          </div>
+        }
       >
         <DraftStatusBar
           savedAt={uDraftSavedAt}

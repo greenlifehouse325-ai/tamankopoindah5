@@ -34,7 +34,7 @@ interface AdminContextValue {
   user: AuthPrincipal | null;
   authReady: boolean;
   isDark: boolean;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: { clientX: number; clientY: number }) => void;
   setDarkTheme: (val: boolean) => void;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -210,12 +210,73 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const toggleTheme = useCallback(
+    (origin?: { clientX: number; clientY: number }) => {
+      const next = !isDark;
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
+
+      const applyImmediate = () => {
+        document.documentElement.classList.toggle('dark', next);
+        setIsDark(next);
+      };
+
+      if (reduced || !doc.startViewTransition) {
+        if (!reduced) {
+          document.documentElement.classList.add('theme-transitioning');
+          window.setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 380);
+        }
+        applyImmediate();
+        return;
+      }
+
+      const x = origin?.clientX ?? window.innerWidth - 60;
+      const y = origin?.clientY ?? 60;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      try {
+        const transition = doc.startViewTransition(() => {
+          applyImmediate();
+        });
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${maxRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 480,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            );
+          })
+          .catch(() => {
+            // Fallback silently if view transition is interrupted.
+          });
+      } catch {
+        applyImmediate();
+      }
+    },
+    [isDark],
+  );
+
   const value = useMemo<AdminContextValue>(
     () => ({
       user,
       authReady,
       isDark,
-      toggleTheme: () => setIsDark((prev) => !prev),
+      toggleTheme,
       setDarkTheme: (val: boolean) => setIsDark(val),
       login,
       logout,
@@ -234,6 +295,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       user,
       authReady,
       isDark,
+      toggleTheme,
       login,
       logout,
       hasPermission,

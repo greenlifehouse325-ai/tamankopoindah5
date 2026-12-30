@@ -45,7 +45,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'heroes', label: 'Hero Halaman' },
   { key: 'pins', label: 'Pin Peta' },
   { key: 'sections', label: 'Bagian Halaman' },
-  { key: 'redirects', label: 'Redirect SEO' },
+  { key: 'redirects', label: 'Pengalihan Alamat' },
 ];
 
 type PickerTarget =
@@ -526,7 +526,7 @@ export function SiteContentPage() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Cari judul, slug, atau path..."
+        searchPlaceholder="Cari judul atau alamat halaman..."
         tabs={TABS}
         activeTab={tab}
         onTabChange={(k) => setTab(k as TabKey)}
@@ -944,7 +944,7 @@ export function SiteContentPage() {
         <form onSubmit={submitDestination} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={label}>Slug Fasilitas</label>
+              <label className={label}>Kode Kategori Fasilitas</label>
               <input className={input} value={dForm.facility_slug} onChange={(e) => setDForm({ ...dForm, facility_slug: e.target.value })} required />
             </div>
             <div>
@@ -1005,7 +1005,7 @@ export function SiteContentPage() {
       <AdminModal open={lModal} title={lId ? 'Ubah Landmark' : 'Tambah Landmark'} onClose={() => setLModal(false)}>
         <form onSubmit={submitLandmark} className="space-y-3">
           <div>
-            <label className={label}>Slug Fasilitas</label>
+            <label className={label}>Kode Kategori Fasilitas</label>
             <input className={input} value={lFacilitySlug} onChange={(e) => setLFacilitySlug(e.target.value)} required />
           </div>
           <div>
@@ -1024,7 +1024,7 @@ export function SiteContentPage() {
             <input className={input} value={lCaption} onChange={(e) => setLCaption(e.target.value)} />
           </div>
           <div>
-            <label className={label}>Daftar Tempat Sekitar (JSON Array)</label>
+            <label className={label}>Daftar Tempat Sekitar (format daftar teknis)</label>
             <textarea className={`${input} min-h-[140px] font-mono text-xs`} value={lNearbyJson} onChange={(e) => setLNearbyJson(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -1042,7 +1042,7 @@ export function SiteContentPage() {
               <input className={input} value={hForm.title} onChange={(e) => setHForm({ ...hForm, title: e.target.value })} required />
             </div>
             <div>
-              <label className={label}>Slug</label>
+              <label className={label}>Nama Tautan (otomatis jika kosong)</label>
               <input className={input} value={hForm.slug} onChange={(e) => setHForm({ ...hForm, slug: e.target.value })} placeholder="otomatis jika kosong" />
             </div>
           </div>
@@ -1059,7 +1059,7 @@ export function SiteContentPage() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className={label}>Slug Video</label>
+              <label className={label}>Nama Tautan Video</label>
               <input className={input} value={hForm.video_slug ?? ''} onChange={(e) => setHForm({ ...hForm, video_slug: e.target.value })} />
             </div>
             <div>
@@ -1167,7 +1167,7 @@ export function SiteContentPage() {
               <input className={input} value={pForm.name} onChange={(e) => setPForm({ ...pForm, name: e.target.value })} required />
             </div>
             <div>
-              <label className={label}>Slug</label>
+              <label className={label}>Nama Tautan (otomatis jika kosong)</label>
               <input className={input} value={pForm.slug} onChange={(e) => setPForm({ ...pForm, slug: e.target.value })} placeholder="otomatis jika kosong" />
             </div>
           </div>
@@ -1223,7 +1223,7 @@ export function SiteContentPage() {
             <input className={input} value={sKey} onChange={(e) => setSKey(e.target.value)} required />
           </div>
           <div>
-            <label className={label}>Data JSON</label>
+            <label className={label}>Isi Data (format teknis)</label>
             <textarea className={`${input} min-h-[200px] font-mono text-xs`} value={sItemsJson} onChange={(e) => setSItemsJson(e.target.value)} required />
           </div>
           <div className="flex justify-end gap-2 pt-2">
