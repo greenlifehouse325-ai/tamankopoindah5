@@ -22,10 +22,10 @@
 }
 
 .dark {
-  --tki-canvas: #090d12;
-  --tki-surface: #11161e;
-  --tki-shell: #0d1218;
-  --tki-shell-elevated: #18202c;
+  --tki-canvas: #05070a;
+  --tki-surface: #0b0f16;
+  --tki-shell: #070a0f;
+  --tki-shell-elevated: #121824;
   --tki-primary: #3b82f6;
   --tki-accent: #38bdf8;
   --tki-warm: #38bdf8;
@@ -33,7 +33,7 @@
   --tki-muted: #94a3b8;
 }
 
-/* Smooth 3D-rendered puffy white clouds background (tiny 10 KB WebP, crisp light & dark) */
+/* Smooth 3D-rendered puffy white clouds background (tiny 10 KB WebP, crisp light & full-dark obsidian) */
 .tki-canvas-bg {
   background-color: #eef6ff;
   background-image: url('/images/sky-clouds-bg.webp');
@@ -44,12 +44,8 @@
 }
 
 .dark .tki-canvas-bg {
-  background-color: #090d12;
-  background-image: url('/images/sky-clouds-dark.webp');
-  background-size: cover;
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-color: #05070a;
+  background-image: none;
 }
 
 html,

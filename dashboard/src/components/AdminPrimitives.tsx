@@ -6,7 +6,7 @@ export function useAdminTheme() {
   const { isDark } = useAdmin();
 
   const card = isDark
-    ? 'border border-white/[0.08] bg-[#11161e] text-[#f8fafc]'
+    ? 'border border-white/[0.08] bg-[#0b0f16] text-[#f8fafc]'
     : 'border border-slate-900/[0.08] bg-white text-[#0f172a] shadow-[0_2px_14px_rgba(15,23,42,0.03)]';
 
   const subtleCard = isDark

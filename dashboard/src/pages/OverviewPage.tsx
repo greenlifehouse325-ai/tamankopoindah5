@@ -337,7 +337,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   }, [loadDetails]);
 
   const panelClass = isDark
-    ? 'border border-white/[0.08] bg-[#11161e]'
+    ? 'border border-white/[0.08] bg-[#0b0f16]'
     : 'border border-slate-900/[0.08] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)]';
 
   const clusterChartData = useMemo(
@@ -364,13 +364,13 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
 
   const compositionData = useMemo(
     () => [
-      { name: 'Rumah', value: stats?.unitsCount ?? 0, color: isDark ? '#f8fafc' : '#0f172a' },
-      { name: 'Berita', value: stats?.articlesCount ?? 0, color: '#2563eb' },
-      { name: 'Tur 3D', value: stats?.models3dCount ?? 0, color: '#0ea5e9' },
-      { name: 'Fasilitas', value: stats?.facilitiesCount ?? 0, color: '#38bdf8' },
-      { name: 'Brosur', value: stats?.brochuresCount ?? 0, color: '#60a5fa' },
-      { name: 'File', value: stats?.assetsCount ?? 0, color: '#0284c7' },
-      { name: 'Klaster', value: stats?.clustersCount ?? 0, color: isDark ? '#475569' : '#cbd5e1' },
+      { name: 'Rumah', route: 'clusters' as RouteKey, value: stats?.unitsCount ?? 0, color: isDark ? '#f8fafc' : '#0f172a' },
+      { name: 'Berita', route: 'articles' as RouteKey, value: stats?.articlesCount ?? 0, color: '#2563eb' },
+      { name: 'Tur 3D', route: 'models3d' as RouteKey, value: stats?.models3dCount ?? 0, color: '#0ea5e9' },
+      { name: 'Fasilitas', route: 'facilities' as RouteKey, value: stats?.facilitiesCount ?? 0, color: '#38bdf8' },
+      { name: 'Brosur', route: 'resources' as RouteKey, value: stats?.brochuresCount ?? 0, color: '#60a5fa' },
+      { name: 'File', route: 'media' as RouteKey, value: stats?.assetsCount ?? 0, color: '#0284c7' },
+      { name: 'Klaster', route: 'clusters' as RouteKey, value: stats?.clustersCount ?? 0, color: isDark ? '#475569' : '#cbd5e1' },
     ],
     [stats, isDark],
   );
@@ -634,25 +634,25 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         <section
           className={`relative overflow-hidden rounded-[24px] xl:col-span-8 ${
             isDark
-              ? 'border border-sky-400/20 bg-[#11161e]/95'
-              : 'border border-sky-200/80 bg-gradient-to-r from-[#e0f2fe] via-[#f0f9ff] to-white shadow-[0_6px_22px_rgba(14,165,233,0.08)]'
+              ? 'border border-white/[0.08] bg-gradient-to-r from-[#0d1f3c] via-[#0d182b] to-[#0b0f16] text-white'
+              : 'border border-slate-200/90 bg-gradient-to-r from-[#0f2447] via-[#1a3a70] via-48% to-white text-white shadow-[0_8px_24px_rgba(15,36,71,0.12)]'
           }`}
         >
           <div className="relative z-10 grid items-center gap-4 px-6 py-5 sm:grid-cols-12">
             <div className="flex flex-col justify-center gap-4 sm:col-span-7">
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <p className="text-xs font-semibold text-sky-200">
                   Ringkasan Eksekutif
                 </p>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-[family-name:var(--font-display)] text-5xl leading-none font-extrabold tracking-tight text-[#0f172a] tabular-nums dark:text-white">
+                  <span className="font-[family-name:var(--font-display)] text-5xl leading-none font-extrabold tracking-tight text-white tabular-nums">
                     {totalUnits}
                   </span>
-                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  <span className="text-sm font-medium text-sky-100/90">
                     unit aktif
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-sky-100/80">
                   {stats?.clustersCount ?? 0} klaster terdaftar · {publishedTotals.published} konten sudah tayang · {stats?.inquiriesNewCount ?? 0} pesan menunggu balasan.
                 </p>
               </div>
@@ -662,9 +662,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('clusters')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0f172a] px-3 text-[11px] font-semibold text-white transition hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-[11px] font-bold text-[#0f2447] transition hover:bg-sky-50"
                   >
-                    <Plus className="h-3 w-3 text-sky-400 dark:text-blue-600" />
+                    <Plus className="h-3 w-3 text-blue-600" />
                     Tambah Klaster
                   </button>
                 )}
@@ -672,9 +672,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('articles')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-3 text-[11px] font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/12 px-3.5 text-[11px] font-semibold text-white transition hover:bg-white/22"
                   >
-                    <Newspaper className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+                    <Newspaper className="h-3 w-3 text-sky-300" />
                     Tulis Berita
                   </button>
                 )}
@@ -682,9 +682,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                   <button
                     type="button"
                     onClick={() => onNavigate('media')}
-                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-3 text-[11px] font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/12 px-3.5 text-[11px] font-semibold text-white transition hover:bg-white/22"
                   >
-                    <HardDrive className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+                    <HardDrive className="h-3 w-3 text-sky-300" />
                     Upload File
                   </button>
                 )}
@@ -692,11 +692,11 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             </div>
 
             <div className="relative flex items-center justify-center sm:col-span-5">
-              <div className="flex w-full max-w-[270px] items-center justify-center rounded-2xl p-1 dark:bg-sky-50/95">
+              <div className="flex w-full max-w-[270px] items-center justify-center p-1">
                 <img
-                  src="/images/dashboard-hero-art.png"
+                  src={isDark ? '/images/dashboard-hero-art-dark.png' : '/images/dashboard-hero-art.png'}
                   alt="Ilustrasi manajemen properti Taman Kopo Indah"
-                  className="h-[156px] w-full object-contain sm:h-[170px]"
+                  className="h-[156px] w-full object-contain sm:h-[172px]"
                 />
               </div>
             </div>
@@ -1005,12 +1005,14 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               {compositionData.map((item) => {
                 const pct = totalEntities > 0 ? Math.round((item.value / totalEntities) * 100) : 0;
                 return (
-                  <div
+                  <button
                     key={item.name}
-                    className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 dark:border-white/[0.06] dark:bg-white/[0.025]"
+                    type="button"
+                    onClick={() => onNavigate(item.route)}
+                    className="group block w-full cursor-pointer rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-left transition hover:border-blue-400 hover:bg-sky-50/70 dark:border-white/[0.06] dark:bg-white/[0.025] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.05]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 font-medium text-slate-700 dark:text-slate-200">
+                      <span className="flex min-w-0 items-center gap-2 font-medium text-slate-700 group-hover:text-blue-700 dark:text-slate-200 dark:group-hover:text-sky-300">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
                         <span className="truncate">{item.name}</span>
                       </span>
@@ -1025,7 +1027,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                         style={{ width: `${pct}%`, backgroundColor: item.color }}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
