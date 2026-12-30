@@ -13,12 +13,14 @@ const subject = place?.name ?? ({
 <section class="tki-team" id="tim" aria-labelledby="team-title">
   <div class="tki-team-row">
     <h2 id="team-title">Tim pemasaran</h2>
-    {(site.marketing ?? []).map(person => (
-      <a href={whatsapp('saya ingin bertanya tentang '+subject+'.',person)} target="_blank" rel="noopener noreferrer">
-        {person.name}
-        <span>WhatsApp <span aria-hidden="true">&#8599;</span></span>
-      </a>
-    ))}
+    <div class="tki-team-links">
+      {(site.marketing ?? []).map(person => (
+        <a href={whatsapp('saya ingin bertanya tentang '+subject+'.',person)} target="_blank" rel="noopener noreferrer">
+          {person.name}
+          <span>WhatsApp <span aria-hidden="true">&#8599;</span></span>
+        </a>
+      ))}
+    </div>
   </div>
 </section>
 <footer class="tki-footer">
