@@ -547,41 +547,23 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               : 'border border-sky-200/80 bg-gradient-to-r from-[#e0f2fe] via-[#f0f9ff] to-white shadow-[0_6px_22px_rgba(14,165,233,0.08)]'
           }`}
         >
-          <div className="relative z-10 grid items-center gap-4 px-6 py-4 sm:grid-cols-12">
-            <div className="flex flex-col justify-between gap-3.5 sm:col-span-7">
-              <div>
+          <div className="relative z-10 grid items-center gap-4 px-6 py-5 sm:grid-cols-12">
+            <div className="flex flex-col justify-center gap-4 sm:col-span-7">
+              <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Ringkasan Eksekutif
                 </p>
-                <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-extrabold tracking-tight text-[#0f172a] tabular-nums dark:text-white">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-[family-name:var(--font-display)] text-5xl leading-none font-extrabold tracking-tight text-[#0f172a] tabular-nums dark:text-white">
                     {totalUnits}
                   </span>
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
                     unit aktif · <strong className="text-blue-700 dark:text-sky-300">{availableUnits} siap jual</strong> · {soldUnits} terjual
                   </span>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-[11px]">
-                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
-                  <p className="text-slate-500 dark:text-slate-400">Belum dibalas</p>
-                  <p className="font-bold text-[#0f172a] tabular-nums dark:text-white">
-                    {stats?.inquiriesNewCount ?? 0} pesan
-                  </p>
-                </div>
-                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
-                  <p className="text-slate-500 dark:text-slate-400">Publikasi</p>
-                  <p className="font-bold text-blue-700 tabular-nums dark:text-sky-300">
-                    {publishedTotals.published}/{publishedTotals.total || 0} tayang
-                  </p>
-                </div>
-                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
-                  <p className="text-slate-500 dark:text-slate-400">Status</p>
-                  <p className="font-bold text-[#0f172a] tabular-nums dark:text-white">
-                    {pendingCount > 0 ? `${pendingCount} tertunda` : 'Sinkron'}
-                  </p>
-                </div>
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {stats?.clustersCount ?? 0} klaster terdaftar · {publishedTotals.published} konten sudah tayang · {stats?.inquiriesNewCount ?? 0} pesan menunggu balasan.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
