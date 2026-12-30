@@ -6,6 +6,7 @@ import { ArticlesPage } from './pages/ArticlesPage';
 import { AuditPage } from './pages/AuditPage';
 import { ClustersPage } from './pages/ClustersPage';
 import { FacilitiesPage } from './pages/FacilitiesPage';
+import { GuidePage } from './pages/GuidePage';
 import { InquiriesPage } from './pages/InquiriesPage';
 import { LoginPage } from './pages/LoginPage';
 import { MediaPage } from './pages/MediaPage';
@@ -39,6 +40,7 @@ const VALID_ROUTES = new Set<RouteKey>([
   'inquiries',
   'audit',
   'settings',
+  'guide',
 ]);
 
 function readHashRoute(): RouteKey {
@@ -103,11 +105,12 @@ function DashboardRouter() {
       {effectiveRoute === 'articles' && <ArticlesPage />}
       {effectiveRoute === 'resources' && <ResourcesPage />}
       {effectiveRoute === 'site-content' && <SiteContentPage />}
-      {effectiveRoute === 'media' && <MediaPage />}
+      {effectiveRoute === 'media' && <MediaPage onNavigate={setRoute} />}
       {effectiveRoute === 'models3d' && <Models3dPage />}
       {effectiveRoute === 'inquiries' && <InquiriesPage />}
       {effectiveRoute === 'audit' && <AuditPage />}
       {effectiveRoute === 'settings' && <SettingsPage />}
+      {effectiveRoute === 'guide' && <GuidePage onNavigate={setRoute} />}
     </AdminShell>
   );
 }

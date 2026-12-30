@@ -43,9 +43,13 @@ interface AdminContextValue {
   refreshStats: () => Promise<DashboardStats | null>;
   publishingWebsite: boolean;
   publishWebsite: () => Promise<boolean>;
+  publishPromptCount: number | null;
+  dismissPublishPrompt: () => void;
   toasts: ToastItem[];
   showToast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: string) => void;
+  clearToasts: () => void;
+  pauseToasts: (paused: boolean) => void;
   confirmDialog: ActiveConfirm | null;
   confirmAction: (opts: ConfirmOptions) => Promise<boolean>;
   resolveConfirm: (accepted: boolean) => void;
@@ -59,10 +63,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [publishingWebsite, setPublishingWebsite] = useState(false);
+  const [publishPromptCount, setPublishPromptCount] = useState<number | null>(null);
+  const prevPendingRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<ActiveConfirm | null>(null);
   const sessionClearedCb = useRef<(() => void) | null>(null);
   const hadUserRef = useRef(false);
+  const toastsPausedRef = useRef(false);
+  const toastTimersRef = useRef<Map<string, { timer: number; remaining: number; startedAt: number }>>(new Map());
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem('tki_dash_theme') === 'dark';
@@ -80,17 +88,60 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [isDark]);
 
-  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, tone, message }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, tone === 'error' ? 6000 : 3800);
-  }, []);
-
   const dismissToast = useCallback((id: string) => {
+    const entry = toastTimersRef.current.get(id);
+    if (entry) {
+      window.clearTimeout(entry.timer);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
+
+  const clearToasts = useCallback(() => {
+    toastTimersRef.current.forEach((entry) => window.clearTimeout(entry.timer));
+    toastTimersRef.current.clear();
+    setToasts([]);
+  }, []);
+
+  const scheduleToastDismiss = useCallback((id: string, delay: number) => {
+    const timer = window.setTimeout(() => {
+      toastTimersRef.current.delete(id);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, Math.max(1200, delay));
+    toastTimersRef.current.set(id, { timer, remaining: delay, startedAt: Date.now() });
+  }, []);
+
+  const pauseToasts = useCallback((paused: boolean) => {
+    if (toastsPausedRef.current === paused) return;
+    toastsPausedRef.current = paused;
+    if (paused) {
+      const now = Date.now();
+      toastTimersRef.current.forEach((entry) => {
+        window.clearTimeout(entry.timer);
+        entry.remaining = Math.max(1500, entry.remaining - (now - entry.startedAt));
+      });
+    } else {
+      const now = Date.now();
+      toastTimersRef.current.forEach((entry, id) => {
+        entry.startedAt = now;
+        entry.timer = window.setTimeout(() => {
+          toastTimersRef.current.delete(id);
+          setToasts((prev) => prev.filter((item) => item.id !== id));
+        }, Math.max(1500, entry.remaining));
+      });
+    }
+  }, []);
+
+  const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const duration = tone === 'error' ? 10_000 : tone === 'info' ? 6_500 : 5_500;
+    setToasts((prev) => [...prev.slice(-5), { id, tone, message }]);
+    if (toastsPausedRef.current) {
+      toastTimersRef.current.set(id, { timer: 0, remaining: duration, startedAt: Date.now() });
+    } else {
+      scheduleToastDismiss(id, duration);
+    }
+  }, [scheduleToastDismiss]);
 
   const confirmAction = useCallback((opts: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
@@ -116,6 +167,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setUnauthorizedHandler(() => {
       const wasLoggedIn = hadUserRef.current;
       hadUserRef.current = false;
+      prevPendingRef.current = null;
+      setPublishPromptCount(null);
       setUser(null);
       setStats(null);
       sessionClearedCb.current?.();
@@ -129,6 +182,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const refreshStats = useCallback(async () => {
     try {
       const data = await apiFetch<DashboardStats>('/api/v1/admin/dashboard/stats');
+      const nextPending = data.syncState?.dirty ? (data.syncState.pending_changes || 1) : 0;
+      if (prevPendingRef.current !== null && nextPending > prevPendingRef.current) {
+        setPublishPromptCount(nextPending);
+      } else if (nextPending === 0) {
+        setPublishPromptCount(null);
+      }
+      prevPendingRef.current = nextPending;
       setStats(data);
       return data;
     } catch (err) {
@@ -141,10 +201,16 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [showToast]);
 
+  const dismissPublishPrompt = useCallback(() => {
+    setPublishPromptCount(null);
+  }, []);
+
   const publishWebsite = useCallback(async () => {
     setPublishingWebsite(true);
     try {
       await apiFetch('/api/v1/admin/sync/publish', { method: 'POST', body: '{}' });
+      setPublishPromptCount(null);
+      prevPendingRef.current = 0;
       showToast('Perubahan berhasil diterbitkan ke website.');
       await refreshStats();
       return true;
@@ -303,9 +369,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       refreshStats,
       publishingWebsite,
       publishWebsite,
+      publishPromptCount,
+      dismissPublishPrompt,
       toasts,
       showToast,
       dismissToast,
+      clearToasts,
+      pauseToasts,
       confirmDialog,
       confirmAction,
       resolveConfirm,
@@ -323,9 +393,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       refreshStats,
       publishingWebsite,
       publishWebsite,
+      publishPromptCount,
+      dismissPublishPrompt,
       toasts,
       showToast,
       dismissToast,
+      clearToasts,
+      pauseToasts,
       confirmDialog,
       confirmAction,
       resolveConfirm,

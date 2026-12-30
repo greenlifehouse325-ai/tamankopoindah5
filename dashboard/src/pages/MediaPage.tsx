@@ -12,10 +12,12 @@ import {
   PackageCheck,
   RefreshCw,
   Trash2,
+  Undo2,
   UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { PageHeader, SearchFilterBar, StatusPill, useAdminTheme } from '../components/AdminPrimitives';
+import type { RouteKey } from '../components/AdminShell';
 import { useAdmin } from '../lib/admin-context';
 import { apiFetch, assetPublicUrl, formatBytes, formatDateTime } from '../lib/api';
 import {
@@ -83,7 +85,7 @@ function inferMime(file: File): string {
   return 'application/octet-stream';
 }
 
-export function MediaPage() {
+export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => void }) {
   const { showToast, confirmAction, refreshStats, hasPermission } = useAdmin();
   const { card } = useAdminTheme();
   const canWrite = hasPermission('media:write');
@@ -97,6 +99,7 @@ export function MediaPage() {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [kind, setKind] = useState<AssetKind>('image');
   const [file, setFile] = useState<File | null>(null);
+  const [prevFileState, setPrevFileState] = useState<{ kind: AssetKind; file: File } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState<UploadStage>('idle');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -138,11 +141,13 @@ export function MediaPage() {
     if (dropped) {
       const validationErr = validateUploadFileClient(kind, dropped, inferMime(dropped));
       if (validationErr) {
+        if (file) setPrevFileState({ kind, file });
         setFile(null);
         setStage('idle');
         showToast(validationErr, 'error');
         return;
       }
+      if (file) setPrevFileState({ kind, file });
       setFile(dropped);
       setStage('idle');
     }
@@ -295,6 +300,7 @@ export function MediaPage() {
                       key={opt.value}
                       type="button"
                       onClick={() => {
+                        if (file) setPrevFileState({ kind, file });
                         setKind(opt.value);
                         setFile(null);
                         setStage('idle');
@@ -348,9 +354,20 @@ export function MediaPage() {
                     </div>
                   </div>
                   {file && (
-                    <span className="shrink-0 rounded-md bg-[#e6f4ed] px-2.5 py-1 text-[10px] font-semibold text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
-                      Dipilih
-                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPrevFileState({ kind, file });
+                        setFile(null);
+                        setStage('idle');
+                        showToast('Pilihan file dilepas. Klik Undo jika tidak sengaja.', 'info');
+                      }}
+                      className="shrink-0 cursor-pointer rounded-md bg-[#e6f4ed] px-2.5 py-1 text-[10px] font-semibold text-[#16603f] hover:bg-rose-50 hover:text-rose-600 dark:bg-[#34d399]/15 dark:text-[#34d399]"
+                      title="Lepas file terpilih"
+                    >
+                      Dipilih · Lepas
+                    </button>
                   )}
                   <input
                     ref={fileInputRef}
@@ -401,6 +418,22 @@ export function MediaPage() {
                   </span>
                   {uploading && <span className="text-[10px] opacity-70">Mohon tunggu, jangan tutup halaman</span>}
                 </button>
+                {prevFileState && !uploading && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKind(prevFileState.kind);
+                      setFile(prevFileState.file);
+                      setPrevFileState(null);
+                      setStage('idle');
+                      showToast(`Pilihan file "${prevFileState.file.name}" dikembalikan.`, 'info');
+                    }}
+                    className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-black/10 bg-[#f1efe9] px-3 py-1.5 text-[11px] font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:border-white/12 dark:bg-white/[0.06] dark:text-zinc-200"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    Undo pilihan file ({prevFileState.file.name})
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -540,61 +573,17 @@ export function MediaPage() {
         </div>
       )}
 
-      <section className={`rounded-2xl p-5 sm:p-6 ${card}`} aria-labelledby="media-docs-heading">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/[0.06] pb-4 dark:border-white/[0.08]">
-          <div>
-            <h2 id="media-docs-heading" className="text-sm font-bold">
-              Dokumentasi &amp; Panduan Unggah File
-            </h2>
-            <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
-              Panduan format file, batas ukuran, dan solusi cepat jika unggahan ditolak.
-            </p>
-          </div>
-          <span className="rounded-full bg-[#e6f4ed] px-3 py-1 text-[11px] font-semibold text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
-            Batas maks. 250 MB / file
-          </span>
+      {onNavigate && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => onNavigate('guide')}
+            className="cursor-pointer text-xs font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]"
+          >
+            Lihat panduan lengkap format file &amp; solusi error di menu Panduan &amp; Bantuan →
+          </button>
         </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {KIND_CHOICES.map((opt) => {
-            const meta = ASSET_FORMAT_META[opt.value];
-            return (
-              <div
-                key={opt.value}
-                className="rounded-xl border border-black/[0.06] bg-[#fafbfc] p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]"
-              >
-                <p className="text-xs font-semibold">{opt.title}</p>
-                <p className="mt-1 text-[11px] font-medium text-[#16603f] dark:text-[#34d399]">{meta.acceptedText}</p>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#5b646f] dark:text-zinc-400">{meta.exampleTip}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 rounded-xl border border-[#c4713b]/20 bg-[#faefe6]/70 p-4 dark:border-[#e39a62]/25 dark:bg-[#e39a62]/10">
-          <p className="text-xs font-semibold text-[#9a5226] dark:text-[#e39a62]">
-            Masalah yang sering terjadi &amp; cara mengatasinya
-          </p>
-          <ul className="mt-2 grid gap-1.5 text-[11.5px] leading-relaxed text-[#4f3a29] dark:text-zinc-200 sm:grid-cols-2">
-            <li>
-              <strong>Mengunggah Word (.docx) ke Brosur PDF:</strong> buka file di Microsoft Word atau Google Docs, pilih{' '}
-              <em>Simpan sebagai / Ekspor ke PDF</em>, lalu unggah hasil <code>.pdf</code>.
-            </li>
-            <li>
-              <strong>File ditolak karena isi tidak cocok:</strong> jangan hanya mengganti nama ekstensi file (misalnya{' '}
-              <code>.jpg</code> diubah ke <code>.pdf</code>). Gunakan ekspor asli dari aplikasi pembuatnya.
-            </li>
-            <li>
-              <strong>Gambar terlalu besar atau lambat dimuat:</strong> kompres terlebih dahulu ke WebP/JPG (umumnya di bawah 2 MB
-              untuk foto galeri agar website cepat).
-            </li>
-            <li>
-              <strong>Status &quot;Menunggu verifikasi&quot;:</strong> jika koneksi sempat terputus saat unggah, klik tombol{' '}
-              <em>Verifikasi ulang</em> pada baris file tersebut.
-            </li>
-          </ul>
-        </div>
-      </section>
+      )}
     </div>
   );
 }

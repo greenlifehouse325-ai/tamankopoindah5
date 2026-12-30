@@ -39,7 +39,8 @@ export type RouteKey =
   | 'models3d'
   | 'inquiries'
   | 'audit'
-  | 'settings';
+  | 'settings'
+  | 'guide';
 
 interface NavItem {
   key: RouteKey;
@@ -62,6 +63,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'inquiries', label: 'Pesan Masuk', category: 'Layanan', icon: MessageSquareText, badgeKey: 'inquiriesNewCount', permission: 'inquiries:read' },
   { key: 'audit', label: 'Riwayat Aktivitas', category: 'Pengaturan', icon: ShieldCheck, permission: 'audit:read' },
   { key: 'settings', label: 'Pengaturan', category: 'Pengaturan', icon: Settings },
+  { key: 'guide', label: 'Panduan & Bantuan', category: 'Bantuan', icon: BookOpen },
 ];
 
 export function AdminShell({
@@ -82,8 +84,12 @@ export function AdminShell({
     stats,
     publishingWebsite,
     publishWebsite,
+    publishPromptCount,
+    dismissPublishPrompt,
     toasts,
     dismissToast,
+    clearToasts,
+    pauseToasts,
     confirmDialog,
     confirmAction,
     resolveConfirm,
@@ -94,14 +100,8 @@ export function AdminShell({
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [clockText, setClockText] = useState('');
-  const [docOpen, setDocOpen] = useState(false);
-  const [dismissedPublishBar, setDismissedPublishBar] = useState(false);
-  const dirtyCount = stats?.syncState?.dirty ? (stats.syncState.pending_changes || 1) : 0;
-
-  useEffect(() => {
-    if (dirtyCount === 0) setDismissedPublishBar(false);
-  }, [dirtyCount]);
   const [dateText, setDateText] = useState('');
+  const [toastsExpanded, setToastsExpanded] = useState(false);
 
   useEffect(() => {
     const updateClock = () => {
@@ -126,8 +126,8 @@ export function AdminShell({
           resolveConfirm(false);
           return;
         }
-        if (docOpen) {
-          setDocOpen(false);
+        if (publishPromptCount !== null) {
+          dismissPublishPrompt();
           return;
         }
         setMobileOpen(false);
@@ -137,7 +137,7 @@ export function AdminShell({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmDialog, resolveConfirm, docOpen]);
+  }, [confirmDialog, resolveConfirm, publishPromptCount, dismissPublishPrompt]);
 
   const visibleNav = useMemo(
     () => NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission)),
@@ -468,17 +468,6 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {dirtyCount > 0 && hasPermission('content:write') && (
-              <button
-                type="button"
-                disabled={publishingWebsite}
-                onClick={() => void publishWebsite()}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#1b7f52] px-4 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(27,127,82,0.28)] transition hover:bg-[#166843] disabled:opacity-60 dark:bg-[#34d399] dark:text-[#111316]"
-              >
-                <Rocket className={`h-3.5 w-3.5 ${publishingWebsite ? 'animate-pulse' : ''}`} />
-                <span>{publishingWebsite ? 'Menerbitkan...' : `Terbitkan (${dirtyCount})`}</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
@@ -505,68 +494,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">
-          {children}
-          <footer
-            className={`mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-xs ${
-              isDark
-                ? 'border-white/[0.08] bg-[#141619]/85 text-zinc-400'
-                : 'border-black/[0.07] bg-white/85 text-[#5b646f]'
-            }`}
-          >
-            <div>
-              <p className={`font-semibold ${isDark ? 'text-zinc-100' : 'text-[#1d242c]'}`}>
-                Buku Panduan Admin &amp; Bantuan Developer
-              </p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                <span>Developer: <strong className={isDark ? 'text-zinc-200' : 'text-[#1d242c]'}>Arief Fajar</strong></span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="https://wa.me/628814554581"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]"
-                >
-                  WA 0881-4554-581
-                </a>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="https://instagram.com/arief.fajr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#c4713b] hover:underline dark:text-[#f1b687]"
-                >
-                  IG @arief.fajr
-                </a>
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setDocOpen(true)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold transition ${
-                  isDark
-                    ? 'bg-[#eceae4] text-[#1d242c] hover:bg-white'
-                    : 'bg-[#1d242c] text-white hover:bg-[#27303a]'
-                }`}
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                Baca Dokumentasi Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('media')}
-                className={`cursor-pointer rounded-full border px-3.5 py-2 text-[11px] font-semibold transition ${
-                  isDark
-                    ? 'border-white/15 text-zinc-200 hover:bg-white/10'
-                    : 'border-black/10 text-[#1d242c] hover:bg-[#f1efe9]'
-                }`}
-              >
-                Panduan Upload File
-              </button>
-            </div>
-          </footer>
-        </main>
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">{children}</main>
       </div>
 
       {/* Command Palette (Ctrl+K) */}
@@ -665,193 +593,138 @@ export function AdminShell({
         </div>
       )}
 
-      {/* Documentation Modal */}
-      {docOpen && (
+      {/* One-shot Publish Confirmation Pop-up (appears only after saving a change) */}
+      {publishPromptCount !== null && hasPermission('content:write') && (
         <div
-          className="fixed inset-0 z-[65] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs"
-          onClick={() => setDocOpen(false)}
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-[#090a0c]/50 p-4 backdrop-blur-xs"
+          onClick={dismissPublishPrompt}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi terbitkan ke website"
             onClick={(e) => e.stopPropagation()}
-            className={`animate-modal-in flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#141619] text-zinc-100' : 'border-black/10 bg-white text-[#1d242c]'
+            className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
+              isDark ? 'border-white/10 bg-[#141619] text-white' : 'border-[#121417]/10 bg-white text-[#121417]'
             }`}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] px-6 py-4 dark:border-white/[0.08]">
-              <div>
-                <p className="text-[11px] font-semibold tracking-wide text-[#1b7f52] uppercase dark:text-[#34d399]">
-                  Buku Panduan Admin
-                </p>
-                <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold sm:text-xl">
-                  Dokumentasi Penggunaan, Arti Log &amp; Kontak Developer
-                </h3>
-              </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+              <Rocket className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold">
+              Perubahan Tersimpan
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/75">
+              Saat ini ada <strong>{publishPromptCount} perubahan</strong> yang siap tayang. Mau langsung terbitkan ke website sekarang, atau nanti saja?
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setDocOpen(false)}
-                className="cursor-pointer rounded-full bg-[#f1efe9] px-3.5 py-1.5 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:bg-white/10 dark:text-white"
+                disabled={publishingWebsite}
+                onClick={dismissPublishPrompt}
+                className="cursor-pointer rounded-full bg-[#f1efe9] px-4 py-2 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] disabled:opacity-50 dark:bg-white/10 dark:text-white"
               >
-                Tutup
+                Nanti
+              </button>
+              <button
+                type="button"
+                disabled={publishingWebsite}
+                onClick={() => void publishWebsite()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c]"
+              >
+                <Rocket className={`h-3.5 w-3.5 ${publishingWebsite ? 'animate-pulse' : ''}`} />
+                {publishingWebsite ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
               </button>
             </div>
-            <div className="space-y-5 overflow-y-auto px-6 py-5 text-xs leading-relaxed">
-              <section>
-                <h4 className="text-sm font-bold">1. Alur Kerja Harian (Anti-Lupa)</h4>
-                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li>Saat memilih foto/video/PDF di formulir mana pun, Anda bisa langsung memakai tab <strong>Upload Baru</strong> tanpa menutup formulir.</li>
-                  <li>Semua ketikan otomatis tersimpan sebagai <strong>draf lokal</strong> (auto-save) di perangkat ini. Bila browser tertutup, buka kembali menunya lalu klik <strong>Lanjutkan Draf</strong>.</li>
-                  <li>Periksa tampilan di panel <strong>Pratinjau</strong> di sebelah kanan formulir sebelum menekan simpan.</li>
-                  <li>Buka menu <strong>Ringkasan</strong> untuk melihat pengingat bila masih ada draf, item belum diterbitkan, atau file menunggu verifikasi.</li>
-                </ol>
-              </section>
+          </div>
+        </div>
+      )}
 
-              <section>
-                <h4 className="text-sm font-bold">2. Arti Istilah di Dashboard (Bahasa Sederhana)</h4>
-                <ul className="mt-1.5 grid gap-1.5 text-[#5b646f] sm:grid-cols-2 dark:text-zinc-300">
-                  <li><strong>Nama Tautan / Alamat URL (sebelumnya Slug):</strong> bagian alamat halaman website (misalnya <code>/cluster/gardenville</code>). Dibuat otomatis dari judul, jadi tidak perlu diubah kecuali perlu.</li>
-                  <li><strong>Draf vs Publik:</strong> <em>Draf</em> hanya terlihat oleh admin di dashboard; <em>Publik</em> langsung tayang untuk pengunjung website.</li>
-                  <li><strong>File 3D Utama vs Versi Ringan:</strong> file utama adalah bentuk 3D asli dari tim desain; versi ringan adalah versi hemat ukuran supaya cepat dibuka di HP.</li>
-                  <li><strong>Cahaya &amp; Suasana 3D:</strong> gambar pendukung agar pencahayaan pagi/sore/malam di tur 3D terlihat lebih nyata.</li>
-                  <li><strong>Pengalihan Alamat (Redirect):</strong> mengarahkan pengunjung dari link lama ke link baru supaya tidak muncul halaman kosong.</li>
-                  <li><strong>Kode Laporan:</strong> nomor unik catatan saat terjadi kendala. Kirim nomor ini ke developer jika butuh pengecekan cepat.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h4 className="text-sm font-bold">3. Format File yang Didukung</h4>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li><strong>Foto, Banner Hero, Denah, Tekstur 3D:</strong> JPG, PNG, WebP, atau AVIF (disarankan WebP/JPG di bawah 2 MB).</li>
-                  <li><strong>Brosur PDF:</strong> hanya file <code>.pdf</code>. File Word (<code>.docx/.doc</code>) atau Excel wajib diekspor ke PDF terlebih dahulu. Untuk sampul brosur, isi kolom <em>Poster / Gambar Sampul</em>.</li>
-                  <li><strong>Video:</strong> MP4, WebM, atau MOV (disarankan MP4 H.264).</li>
-                  <li><strong>Model 3D:</strong> <code>.bin</code>, <code>.glb</code>, <code>.gltf</code>, atau <code>.packed.bin/.gz</code> khusus tur 3D.</li>
-                  <li><strong>Batas ukuran:</strong> maksimal 250 MB per file dan tidak boleh kosong.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h4 className="text-sm font-bold">4. Arti Pesan di Riwayat Aktivitas (Log)</h4>
-                <div className="mt-2 overflow-x-auto rounded-xl border border-black/[0.07] dark:border-white/10">
-                  <table className="w-full text-left text-[11.5px]">
-                    <thead className="bg-[#f7f6f2] dark:bg-white/[0.04]">
-                      <tr>
-                        <th className="px-3 py-2 font-semibold">Warna / Pesan Log</th>
-                        <th className="px-3 py-2 font-semibold">Artinya</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-black/[0.05] text-[#5b646f] dark:divide-white/[0.06] dark:text-zinc-300">
-                      <tr><td className="px-3 py-2 font-semibold text-[#16603f] dark:text-[#34d399]">Hijau · Berhasil masuk / Tambah / Terbitkan</td><td className="px-3 py-2">Aktivitas normal dan berhasil disimpan atau ditayangkan ke website.</td></tr>
-                      <tr><td className="px-3 py-2 font-semibold text-[#9a5226] dark:text-[#f1b687]">Kuning · Mengubah data</td><td className="px-3 py-2">Admin memperbarui info yang sudah ada (klaster, artikel, kontak, atau urutan).</td></tr>
-                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Menghapus data</td><td className="px-3 py-2">Ada data atau file yang dihapus. Periksa pelaku &amp; waktunya jika dirasa tidak disengaja.</td></tr>
-                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Gagal masuk / Akun dikunci 15 mnt</td><td className="px-3 py-2">Ada percobaan salah kata sandi berulang. Sistem mengunci sementara agar akun tetap aman.</td></tr>
-                      <tr><td className="px-3 py-2 font-semibold text-rose-600 dark:text-rose-300">Merah · Peringatan sesi lama dipakai ulang</td><td className="px-3 py-2">Indikasi sesi login lama digunakan kembali. Segera ganti kata sandi dan hubungi developer.</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section>
-                <h4 className="text-sm font-bold">5. Arti Pesan Error Umum &amp; Solusinya</h4>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5b646f] dark:text-zinc-300">
-                  <li><strong>File tidak bisa diunggah ke pilihan ini:</strong> jenis file tidak cocok (misalnya file Word dipilih pada Brosur PDF). Ekspor ke PDF dulu atau pilih kategori yang sesuai.</li>
-                  <li><strong>Isi file tidak cocok / rusak:</strong> file hasil ganti nama ekstensi atau file terpotong. Ekspor ulang dari aplikasi aslinya.</li>
-                  <li><strong>Sesi masuk berakhir:</strong> akun otomatis keluar karena lama tidak aktif. Cukup login kembali.</li>
-                  <li><strong>Terlalu banyak percobaan:</strong> tunggu sekitar 1 menit lalu coba ulangi tindakan Anda.</li>
-                </ul>
-              </section>
-
-              <section className="rounded-2xl border border-[#1b7f52]/20 bg-[#e6f4ed]/70 p-4 dark:border-[#34d399]/25 dark:bg-[#34d399]/10">
-                <h4 className="text-sm font-bold text-[#144c33] dark:text-[#a8edd0]">6. Kontak Developer &amp; Bantuan Teknis</h4>
-                <p className="mt-1 text-[#21593d] dark:text-zinc-200">
-                  Jika ada bug, error yang tidak dipahami, lupa kata sandi, atau butuh fitur baru, hubungi:
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                  <span className="rounded-full bg-white px-3.5 py-1.5 font-bold text-[#1d242c] shadow-xs dark:bg-[#1c1f24] dark:text-white">
-                    Arief Fajar
-                  </span>
-                  <a
-                    href="https://wa.me/628814554581"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1b7f52] px-4 py-1.5 font-semibold text-white hover:bg-[#166843] dark:bg-[#34d399] dark:text-[#111316]"
+      {/* Stacked Hover-to-Expand Toast Deck */}
+      {toasts.length > 0 && (
+        <div
+          className="fixed right-5 bottom-5 z-[70] flex w-[min(410px,calc(100vw-32px))] flex-col items-end"
+          onMouseEnter={() => {
+            setToastsExpanded(true);
+            pauseToasts(true);
+          }}
+          onMouseLeave={() => {
+            setToastsExpanded(false);
+            pauseToasts(false);
+          }}
+        >
+          {toastsExpanded && toasts.length > 1 && (
+            <button
+              type="button"
+              onClick={clearToasts}
+              className="mb-2 cursor-pointer rounded-full bg-[#1d242c] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
+            >
+              Tutup semua ({toasts.length})
+            </button>
+          )}
+          <div
+            className="relative w-full"
+            style={{
+              height: toastsExpanded ? 'auto' : `${82 + Math.min(toasts.length - 1, 3) * 10}px`,
+            }}
+          >
+            <div className={toastsExpanded ? 'flex max-h-[60vh] flex-col-reverse gap-2 overflow-y-auto pr-0.5' : 'relative h-full w-full'}>
+              {toasts.map((t, idx) => {
+                const fromNewest = toasts.length - 1 - idx;
+                const scale = toastsExpanded ? 1 : Math.max(0.88, 1 - fromNewest * 0.045);
+                const translateY = toastsExpanded ? 0 : -Math.min(fromNewest, 3) * 11;
+                const zIndex = 70 - fromNewest;
+                const hiddenDeep = !toastsExpanded && fromNewest > 3;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => dismissToast(t.id)}
+                    style={
+                      toastsExpanded
+                        ? undefined
+                        : {
+                            position: 'absolute',
+                            right: 0,
+                            bottom: 0,
+                            width: '100%',
+                            transform: `translateY(${translateY}px) scale(${scale})`,
+                            transformOrigin: 'bottom center',
+                            zIndex,
+                            opacity: hiddenDeep ? 0 : Math.max(0.55, 1 - fromNewest * 0.16),
+                            pointerEvents: fromNewest === 0 ? 'auto' : 'none',
+                          }
+                    }
+                    className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl px-4 py-3 text-left text-xs leading-relaxed font-semibold shadow-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      t.tone === 'error'
+                        ? 'border border-rose-400/30 bg-rose-600 text-white'
+                        : t.tone === 'info'
+                          ? 'border border-white/10 bg-[#1d242c] text-white dark:border-black/10 dark:bg-[#eceae4] dark:text-[#1d242c]'
+                          : 'border border-[#34d399]/25 bg-[#1d242c] text-[#34d399] dark:border-[#1b7f52]/25 dark:bg-[#eceae4] dark:text-[#1b7f52]'
+                    }`}
                   >
-                    WhatsApp: 0881-4554-581
-                  </a>
-                  <a
-                    href="https://instagram.com/arief.fajr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#c4713b] px-4 py-1.5 font-semibold text-white hover:bg-[#a85f30]"
-                  >
-                    Instagram: @arief.fajr
-                  </a>
-                </div>
-                <p className="mt-2.5 text-[11px] text-[#21593d]/85 dark:text-zinc-300">
-                  Tip: sertakan screenshot layar serta <strong>Waktu</strong> / <strong>Kode Laporan</strong> dari menu Riwayat Aktivitas agar masalah cepat ditangani.
-                </p>
-              </section>
+                    {t.tone === 'error' ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    ) : t.tone === 'info' ? (
+                      <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    )}
+                    <span className={`min-w-0 flex-1 ${t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}`}>
+                      {t.message}
+                    </span>
+                    {!toastsExpanded && fromNewest === 0 && toasts.length > 1 && (
+                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-black/10 dark:text-[#1d242c]">
+                        +{toasts.length - 1}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
-
-      {/* Floating Instant Publish Bar (visible on every page except when dismissed) */}
-      {dirtyCount > 0 && !dismissedPublishBar && hasPermission('content:write') && activeRoute !== 'overview' && (
-        <div
-          role="status"
-          className="fixed bottom-5 left-1/2 z-[55] flex w-[calc(100vw-28px)] max-w-lg -translate-x-1/2 flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#1b7f52]/25 bg-[#1d242c] px-4 py-3 text-xs text-white shadow-2xl dark:border-[#34d399]/30 dark:bg-[#eceae4] dark:text-[#1d242c]"
-        >
-          <span className="inline-flex items-center gap-2 font-medium">
-            <Rocket className="h-4 w-4 shrink-0 text-[#34d399] dark:text-[#1b7f52]" />
-            Ada <strong>{dirtyCount} perubahan</strong> siap diterbitkan.
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setDismissedPublishBar(true)}
-              className="cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-semibold opacity-75 hover:opacity-100"
-            >
-              Nanti
-            </button>
-            <button
-              type="button"
-              disabled={publishingWebsite}
-              onClick={() => void publishWebsite()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#34d399] px-4 py-1.5 text-[11px] font-bold text-[#111316] hover:bg-[#5ce0b0] disabled:opacity-50 dark:bg-[#1b7f52] dark:text-white"
-            >
-              {publishingWebsite ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Toast Stack */}
-      <div className="pointer-events-none fixed right-5 bottom-5 z-[70] flex max-w-md flex-col gap-2">
-        {toasts.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => dismissToast(t.id)}
-            className={`pointer-events-auto flex cursor-pointer items-start gap-2.5 rounded-2xl px-4 py-3 text-left text-xs leading-relaxed font-semibold shadow-xl transition ${
-              t.tone === 'error'
-                ? 'bg-rose-600 text-white'
-                : t.tone === 'info'
-                  ? 'bg-[#1d242c] text-white dark:bg-[#eceae4] dark:text-[#1d242c]'
-                  : 'bg-[#1d242c] text-[#34d399] dark:bg-[#eceae4] dark:text-[#1b7f52]'
-            }`}
-          >
-            {t.tone === 'error' ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            ) : t.tone === 'info' ? (
-              <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            )}
-            <span className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}>
-              {t.message}
-            </span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
