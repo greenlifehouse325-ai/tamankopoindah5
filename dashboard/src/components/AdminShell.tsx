@@ -19,6 +19,7 @@ import {
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
+  Rocket,
   Search,
   Settings,
   ShieldCheck,
@@ -79,6 +80,8 @@ export function AdminShell({
     logout,
     hasPermission,
     stats,
+    publishingWebsite,
+    publishWebsite,
     toasts,
     dismissToast,
     confirmDialog,
@@ -92,6 +95,12 @@ export function AdminShell({
   const [cmdQuery, setCmdQuery] = useState('');
   const [clockText, setClockText] = useState('');
   const [docOpen, setDocOpen] = useState(false);
+  const [dismissedPublishBar, setDismissedPublishBar] = useState(false);
+  const dirtyCount = stats?.syncState?.dirty ? (stats.syncState.pending_changes || 1) : 0;
+
+  useEffect(() => {
+    if (dirtyCount === 0) setDismissedPublishBar(false);
+  }, [dirtyCount]);
   const [dateText, setDateText] = useState('');
 
   useEffect(() => {
@@ -459,6 +468,17 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {dirtyCount > 0 && hasPermission('content:write') && (
+              <button
+                type="button"
+                disabled={publishingWebsite}
+                onClick={() => void publishWebsite()}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#1b7f52] px-4 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(27,127,82,0.28)] transition hover:bg-[#166843] disabled:opacity-60 dark:bg-[#34d399] dark:text-[#111316]"
+              >
+                <Rocket className={`h-3.5 w-3.5 ${publishingWebsite ? 'animate-pulse' : ''}`} />
+                <span>{publishingWebsite ? 'Menerbitkan...' : `Terbitkan (${dirtyCount})`}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
@@ -770,6 +790,36 @@ export function AdminShell({
                 </p>
               </section>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Instant Publish Bar (visible on every page except when dismissed) */}
+      {dirtyCount > 0 && !dismissedPublishBar && hasPermission('content:write') && activeRoute !== 'overview' && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-[55] flex w-[calc(100vw-28px)] max-w-lg -translate-x-1/2 flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#1b7f52]/25 bg-[#1d242c] px-4 py-3 text-xs text-white shadow-2xl dark:border-[#34d399]/30 dark:bg-[#eceae4] dark:text-[#1d242c]"
+        >
+          <span className="inline-flex items-center gap-2 font-medium">
+            <Rocket className="h-4 w-4 shrink-0 text-[#34d399] dark:text-[#1b7f52]" />
+            Ada <strong>{dirtyCount} perubahan</strong> siap diterbitkan.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDismissedPublishBar(true)}
+              className="cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-semibold opacity-75 hover:opacity-100"
+            >
+              Nanti
+            </button>
+            <button
+              type="button"
+              disabled={publishingWebsite}
+              onClick={() => void publishWebsite()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#34d399] px-4 py-1.5 text-[11px] font-bold text-[#111316] hover:bg-[#5ce0b0] disabled:opacity-50 dark:bg-[#1b7f52] dark:text-white"
+            >
+              {publishingWebsite ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
+            </button>
           </div>
         </div>
       )}

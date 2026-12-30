@@ -41,6 +41,8 @@ interface AdminContextValue {
   hasPermission: (perm: string) => boolean;
   stats: DashboardStats | null;
   refreshStats: () => Promise<DashboardStats | null>;
+  publishingWebsite: boolean;
+  publishWebsite: () => Promise<boolean>;
   toasts: ToastItem[];
   showToast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: string) => void;
@@ -56,6 +58,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthPrincipal | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [publishingWebsite, setPublishingWebsite] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<ActiveConfirm | null>(null);
   const sessionClearedCb = useRef<(() => void) | null>(null);
@@ -137,6 +140,21 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       return null;
     }
   }, [showToast]);
+
+  const publishWebsite = useCallback(async () => {
+    setPublishingWebsite(true);
+    try {
+      await apiFetch('/api/v1/admin/sync/publish', { method: 'POST', body: '{}' });
+      showToast('Perubahan berhasil diterbitkan ke website.');
+      await refreshStats();
+      return true;
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menerbitkan perubahan.', 'error');
+      return false;
+    } finally {
+      setPublishingWebsite(false);
+    }
+  }, [refreshStats, showToast]);
 
   useEffect(() => {
     let active = true;
@@ -283,6 +301,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       hasPermission,
       stats,
       refreshStats,
+      publishingWebsite,
+      publishWebsite,
       toasts,
       showToast,
       dismissToast,
@@ -301,6 +321,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       hasPermission,
       stats,
       refreshStats,
+      publishingWebsite,
+      publishWebsite,
       toasts,
       showToast,
       dismissToast,
