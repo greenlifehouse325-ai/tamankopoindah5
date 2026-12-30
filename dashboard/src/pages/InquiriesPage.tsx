@@ -165,14 +165,14 @@ export function InquiriesPage() {
         ]}
       />
 
-      <div className={`divide-y divide-[#1d242c]/[0.06] overflow-hidden rounded-[28px] dark:divide-white/[0.06] ${card}`}>
+      <div className={`divide-y divide-[#0f172a]/[0.06] overflow-hidden rounded-[28px] dark:divide-white/[0.06] ${card}`}>
         {items.length === 0 ? (
-          <p className="p-10 text-center text-xs text-[#5b646f]">Belum ada pesan yang cocok dengan filter.</p>
+          <p className="p-10 text-center text-xs text-[#526072]">Belum ada pesan yang cocok dengan filter.</p>
         ) : (
           items.map((inq) => (
             <div key={inq.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start">
               <div className="flex min-w-0 items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#eff6ff] text-[#2563eb] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
                   <MessageSquareText className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 space-y-1">
@@ -183,7 +183,7 @@ export function InquiriesPage() {
                     {inq.request && <StatusPill label={REQUEST_LABEL[inq.request] ?? inq.request} tone="green" />}
                     {inq.assigned_to && <StatusPill label={`PIC: ${userName(inq.assigned_to)}`} tone="neutral" />}
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5b646f]">
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#526072]">
                     {inq.phone && (
                       <span className="inline-flex items-center gap-1">
                         <Phone className="h-3 w-3" /> {inq.phone}
@@ -196,10 +196,10 @@ export function InquiriesPage() {
                     )}
                     <span>{formatDateTime(inq.created_at)}</span>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#1d242c] dark:text-zinc-200/85">{inq.message}</p>
+                  <p className="text-xs leading-relaxed text-[#0f172a] dark:text-zinc-200/85">{inq.message}</p>
                   {inq.notes && (
-                    <p className="rounded-xl bg-[#f1efe9] px-3 py-1.5 text-[11px] text-[#5b646f] dark:bg-white/[0.05]">
-                      <strong className="text-[#1d242c] dark:text-white">Catatan internal:</strong> {inq.notes}
+                    <p className="rounded-xl bg-[#f1f5f9] px-3 py-1.5 text-[11px] text-[#526072] dark:bg-white/[0.05]">
+                      <strong className="text-[#0f172a] dark:text-white">Catatan internal:</strong> {inq.notes}
                     </p>
                   )}
                 </div>
@@ -209,7 +209,7 @@ export function InquiriesPage() {
                 <button
                   type="button"
                   onClick={() => openEdit(inq)}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full bg-[#e6f4ed] px-3.5 py-2 text-xs font-semibold text-[#16603f] transition hover:bg-[#d5eddf] dark:bg-white/10 dark:text-white"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full bg-[#eff6ff] px-3.5 py-2 text-xs font-semibold text-[#1d4ed8] transition hover:bg-[#d5eddf] dark:bg-white/10 dark:text-white"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Tindak Lanjut
@@ -225,7 +225,7 @@ export function InquiriesPage() {
           <button
             type="button"
             onClick={() => void load(nextCursor)}
-            className="cursor-pointer rounded-full bg-[#1d242c] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+            className="cursor-pointer rounded-full bg-[#0f172a] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
           >
             Muat lebih banyak
           </button>
@@ -258,9 +258,9 @@ export function InquiriesPage() {
                 setDraftSavedAt(null);
               }}
             />
-            <div className="rounded-2xl bg-[#f1efe9] p-3.5 text-xs dark:bg-white/[0.04]">
-              <p className="font-semibold text-[#1d242c] dark:text-white">{editing.message}</p>
-              <p className="mt-1 text-[11px] text-[#5b646f]">
+            <div className="rounded-2xl bg-[#f1f5f9] p-3.5 text-xs dark:bg-white/[0.04]">
+              <p className="font-semibold text-[#0f172a] dark:text-white">{editing.message}</p>
+              <p className="mt-1 text-[11px] text-[#526072]">
                 Persetujuan privasi: {formatDateTime(editing.consent_at)}
               </p>
             </div>
@@ -309,14 +309,14 @@ export function InquiriesPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => setEditing(null)}
-                className="cursor-pointer rounded-full bg-[#f1efe9] px-4 py-2 text-xs font-semibold text-[#1d242c] dark:bg-white/10 dark:text-[#eceae4]"
+                className="cursor-pointer rounded-full bg-[#f1f5f9] px-4 py-2 text-xs font-semibold text-[#0f172a] dark:bg-white/10 dark:text-[#f8fafc]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c]"
+                className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#f8fafc] dark:text-[#0f172a]"
               >
                 {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>

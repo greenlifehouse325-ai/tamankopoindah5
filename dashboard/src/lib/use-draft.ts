@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 const DRAFT_PREFIX = 'tki_draft:';
+const DISMISSED_REMINDER_KEY = 'tki_dismissed_reminder_sig';
 
 export interface StoredDraft<T> {
   savedAt: string;
@@ -35,6 +36,41 @@ export function loadDraft<T>(scope: string): StoredDraft<T> | null {
 export function clearDraft(scope: string): void {
   try {
     window.localStorage.removeItem(`${DRAFT_PREFIX}${scope}`);
+  } catch {
+    // Abaikan jika browser memblokir penyimpanan lokal.
+  }
+}
+
+export function clearAllLocalDrafts(): number {
+  let removed = 0;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(DRAFT_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) {
+      window.localStorage.removeItem(key);
+      removed += 1;
+    }
+  } catch {
+    return removed;
+  }
+  return removed;
+}
+
+export function getDismissedReminderSig(): string | null {
+  try {
+    return window.localStorage.getItem(DISMISSED_REMINDER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setDismissedReminderSig(sig: string | null): void {
+  try {
+    if (!sig) window.localStorage.removeItem(DISMISSED_REMINDER_KEY);
+    else window.localStorage.setItem(DISMISSED_REMINDER_KEY, sig);
   } catch {
     // Abaikan jika browser memblokir penyimpanan lokal.
   }

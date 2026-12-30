@@ -572,11 +572,11 @@ export function ClustersPage() {
       )}
 
       {loading ? (
-        <div className={`rounded-2xl p-10 text-center text-xs text-[#5b646f] ${card}`}>
+        <div className={`rounded-2xl p-10 text-center text-xs text-[#526072] ${card}`}>
           Memuat data klaster...
         </div>
       ) : filtered.length === 0 ? (
-        <div className={`rounded-2xl p-10 text-center text-xs text-[#5b646f] ${card}`}>
+        <div className={`rounded-2xl p-10 text-center text-xs text-[#526072] ${card}`}>
           Belum ada klaster yang cocok.
         </div>
       ) : (
@@ -588,8 +588,8 @@ export function ClustersPage() {
               <div key={c.id} className={`rounded-2xl p-5 ${card}`}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#edeae2] text-[#1d242c] dark:bg-white/[0.08] dark:text-white">
-                      <Building2 className="h-5 w-5 text-[#1b7f52] dark:text-[#34d399]" />
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-white">
+                      <Building2 className="h-5 w-5 text-[#2563eb] dark:text-[#38bdf8]" />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -598,10 +598,10 @@ export function ClustersPage() {
                         <StatusPill label={c.is_published ? 'Publik' : 'Draf'} tone={c.is_published ? 'neutral' : 'amber'} />
                         {c.is_featured === false && <StatusPill label="Tidak disorot" tone="neutral" />}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#5b646f]">
+                      <p className="mt-0.5 text-xs text-[#526072]">
                         <code>/{c.slug}</code> · {c.units.length} tipe unit · {galleryCount} foto · {c.availability ?? '-'}
                       </p>
-                      <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/70">
+                      <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#526072] dark:text-zinc-300/70">
                         {c.tagline}
                       </p>
                     </div>
@@ -612,7 +612,7 @@ export function ClustersPage() {
                       type="button"
                       onClick={() => setGalleryCluster(c)}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
-                        isDark ? 'border-white/10 bg-white/[0.06] hover:bg-white/12' : 'border-black/[0.08] bg-[#f1efe9] hover:bg-[#e7e4db]'
+                        isDark ? 'border-white/10 bg-white/[0.06] hover:bg-white/12' : 'border-black/[0.08] bg-[#f1f5f9] hover:bg-[#e7e4db]'
                       }`}
                     >
                       <Images className="h-3.5 w-3.5" />
@@ -622,7 +622,7 @@ export function ClustersPage() {
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : c.id)}
                       className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
-                        isDark ? 'border-white/10 bg-white/[0.06] hover:bg-white/12' : 'border-black/[0.08] bg-[#f1efe9] hover:bg-[#e7e4db]'
+                        isDark ? 'border-white/10 bg-white/[0.06] hover:bg-white/12' : 'border-black/[0.08] bg-[#f1f5f9] hover:bg-[#e7e4db]'
                       }`}
                     >
                       Unit ({c.units.length})
@@ -634,7 +634,7 @@ export function ClustersPage() {
                           type="button"
                           onClick={() => openClusterModal(c)}
                           aria-label="Edit klaster"
-                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#1d242c] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -659,9 +659,9 @@ export function ClustersPage() {
                         <button
                           type="button"
                           onClick={() => openUnitModal(c.id, null)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1d242c] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a]"
                         >
-                          <Plus className="h-3 w-3 text-[#34d399] dark:text-[#1b7f52]" />
+                          <Plus className="h-3 w-3 text-[#38bdf8] dark:text-[#2563eb]" />
                           Tambah Unit
                         </button>
                       )}
@@ -670,25 +670,25 @@ export function ClustersPage() {
                       {c.units.map((u) => (
                         <div
                           key={u.id}
-                          className={`rounded-xl border p-4 ${isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-black/[0.06] bg-[#f1efe9]'}`}
+                          className={`rounded-xl border p-4 ${isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-black/[0.06] bg-[#f1f5f9]'}`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <p className="text-sm font-bold">{u.name}</p>
-                              <p className="text-[11px] text-[#5b646f]">/{u.slug}</p>
+                              <p className="text-[11px] text-[#526072]">/{u.slug}</p>
                             </div>
                             <StatusPill label={u.is_sold ? 'Terjual' : 'Tersedia'} tone={u.is_sold ? 'rose' : 'green'} />
                           </div>
-                          <p className="mt-3 text-xs tabular-nums text-[#5b646f] dark:text-zinc-300/70">
+                          <p className="mt-3 text-xs tabular-nums text-[#526072] dark:text-zinc-300/70">
                             LB {u.building_label || u.building} m² · LT {u.land_label || u.land} m² · {u.floors} lt
                           </p>
-                          <p className="mt-0.5 text-[11px] tabular-nums text-[#5b646f]">
+                          <p className="mt-0.5 text-[11px] tabular-nums text-[#526072]">
                             {u.bedrooms_label || u.bedrooms} KT · {u.bathrooms_label || u.bathrooms} KM · {u.carports} Carport
                           </p>
-                          {u.price_label && <p className="mt-1 text-[11px] font-semibold text-[#1b7f52] dark:text-[#34d399]">{u.price_label}</p>}
+                          {u.price_label && <p className="mt-1 text-[11px] font-semibold text-[#2563eb] dark:text-[#38bdf8]">{u.price_label}</p>}
                           {canWrite && (
                             <div className="mt-3 flex gap-3">
-                              <button type="button" onClick={() => openUnitModal(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                              <button type="button" onClick={() => openUnitModal(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
                                 Edit
                               </button>
                               <button type="button" onClick={() => void deleteUnit(c.id, u)} className="cursor-pointer text-[11px] font-semibold text-rose-600 hover:underline dark:text-rose-300">
@@ -725,18 +725,18 @@ export function ClustersPage() {
         canProceed={clusterCanProceed}
         previewTitle="Pratinjau Kartu Klaster"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
             {(cHero.startsWith('http') || cHero.startsWith('/')) ? (
               <img src={cHero} alt={cName || 'Foto klaster'} className="h-44 w-full object-cover" />
             ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
                 <Building2 className="h-6 w-6 opacity-60" />
                 <span className="text-[11px]">{cHero ? `Foto bawaan: ${cHero}` : 'Belum ada gambar utama'}</span>
               </div>
             )}
             <div className="space-y-2.5 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[10.5px] font-semibold text-[#1b7f52] uppercase dark:text-[#34d399]">
+                <span className="text-[10.5px] font-semibold text-[#2563eb] uppercase dark:text-[#38bdf8]">
                   {cCat === 'commercial' ? 'Komersial' : 'Hunian'}
                 </span>
                 <StatusPill label={cPublished ? 'Publik' : 'Draf'} tone={cPublished ? 'green' : 'amber'} />
@@ -744,16 +744,16 @@ export function ClustersPage() {
               <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
                 {cName.trim() || 'Nama Klaster'}
               </h4>
-              <p className="text-xs font-medium text-[#5b646f] dark:text-zinc-300">
+              <p className="text-xs font-medium text-[#526072] dark:text-zinc-300">
                 {cTagline.trim() || 'Tagline singkat klaster'}
               </p>
-              <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-400">
+              <p className="text-xs leading-relaxed text-[#526072] dark:text-zinc-400">
                 {cDesc.trim() || 'Deskripsi lengkap klaster akan muncul di sini.'}
               </p>
               {cFeatures.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
                   {cFeatures.map((feat) => (
-                    <span key={feat} className="rounded-full bg-[#e6f4ed] px-2.5 py-0.5 text-[10.5px] font-medium text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+                    <span key={feat} className="rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[10.5px] font-medium text-[#1d4ed8] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]">
                       {feat}
                     </span>
                   ))}
@@ -793,9 +793,9 @@ export function ClustersPage() {
                   if (!editingCluster && !showCSlug) setCSlug(slugify(e.target.value));
                 }}
               />
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#5b646f]">
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#526072]">
                 <span>Alamat URL: <code className="font-mono">/{cSlug || slugify(cName) || '...'}</code></span>
-                <button type="button" onClick={() => setShowCSlug((v) => !v)} className="cursor-pointer font-medium text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                <button type="button" onClick={() => setShowCSlug((v) => !v)} className="cursor-pointer font-medium text-[#2563eb] hover:underline dark:text-[#38bdf8]">
                   {showCSlug ? 'Tutup' : 'Ubah'}
                 </button>
               </div>
@@ -817,11 +817,11 @@ export function ClustersPage() {
                     onClick={() => setCCat(val)}
                     className={`cursor-pointer rounded-xl border p-4 text-left transition-colors duration-150 ${
                       cCat === val
-                        ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-[#eceae4] dark:text-[#1d242c]'
-                        : 'border-black/[0.08] bg-[#f1efe9] hover:border-black/20 dark:border-white/10 dark:bg-[#1c1f24]'
+                        ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
+                        : 'border-black/[0.08] bg-[#f1f5f9] hover:border-black/20 dark:border-white/10 dark:bg-[#161c26]'
                     }`}
                   >
-                    <Icon className={`h-5 w-5 ${cCat === val ? 'text-[#34d399] dark:text-[#1b7f52]' : 'text-[#5b646f]'}`} />
+                    <Icon className={`h-5 w-5 ${cCat === val ? 'text-[#38bdf8] dark:text-[#2563eb]' : 'text-[#526072]'}`} />
                     <p className="mt-2 text-sm font-bold">{titleText}</p>
                     <p className="mt-0.5 text-[11px] opacity-75">{sub}</p>
                   </button>
@@ -853,8 +853,8 @@ export function ClustersPage() {
                     onClick={() => setCAvail(preset)}
                     className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                       cAvail === preset
-                        ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-white dark:text-[#1d242c]'
-                        : 'border-black/10 bg-[#f1efe9] text-[#334155] dark:border-white/12 dark:bg-[#1c1f24] dark:text-zinc-300'
+                        ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
+                        : 'border-black/10 bg-[#f1f5f9] text-[#334155] dark:border-white/12 dark:bg-[#161c26] dark:text-zinc-300'
                     }`}
                   >
                     {preset}
@@ -876,8 +876,8 @@ export function ClustersPage() {
                       onClick={() => toggleFeature(feat)}
                       className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                         selected
-                          ? 'border-[#1b7f52] bg-[#e6f4ed] text-[#16603f] dark:border-[#34d399] dark:bg-[#34d399]/15 dark:text-[#34d399]'
-                          : 'border-black/10 bg-[#f1efe9] text-[#5b646f] dark:border-white/12 dark:bg-[#1c1f24] dark:text-zinc-300'
+                          ? 'border-[#2563eb] bg-[#eff6ff] text-[#1d4ed8] dark:border-[#38bdf8] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]'
+                          : 'border-black/10 bg-[#f1f5f9] text-[#526072] dark:border-white/12 dark:bg-[#161c26] dark:text-zinc-300'
                       }`}
                     >
                       {selected ? '✓ ' : '+ '}
@@ -888,7 +888,7 @@ export function ClustersPage() {
               </div>
               <div className="mt-2.5 flex gap-2">
                 <input
-                  className="flex-1 rounded-lg border border-black/[0.12] bg-[#f1efe9] px-3.5 py-2 text-xs outline-none dark:border-white/12 dark:bg-[#1c1f24] dark:text-white"
+                  className="flex-1 rounded-lg border border-black/[0.12] bg-[#f1f5f9] px-3.5 py-2 text-xs outline-none dark:border-white/12 dark:bg-[#161c26] dark:text-white"
                   placeholder="Tambah keunggulan lain..."
                   value={newFeature}
                   onChange={(e) => setNewFeature(e.target.value)}
@@ -899,7 +899,7 @@ export function ClustersPage() {
                     }
                   }}
                 />
-                <button type="button" onClick={addCustomFeature} className="cursor-pointer rounded-lg border border-black/10 bg-white px-3.5 text-xs font-semibold text-[#1d242c] dark:border-white/12 dark:bg-white/[0.08] dark:text-white">
+                <button type="button" onClick={addCustomFeature} className="cursor-pointer rounded-lg border border-black/10 bg-white px-3.5 text-xs font-semibold text-[#0f172a] dark:border-white/12 dark:bg-white/[0.08] dark:text-white">
                   Tambah
                 </button>
               </div>
@@ -914,7 +914,7 @@ export function ClustersPage() {
                 <div className="flex items-center justify-between">
                   <label className={label}>Gambar Utama (Hero)</label>
                   {canReadMedia && (
-                    <button type="button" onClick={() => setPickerTarget('cHero')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">Pilih</button>
+                    <button type="button" onClick={() => setPickerTarget('cHero')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">Pilih</button>
                   )}
                 </div>
                 <input className={input} placeholder="edelweiss" value={cHero} onChange={(e) => setCHero(e.target.value)} />
@@ -923,7 +923,7 @@ export function ClustersPage() {
                 <div className="flex items-center justify-between">
                   <label className={label}>Siteplan (opsional)</label>
                   {canReadMedia && (
-                    <button type="button" onClick={() => setPickerTarget('cSiteplan')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">Pilih</button>
+                    <button type="button" onClick={() => setPickerTarget('cSiteplan')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">Pilih</button>
                   )}
                 </div>
                 <input className={input} placeholder="siteplan-gardenville" value={cSiteplan} onChange={(e) => setCSiteplan(e.target.value)} />
@@ -956,8 +956,8 @@ export function ClustersPage() {
                   onClick={() => setCPublished(val)}
                   className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                     cPublished === val
-                      ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-[#eceae4] dark:text-[#1d242c]'
-                      : 'border-black/[0.08] bg-[#f1efe9] dark:border-white/10 dark:bg-[#1c1f24]'
+                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
+                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
                   }`}
                 >
                   <p className="text-xs font-bold">{titleText}</p>
@@ -987,11 +987,11 @@ export function ClustersPage() {
         canProceed={unitCanProceed}
         previewTitle="Pratinjau Kartu Tipe Unit"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
             {(uImage.startsWith('http') || uImage.startsWith('/')) ? (
               <img src={uImage} alt={uName || 'Foto unit'} className="h-44 w-full object-cover" />
             ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
                 <Home className="h-6 w-6 opacity-60" />
                 <span className="text-[11px]">{uImage ? `Foto bawaan: ${uImage}` : 'Belum ada foto unit'}</span>
               </div>
@@ -1003,17 +1003,17 @@ export function ClustersPage() {
                 </h4>
                 <StatusPill label={uSold ? 'Terjual' : 'Tersedia'} tone={uSold ? 'rose' : 'green'} />
               </div>
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1efe9] p-3 text-xs tabular-nums dark:bg-white/[0.04]">
-                <div><span className="block text-[10px] text-[#5b646f]">Bangunan</span><strong>{uBuildingLabel || uBuilding || '-'} m²</strong></div>
-                <div><span className="block text-[10px] text-[#5b646f]">Tanah</span><strong>{uLandLabel || uLand || '-'} m²</strong></div>
-                <div><span className="block text-[10px] text-[#5b646f]">Kamar</span><strong>{uBedsLabel || uBeds} KT · {uBathsLabel || uBaths} KM</strong></div>
-                <div><span className="block text-[10px] text-[#5b646f]">Parkir &amp; Lantai</span><strong>{uCars} mobil · {uFloors} lt</strong></div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1f5f9] p-3 text-xs tabular-nums dark:bg-white/[0.04]">
+                <div><span className="block text-[10px] text-[#526072]">Bangunan</span><strong>{uBuildingLabel || uBuilding || '-'} m²</strong></div>
+                <div><span className="block text-[10px] text-[#526072]">Tanah</span><strong>{uLandLabel || uLand || '-'} m²</strong></div>
+                <div><span className="block text-[10px] text-[#526072]">Kamar</span><strong>{uBedsLabel || uBeds} KT · {uBathsLabel || uBaths} KM</strong></div>
+                <div><span className="block text-[10px] text-[#526072]">Parkir &amp; Lantai</span><strong>{uCars} mobil · {uFloors} lt</strong></div>
               </div>
               {uPriceLabel.trim() && (
-                <p className="text-xs font-bold text-[#1b7f52] dark:text-[#34d399]">{uPriceLabel}</p>
+                <p className="text-xs font-bold text-[#2563eb] dark:text-[#38bdf8]">{uPriceLabel}</p>
               )}
               {uNote.trim() && (
-                <p className="text-[11.5px] leading-relaxed text-[#5b646f] dark:text-zinc-400">{uNote}</p>
+                <p className="text-[11.5px] leading-relaxed text-[#526072] dark:text-zinc-400">{uNote}</p>
               )}
             </div>
           </div>
@@ -1048,9 +1048,9 @@ export function ClustersPage() {
                   if (!unitModal?.unit && !showUSlug) setUSlug(slugify(e.target.value));
                 }}
               />
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#5b646f]">
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#526072]">
                 <span>Alamat URL: <code className="font-mono">/{uSlug || slugify(uName) || '...'}</code></span>
-                <button type="button" onClick={() => setShowUSlug((v) => !v)} className="cursor-pointer font-medium text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                <button type="button" onClick={() => setShowUSlug((v) => !v)} className="cursor-pointer font-medium text-[#2563eb] hover:underline dark:text-[#38bdf8]">
                   {showUSlug ? 'Tutup' : 'Ubah'}
                 </button>
               </div>
@@ -1061,7 +1061,7 @@ export function ClustersPage() {
                 <div className="flex items-center justify-between">
                   <label className={label}>Foto Unit</label>
                   {canReadMedia && (
-                    <button type="button" onClick={() => setPickerTarget('uImage')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">Pilih</button>
+                    <button type="button" onClick={() => setPickerTarget('uImage')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">Pilih</button>
                   )}
                 </div>
                 <input className={input} placeholder="flora" value={uImage} onChange={(e) => setUImage(e.target.value)} />
@@ -1070,7 +1070,7 @@ export function ClustersPage() {
                 <div className="flex items-center justify-between">
                   <label className={label}>Denah (opsional)</label>
                   {canReadMedia && (
-                    <button type="button" onClick={() => setPickerTarget('uFloorplan')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">Pilih</button>
+                    <button type="button" onClick={() => setPickerTarget('uFloorplan')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">Pilih</button>
                   )}
                 </div>
                 <input className={input} placeholder="flora-denah" value={uFloorplan} onChange={(e) => setUFloorplan(e.target.value)} />
@@ -1131,8 +1131,8 @@ export function ClustersPage() {
                   onClick={() => setUSold(val)}
                   className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                     uSold === val
-                      ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-[#eceae4] dark:text-[#1d242c]'
-                      : 'border-black/[0.08] bg-[#f1efe9] dark:border-white/10 dark:bg-[#1c1f24]'
+                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
+                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
                   }`}
                 >
                   <p className="text-xs font-bold">{titleText}</p>
@@ -1155,12 +1155,12 @@ export function ClustersPage() {
         {galleryCluster && (
           <div className="space-y-4">
             {canWrite && (
-              <div className="grid gap-2.5 rounded-xl bg-[#f1efe9] p-3.5 sm:grid-cols-12 sm:items-end dark:bg-white/[0.04]">
+              <div className="grid gap-2.5 rounded-xl bg-[#f1f5f9] p-3.5 sm:grid-cols-12 sm:items-end dark:bg-white/[0.04]">
                 <div className="sm:col-span-5">
                   <div className="flex items-center justify-between">
                     <label className={label}>Foto / Image Key</label>
                     {canReadMedia && (
-                      <button type="button" onClick={() => setPickerTarget('gallery')} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">Pilih</button>
+                      <button type="button" onClick={() => setPickerTarget('gallery')} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">Pilih</button>
                     )}
                   </div>
                   <input className={input} value={gKey} onChange={(e) => setGKey(e.target.value)} placeholder="flora" />
@@ -1174,7 +1174,7 @@ export function ClustersPage() {
                     type="button"
                     disabled={gSaving || !gKey.trim()}
                     onClick={() => void addGalleryPhoto()}
-                    className="h-[38px] w-full cursor-pointer rounded-lg bg-[#1d242c] text-xs font-semibold text-white disabled:opacity-45 dark:bg-[#eceae4] dark:text-[#1d242c]"
+                    className="h-[38px] w-full cursor-pointer rounded-lg bg-[#0f172a] text-xs font-semibold text-white disabled:opacity-45 dark:bg-[#f8fafc] dark:text-[#0f172a]"
                   >
                     {gSaving ? 'Menambah...' : 'Tambah Foto'}
                   </button>
@@ -1183,14 +1183,14 @@ export function ClustersPage() {
             )}
 
             {(galleryCluster.gallery_items?.length ?? 0) === 0 ? (
-              <p className="py-8 text-center text-xs text-[#5b646f]">Belum ada foto di galeri klaster ini.</p>
+              <p className="py-8 text-center text-xs text-[#526072]">Belum ada foto di galeri klaster ini.</p>
             ) : (
               <div className="divide-y divide-black/[0.06] rounded-xl border border-black/[0.08] dark:divide-white/[0.06] dark:border-white/10">
                 {(galleryCluster.gallery_items ?? []).map((item) => (
                   <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                     <div className="min-w-0">
                       <p className="truncate font-mono text-[11px] font-semibold">{item.image_key}</p>
-                      <p className="truncate text-[11px] text-[#5b646f]">{item.caption || '-'}</p>
+                      <p className="truncate text-[11px] text-[#526072]">{item.caption || '-'}</p>
                     </div>
                     {canWrite && (
                       <button

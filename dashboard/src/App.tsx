@@ -84,9 +84,9 @@ function DashboardRouter() {
 
   if (!authReady) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#ece9e1] text-[#1d242c] dark:bg-[#111316] dark:text-[#eceae4]">
-        <Loader2 className="h-7 w-7 animate-spin text-[#1b7f52] dark:text-[#34d399]" />
-        <p className="text-xs font-medium text-[#5b646f] dark:text-zinc-400">
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#f4f9ff] text-[#0f172a] dark:bg-[#090d12] dark:text-[#f8fafc]">
+        <Loader2 className="h-7 w-7 animate-spin text-[#2563eb] dark:text-[#38bdf8]" />
+        <p className="text-xs font-medium text-[#526072] dark:text-slate-400">
           Memverifikasi sesi admin...
         </p>
       </div>

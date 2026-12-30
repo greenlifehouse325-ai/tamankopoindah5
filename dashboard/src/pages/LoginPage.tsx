@@ -16,13 +16,13 @@ function StepItem({ number, text, active }: { number: number; text: string; acti
     <div
       className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-sm font-medium transition-all duration-300 ${
         active
-          ? 'border border-white bg-white text-[#121417] shadow-lg'
-          : 'bg-[#121417]/80 text-white/90 backdrop-blur-md'
+          ? 'border border-white bg-white text-[#0f172a] shadow-lg'
+          : 'bg-[#0f172a]/80 text-white/90 backdrop-blur-md'
       }`}
     >
       <span
         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-          active ? 'bg-[#22c55e] text-[#121417]' : 'bg-white/12 text-white/60'
+          active ? 'bg-[#2563eb] text-white' : 'bg-white/12 text-white/60'
         }`}
       >
         {number}
@@ -107,7 +107,7 @@ export function LoginPage() {
       <section className="flex w-full flex-1 flex-col items-center justify-center px-6 py-12 lg:px-14">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c4713b]/25 bg-[#faefe6] px-3 py-1 text-[11px] font-bold text-[#9a5226] dark:border-[#e39a62]/30 dark:bg-[#e39a62]/15 dark:text-[#e39a62]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold text-blue-700 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               Akses Khusus Admin
             </span>
@@ -116,7 +116,7 @@ export function LoginPage() {
               onClick={(e) => toggleTheme(e)}
               aria-label="Ganti tema"
               className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition ${
-                isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white text-[#121417] shadow-xs hover:bg-[#e8eaee]'
+                isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white text-[#0f172a] shadow-xs hover:bg-[#e8eaee]'
               }`}
             >
               {isDark ? <Sun key="sun-l" className="animate-theme-icon h-4 w-4" /> : <Moon key="moon-l" className="animate-theme-icon h-4 w-4" />}
@@ -126,7 +126,7 @@ export function LoginPage() {
           <h2 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight">
             Masuk Dashboard
           </h2>
-          <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-zinc-300/70' : 'text-[#5b646f]'}`}>
+          <p className={`mt-2 text-xs leading-relaxed ${isDark ? 'text-zinc-300/70' : 'text-[#526072]'}`}>
             Silakan masuk menggunakan email dan kata sandi admin Anda.
           </p>
 
@@ -142,8 +142,8 @@ export function LoginPage() {
                 placeholder="admin@tamankopoindah.co.id"
                 className={`mt-1.5 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition ${
                   isDark
-                    ? 'border-white/12 bg-[#141619] text-white placeholder:text-zinc-300/30 focus:border-[#22c55e]/60'
-                    : 'border-[#121417]/12 bg-white text-[#121417] placeholder:text-[#6b7280]/50 focus:border-[#16a34a]'
+                    ? 'border-white/12 bg-[#161c26] text-white placeholder:text-slate-400/60 focus:border-[#38bdf8]/70'
+                    : 'border-slate-300/80 bg-white text-[#0f172a] placeholder:text-slate-400 focus:border-[#2563eb]'
                 }`}
               />
             </div>
@@ -160,15 +160,15 @@ export function LoginPage() {
                   placeholder="••••••••••••"
                   className={`w-full rounded-2xl border px-4 py-3 pr-11 text-sm outline-none transition ${
                     isDark
-                      ? 'border-white/12 bg-[#141619] text-white placeholder:text-zinc-300/30 focus:border-[#22c55e]/60'
-                      : 'border-[#121417]/12 bg-white text-[#121417] placeholder:text-[#6b7280]/50 focus:border-[#16a34a]'
+                      ? 'border-white/12 bg-[#11161e] text-white placeholder:text-zinc-300/30 focus:border-[#3b82f6]/60'
+                      : 'border-[#0f172a]/12 bg-white text-[#0f172a] placeholder:text-[#6b7280]/50 focus:border-[#2563eb]'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label="Tampilkan sandi"
-                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6b7280] hover:text-[#121417] dark:hover:text-white"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6b7280] hover:text-[#0f172a] dark:hover:text-white"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -180,7 +180,7 @@ export function LoginPage() {
                 className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-medium ${
                   statusMsg.type === 'error'
                     ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200'
-                    : 'bg-[#ecfdf3] text-[#166534] dark:bg-[#22c55e]/15 dark:text-[#22c55e]'
+                    : 'bg-[#e0f2fe] text-[#0369a1] dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]'
                 }`}
               >
                 {statusMsg.type === 'error' ? (
@@ -195,7 +195,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1d242c] text-sm font-bold text-white shadow-[0_10px_24px_rgba(29,36,44,0.2)] transition-colors duration-150 hover:bg-[#27303a] disabled:opacity-60 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0f172a] text-sm font-bold text-white shadow-[0_10px_24px_rgba(29,36,44,0.2)] transition-colors duration-150 hover:bg-[#1e293b] disabled:opacity-60 dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {submitting ? 'Memverifikasi...' : 'Masuk ke Workspace'}

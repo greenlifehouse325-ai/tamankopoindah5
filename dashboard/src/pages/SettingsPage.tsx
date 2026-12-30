@@ -280,7 +280,7 @@ export function SettingsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="cursor-pointer rounded-full bg-[#1d242c] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+                className="cursor-pointer rounded-full bg-[#0f172a] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50 dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
               >
                 {saving ? 'Menyimpan...' : 'Simpan Pengaturan Situs'}
               </button>
@@ -290,21 +290,21 @@ export function SettingsPage() {
 
         <div className="space-y-4">
           <div className={`rounded-xl p-5 ${card}`}>
-            <div className="flex items-center gap-2 text-[#1d242c] dark:text-white">
-              <UserCheck className="h-4 w-4 text-[#1b7f52] dark:text-[#34d399]" />
+            <div className="flex items-center gap-2 text-[#0f172a] dark:text-white">
+              <UserCheck className="h-4 w-4 text-[#2563eb] dark:text-[#38bdf8]" />
               <span className="text-xs font-semibold">Sesi Aktif</span>
             </div>
             <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold">{user?.name}</h3>
-            <p className="text-xs text-[#5b646f]">{user?.email ?? 'API Key'}</p>
+            <p className="text-xs text-[#526072]">{user?.email ?? 'API Key'}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {(user?.roles ?? []).map((r) => (
                 <StatusPill key={r} label={r.replace('_', ' ')} tone="green" />
               ))}
             </div>
-            <p className="mt-4 text-[11px] font-medium text-[#5b646f]">Izin aktif</p>
+            <p className="mt-4 text-[11px] font-medium text-[#526072]">Izin aktif</p>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {(user?.permissions ?? []).map((p) => (
-                <span key={p} className="rounded-md border border-black/[0.06] bg-[#f1efe9] px-2 py-0.5 font-mono text-[10px] dark:border-white/10 dark:bg-white/[0.06]">
+                <span key={p} className="rounded-md border border-black/[0.06] bg-[#f1f5f9] px-2 py-0.5 font-mono text-[10px] dark:border-white/10 dark:bg-white/[0.06]">
                   {p}
                 </span>
               ))}
@@ -314,9 +314,9 @@ export function SettingsPage() {
                 href={`${API_BASE}/api/docs`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-[#f1efe9] px-3.5 py-2 text-xs font-semibold text-[#1d242c] transition-colors duration-150 hover:bg-[#e7e4db] dark:border-white/10 dark:bg-[#1c1f24] dark:text-white dark:hover:bg-white/10"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-[#f1f5f9] px-3.5 py-2 text-xs font-semibold text-[#0f172a] transition-colors duration-150 hover:bg-[#e7e4db] dark:border-white/10 dark:bg-[#161c26] dark:text-white dark:hover:bg-white/10"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#1b7f52] dark:text-[#34d399]" />
+                <BookOpen className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#38bdf8]" />
                 Panduan Teknis
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
@@ -330,17 +330,17 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">Kontak Marketing</h2>
-            <p className="mt-0.5 text-[11.5px] text-[#5b646f] dark:text-zinc-400">
+            <p className="mt-0.5 text-[11.5px] text-[#526072] dark:text-zinc-400">
               Tarik baris atau klik panah atas/bawah untuk mengatur urutan tampil di website.
             </p>
           </div>
           {reordering && (
-            <span className="text-[11px] font-semibold text-[#1b7f52] dark:text-[#34d399]">Menyimpan urutan...</span>
+            <span className="text-[11px] font-semibold text-[#2563eb] dark:text-[#38bdf8]">Menyimpan urutan...</span>
           )}
         </div>
-        <div className="mt-4 divide-y divide-[#1d242c]/[0.06] dark:divide-white/[0.06]">
+        <div className="mt-4 divide-y divide-[#0f172a]/[0.06] dark:divide-white/[0.06]">
           {contacts.length === 0 ? (
-            <p className="py-4 text-xs text-[#5b646f]">Belum ada kontak marketing.</p>
+            <p className="py-4 text-xs text-[#526072]">Belum ada kontak marketing.</p>
           ) : (
             contacts.map((c, idx) => (
               <div
@@ -364,7 +364,7 @@ export function SettingsPage() {
                 }}
                 onDragEnd={() => setDragIdx(null)}
                 className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-1 py-3 text-xs transition ${
-                  dragIdx === idx ? 'bg-[#e6f4ed]/70 opacity-60 dark:bg-[#34d399]/10' : ''
+                  dragIdx === idx ? 'bg-[#eff6ff]/70 opacity-60 dark:bg-[#38bdf8]/10' : ''
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -373,19 +373,19 @@ export function SettingsPage() {
                       <GripVertical className="h-4 w-4" />
                     </span>
                   )}
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#f1efe9] text-[10px] font-bold tabular-nums text-[#5b646f] dark:bg-white/10 dark:text-zinc-300">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#f1f5f9] text-[10px] font-bold tabular-nums text-[#526072] dark:bg-white/10 dark:text-zinc-300">
                     {idx + 1}
                   </span>
                   <span className="font-bold">{c.name}</span>
-                  <span className="text-[#5b646f]">{c.phone}</span>
+                  <span className="text-[#526072]">{c.phone}</span>
                   <StatusPill label={c.is_active ? 'Aktif' : 'Nonaktif'} tone={c.is_active ? 'green' : 'neutral'} />
                 </div>
                 {canWrite && (
                   <div className="flex items-center gap-1">
-                    <button type="button" disabled={idx === 0 || reordering} onClick={() => void moveContact(idx, -1)} className="cursor-pointer rounded-full p-1.5 text-[#5b646f] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Naikkan urutan" title="Pindah ke atas">
+                    <button type="button" disabled={idx === 0 || reordering} onClick={() => void moveContact(idx, -1)} className="cursor-pointer rounded-full p-1.5 text-[#526072] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Naikkan urutan" title="Pindah ke atas">
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" disabled={idx === contacts.length - 1 || reordering} onClick={() => void moveContact(idx, 1)} className="cursor-pointer rounded-full p-1.5 text-[#5b646f] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Turunkan urutan" title="Pindah ke bawah">
+                    <button type="button" disabled={idx === contacts.length - 1 || reordering} onClick={() => void moveContact(idx, 1)} className="cursor-pointer rounded-full p-1.5 text-[#526072] hover:bg-black/5 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Turunkan urutan" title="Pindah ke bawah">
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                     <button
@@ -396,7 +396,7 @@ export function SettingsPage() {
                         setEditContactPhone(c.phone);
                         setEditContactActive(c.is_active);
                       }}
-                      className="cursor-pointer rounded-full bg-[#f1efe9] p-2 text-[#1d242c] dark:bg-white/10 dark:text-white"
+                      className="cursor-pointer rounded-full bg-[#f1f5f9] p-2 text-[#0f172a] dark:bg-white/10 dark:text-white"
                       aria-label="Edit kontak"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -428,9 +428,9 @@ export function SettingsPage() {
             </div>
             <button
               type="submit"
-              className="inline-flex h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#1d242c] px-5 text-xs font-semibold text-white hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+              className="inline-flex h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#0f172a] px-5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
             >
-              <Plus className="h-4 w-4 text-[#34d399] dark:text-[#1b7f52]" />
+              <Plus className="h-4 w-4 text-[#38bdf8] dark:text-[#2563eb]" />
               Tambah Kontak
             </button>
           </form>
@@ -446,8 +446,8 @@ export function SettingsPage() {
             Tampilkan di website
           </label>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditingContact(null)} className="cursor-pointer rounded-full bg-[#f1efe9] px-4 py-2 text-xs font-semibold text-[#1d242c] dark:bg-white/10 dark:text-white">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="button" onClick={() => setEditingContact(null)} className="cursor-pointer rounded-full bg-[#f1f5f9] px-4 py-2 text-xs font-semibold text-[#0f172a] dark:bg-white/10 dark:text-white">Batal</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>

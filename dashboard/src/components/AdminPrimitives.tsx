@@ -6,30 +6,30 @@ export function useAdminTheme() {
   const { isDark } = useAdmin();
 
   const card = isDark
-    ? 'border border-white/[0.08] bg-[#181b20] text-[#eceae4]'
-    : 'border border-[#1d242c]/[0.1] bg-[#f9f8f4] text-[#1d242c]';
+    ? 'border border-white/[0.08] bg-[#11161e] text-[#f8fafc]'
+    : 'border border-slate-900/[0.08] bg-white text-[#0f172a] shadow-[0_2px_14px_rgba(15,23,42,0.03)]';
 
   const subtleCard = isDark
-    ? 'border border-white/[0.07] bg-[#1c1f24]'
-    : 'border border-black/[0.06] bg-[#f6f7f9]';
+    ? 'border border-white/[0.07] bg-[#161c26]'
+    : 'border border-slate-200/80 bg-[#f8fbff]';
 
   const input = `mt-1.5 w-full rounded-lg border px-3.5 py-2 text-xs sm:text-sm outline-none transition-colors duration-150 ${
     isDark
-      ? 'border-white/12 bg-[#1c1f24] text-white placeholder:text-zinc-400/60 focus:border-[#22c55e]/70'
-      : 'border-black/[0.12] bg-[#f6f7f9] text-[#111315] placeholder:text-[#6b7280]/70 focus:border-[#121417]/50 focus:bg-white'
+      ? 'border-white/12 bg-[#161c26] text-white placeholder:text-slate-400/70 focus:border-[#38bdf8]/70'
+      : 'border-slate-300/80 bg-[#f8fbff] text-[#0f172a] placeholder:text-slate-400 focus:border-[#2563eb]/60 focus:bg-white'
   }`;
 
-  const label = `block text-xs font-semibold ${isDark ? 'text-zinc-200/85' : 'text-[#1f2328]'}`;
+  const label = `block text-xs font-semibold ${isDark ? 'text-slate-200' : 'text-[#0f172a]'}`;
 
   const pillBtn = (active: boolean) =>
     `cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
       active
         ? isDark
-          ? 'bg-white text-[#121417] font-semibold'
-          : 'bg-[#121417] text-white font-semibold'
+          ? 'bg-white text-[#0f172a] font-semibold'
+          : 'bg-[#0f172a] text-white font-semibold'
         : isDark
-          ? 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
-          : 'text-[#6b7280] hover:text-[#121417] hover:bg-[#eff1f4]'
+          ? 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+          : 'text-slate-500 hover:text-[#0f172a] hover:bg-sky-50'
     }`;
 
   return { isDark, card, subtleCard, input, label, pillBtn };
@@ -60,7 +60,7 @@ export function PageHeader({
           {countLabel && (
             <span
               className={`rounded-full px-3 py-1 text-[11px] font-semibold tabular-nums ${
-                isDark ? 'bg-[#22c55e]/15 text-[#22c55e]' : 'bg-[#ecfdf3] text-[#166534]'
+                isDark ? 'bg-[#38bdf8]/15 text-[#7dd3fc]' : 'bg-[#e0f2fe] text-[#0369a1]'
               }`}
             >
               {countLabel}
@@ -76,13 +76,13 @@ export function PageHeader({
         <button
           type="button"
           onClick={onAction}
-          className="group inline-flex h-10 cursor-pointer items-center gap-3 self-start rounded-full bg-[#1d242c] pr-1.5 pl-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(29,36,44,0.16)] transition hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white lg:self-auto"
+          className="group inline-flex h-10 cursor-pointer items-center gap-3 self-start rounded-full bg-[#0f172a] pr-1.5 pl-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)] transition hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a] dark:hover:bg-sky-50 lg:self-auto"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Plus className="h-3.5 w-3.5 text-[#34d399] dark:text-[#1b7f52]" />
+            <Plus className="h-3.5 w-3.5 text-[#38bdf8] dark:text-[#2563eb]" />
             {actionLabel}
           </span>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#34d399] text-[#111316] transition-transform group-hover:rotate-45 dark:bg-[#1b7f52] dark:text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white transition-transform group-hover:rotate-45 dark:bg-[#2563eb] dark:text-white">
             <ArrowUpRight className="h-3.5 w-3.5" />
           </span>
         </button>
@@ -115,7 +115,7 @@ export function SearchFilterBar({
       {tabs && onTabChange && (
         <div
           className={`inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 shadow-[0_4px_18px_rgba(18,20,23,0.03)] ${
-            isDark ? 'bg-[#141619]' : 'bg-white'
+            isDark ? 'bg-[#11161e]' : 'bg-white'
           }`}
         >
           {tabs.map((t) => (
@@ -136,7 +136,7 @@ export function SearchFilterBar({
         {onSearchChange !== undefined && (
           <div
             className={`flex h-10 w-full items-center gap-2 rounded-full px-4 shadow-[0_4px_18px_rgba(18,20,23,0.03)] md:w-60 ${
-              isDark ? 'bg-[#141619]' : 'bg-white'
+              isDark ? 'bg-[#11161e]' : 'bg-white'
             }`}
           >
             <Search className="h-3.5 w-3.5 shrink-0 text-[#6b7280]" />
@@ -162,10 +162,10 @@ export function StatusPill({
   tone?: 'green' | 'amber' | 'rose' | 'neutral';
 }) {
   const styles = {
-    green: 'bg-[#e6f4ed] text-[#16603f] dark:bg-[#34d399]/15 dark:text-[#34d399]',
-    amber: 'bg-[#faefe6] text-[#9a5226] dark:bg-[#e39a62]/15 dark:text-[#e39a62]',
+    green: 'bg-[#e0f2fe] text-[#0369a1] dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]',
+    amber: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
     rose: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
-    neutral: 'bg-[#eae7df] text-[#334155] dark:bg-white/10 dark:text-slate-300',
+    neutral: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300',
   };
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${styles[tone]}`}>

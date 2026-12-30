@@ -540,14 +540,14 @@ export function SiteContentPage() {
               <div key={d.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Compass className="h-4 w-4 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                    <Compass className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
                     <p className="truncate text-sm font-semibold">{d.label}</p>
                     {d.is_wide && <StatusPill label="Lebar" tone="amber" />}
                   </div>
-                  <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
                     {d.facility_slug} &middot; {d.address || d.query}
                   </p>
-                  <p className="mt-1 truncate text-[11px] text-[#5b646f]/80">{d.image}</p>
+                  <p className="mt-1 truncate text-[11px] text-[#526072]/80">{d.image}</p>
                 </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
@@ -589,10 +589,10 @@ export function SiteContentPage() {
               <div key={l.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Landmark className="h-4 w-4 shrink-0 text-[#c4713b]" />
+                    <Landmark className="h-4 w-4 shrink-0 text-[#0284c7]" />
                     <p className="truncate text-sm font-semibold">{l.facility_slug}</p>
                   </div>
-                  <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
                     {Array.isArray(l.nearby) ? l.nearby.length : 0} lokasi sekitar &middot; {l.caption}
                   </p>
                 </div>
@@ -641,11 +641,11 @@ export function SiteContentPage() {
               <div key={h.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Camera className="h-4 w-4 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                    <Camera className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
                     <p className="truncate text-sm font-semibold">{h.title}</p>
                     <StatusPill label={h.is_published ? 'Tayang' : 'Draf'} tone={h.is_published ? 'green' : 'neutral'} />
                   </div>
-                  <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
                     {h.slug} &middot; {h.video_slug ? `Video ${h.video_slug} (${h.start_seconds}d)` : 'Tanpa tautan video'}
                   </p>
                 </div>
@@ -695,12 +695,12 @@ export function SiteContentPage() {
               <div key={g.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ImageIcon className="h-4 w-4 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                    <ImageIcon className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
                     <span className="truncate text-xs font-semibold">{g.group_label}</span>
                     <StatusPill label={g.is_published ? 'Tayang' : 'Draf'} tone={g.is_published ? 'green' : 'neutral'} />
                   </div>
                   <p className="mt-1 truncate text-xs">{g.caption || g.image_key}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#5b646f] dark:text-zinc-400">{g.image_key}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-[#526072] dark:text-zinc-400">{g.image_key}</p>
                 </div>
                 {canWrite && (
                   <div className="flex shrink-0 gap-1">
@@ -742,13 +742,13 @@ export function SiteContentPage() {
               <div key={hr.page_key} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Map className="h-4 w-4 shrink-0 text-[#c4713b]" />
+                    <Map className="h-4 w-4 shrink-0 text-[#0284c7]" />
                     <p className="truncate text-sm font-semibold">{hr.page_key}</p>
                   </div>
-                  <p className="mt-1 truncate text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 truncate text-xs text-[#526072] dark:text-zinc-400">
                     Desktop: {hr.image_key}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#5b646f]/80">
+                  <p className="mt-0.5 truncate text-[11px] text-[#526072]/80">
                     Mobile: {hr.portrait_path || 'Belum diatur'}
                   </p>
                 </div>
@@ -792,12 +792,12 @@ export function SiteContentPage() {
               <div key={p.id} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                    <MapPin className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
                     <p className="truncate text-sm font-semibold">{p.name}</p>
                     {p.is_3d_entry && <StatusPill label="3D" tone="amber" />}
                     <StatusPill label={p.is_published ? 'Tayang' : 'Draf'} tone={p.is_published ? 'green' : 'neutral'} />
                   </div>
-                  <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
                     X: {p.pos_x}% &middot; Y: {p.pos_y}% &middot; {p.target_url || 'Tanpa tautan'}
                   </p>
                 </div>
@@ -841,10 +841,10 @@ export function SiteContentPage() {
               <div key={s.section_key} className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 shrink-0 text-[#c4713b]" />
+                    <Layers className="h-4 w-4 shrink-0 text-[#0284c7]" />
                     <p className="truncate text-sm font-semibold">{s.section_key}</p>
                   </div>
-                  <p className="mt-1 text-xs text-[#5b646f] dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526072] dark:text-zinc-400">
                     {Array.isArray(s.items) ? `${s.items.length} item array` : 'Objek JSON'}
                   </p>
                 </div>
@@ -894,10 +894,10 @@ export function SiteContentPage() {
               <div key={r.source_path} className={`flex items-center justify-between gap-3 rounded-2xl p-4 ${card}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                    <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#38bdf8]" />
                     <code className="text-xs font-semibold">{r.source_path}</code>
-                    <span className="text-xs text-[#5b646f]">ke</span>
-                    <code className="text-xs text-[#1b7f52] dark:text-[#34d399]">{r.destination_path}</code>
+                    <span className="text-xs text-[#526072]">ke</span>
+                    <code className="text-xs text-[#2563eb] dark:text-[#38bdf8]">{r.destination_path}</code>
                     <StatusPill label={r.permanent ? '301 Permanen' : '302 Sementara'} tone={r.permanent ? 'green' : 'amber'} />
                   </div>
                 </div>
@@ -997,7 +997,7 @@ export function SiteContentPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setDModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1029,7 +1029,7 @@ export function SiteContentPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setLModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1077,7 +1077,7 @@ export function SiteContentPage() {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setHModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1115,7 +1115,7 @@ export function SiteContentPage() {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setGModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1154,7 +1154,7 @@ export function SiteContentPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setHrModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1211,7 +1211,7 @@ export function SiteContentPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setPModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1228,7 +1228,7 @@ export function SiteContentPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setSModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>
@@ -1249,7 +1249,7 @@ export function SiteContentPage() {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setRModal(false)} className="cursor-pointer rounded-full border border-black/15 px-4 py-2 text-xs font-semibold dark:border-white/15">Batal</button>
-            <button type="submit" className="cursor-pointer rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">Simpan</button>
+            <button type="submit" className="cursor-pointer rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">Simpan</button>
           </div>
         </form>
       </AdminModal>

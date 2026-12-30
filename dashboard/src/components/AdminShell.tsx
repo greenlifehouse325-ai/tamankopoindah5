@@ -28,7 +28,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAdmin } from '../lib/admin-context';
-import { formatDraftTime, listSavedDrafts } from '../lib/use-draft';
+import {
+  clearAllLocalDrafts,
+  formatDraftTime,
+  getDismissedReminderSig,
+  listSavedDrafts,
+  setDismissedReminderSig,
+} from '../lib/use-draft';
 
 export type RouteKey =
   | 'overview'
@@ -110,14 +116,18 @@ export function AdminShell({
   const [dateText, setDateText] = useState('');
   const [toastsExpanded, setToastsExpanded] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [hiddenBellSig, setHiddenBellSig] = useState<string | null>(() => getDismissedReminderSig());
+  const [draftTick, setDraftTick] = useState(0);
   const notifRef = useRef<HTMLDivElement | null>(null);
 
   const localDraftReminders = useMemo(
-    () => (notifOpen || stats ? listSavedDrafts() : []),
-    [notifOpen, stats],
+    () => (notifOpen || stats || draftTick >= 0 ? listSavedDrafts() : []),
+    [notifOpen, stats, draftTick],
   );
-  const reminderCount =
-    (stats?.syncState?.dirty ? 1 : 0) + localDraftReminders.length;
+  const pendingChangesCount = stats?.syncState?.dirty ? stats.syncState.pending_changes : 0;
+  const bellReminderSig = `${pendingChangesCount}:${localDraftReminders.length}`;
+  const showDirtyInBell = pendingChangesCount > 0 && hiddenBellSig !== bellReminderSig;
+  const reminderCount = (showDirtyInBell ? 1 : 0) + localDraftReminders.length;
   const totalBellBadge = unreadCount + reminderCount;
 
   useEffect(() => {
@@ -225,7 +235,7 @@ export function AdminShell({
       >
         {/* Top Detached Brand Capsule */}
         {expanded ? (
-          <div className="flex h-[64px] w-full shrink-0 items-center justify-between gap-2 rounded-full bg-[#1d242c] px-4 text-white shadow-[0_10px_26px_rgba(29,36,44,0.18)]">
+          <div className="flex h-[64px] w-full shrink-0 items-center justify-between gap-2 rounded-full bg-[#0f141a] px-4 text-white shadow-[0_10px_26px_rgba(15,20,26,0.22)] ring-1 ring-white/[0.08]">
             <button
               type="button"
               onClick={() => onNavigate('overview')}
@@ -238,7 +248,7 @@ export function AdminShell({
                 <span className="block truncate font-[family-name:var(--font-display)] text-[15px] font-extrabold tracking-tight text-white">
                   TAMAN KOPO
                 </span>
-                <span className="block truncate text-[11px] font-medium text-[#34d399]/90">
+                <span className="block truncate text-[11px] font-medium text-[#7dd3fc]">
                   Panel Admin Website
                 </span>
               </div>
@@ -257,15 +267,15 @@ export function AdminShell({
             type="button"
             onClick={() => setIsExpanded(true)}
             title="Perluas Sidebar"
-            className="group flex h-[64px] w-[64px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_10px_26px_rgba(18,20,23,0.2)] ring-4 ring-[#121417] transition hover:scale-[1.04]"
+            className="group flex h-[64px] w-[64px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_10px_26px_rgba(18,20,23,0.2)] ring-4 ring-[#0f172a] transition hover:scale-[1.04]"
           >
             <img src="/images/tki-mark.webp" alt="TKI V" className="h-7 w-7 object-contain" />
           </button>
         )}
 
-        {/* Main Deep-Pine Sidebar Body */}
+        {/* Main Black Sidebar Body (unchanged layout) */}
         <div
-          className={`relative mt-3.5 flex min-h-0 flex-1 flex-col justify-between bg-[#1d242c] text-white shadow-[0_16px_38px_rgba(29,36,44,0.2)] ${
+          className={`relative mt-3.5 flex min-h-0 flex-1 flex-col justify-between bg-[#0f141a] text-white shadow-[0_16px_38px_rgba(15,20,26,0.22)] ring-1 ring-white/[0.08] ${
             expanded ? 'w-full rounded-[34px] pt-4 pb-3.5' : 'w-[74px] items-center rounded-full pt-4 pb-3.5'
           }`}
         >
@@ -305,24 +315,24 @@ export function AdminShell({
                         }}
                         className={`flex h-[39px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-[12.5px] transition-all duration-200 ${
                           isActive
-                            ? 'bg-white font-bold text-[#121417] shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
+                            ? 'bg-white font-bold text-[#0f172a] shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
                             : 'font-medium text-white/70 hover:bg-white/[0.08] hover:text-white'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-[#16a34a]' : ''}`} />
+                          <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-[#2563eb]' : ''}`} />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {badgeCount > 0 ? (
                           <span
                             className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              isActive ? 'bg-[#22c55e] text-[#121417]' : 'bg-[#e89a4c] text-white'
+                              isActive ? 'bg-[#2563eb] text-white' : 'bg-[#0ea5e9] text-white'
                             }`}
                           >
                             {badgeCount}
                           </span>
                         ) : isActive ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16a34a]" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
                         ) : null}
                       </button>
                     ) : (
@@ -335,13 +345,13 @@ export function AdminShell({
                       >
                         <span
                           className={`flex h-[34px] w-[34px] items-center justify-center rounded-full transition ${
-                            isActive ? 'bg-white text-[#121417] shadow-md' : 'text-white/65 hover:bg-white/10 hover:text-white'
+                            isActive ? 'bg-white text-[#0f172a] shadow-md' : 'text-white/65 hover:bg-white/10 hover:text-white'
                           }`}
                         >
                           <Icon className="h-[17px] w-[17px]" />
                         </span>
                         {badgeCount > 0 && (
-                          <span className="absolute top-0.5 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c4713b] px-1 text-[9px] font-bold text-white">
+                          <span className="absolute top-0.5 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563eb] px-1 text-[9px] font-bold text-white">
                             {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
@@ -358,7 +368,7 @@ export function AdminShell({
                   href="/api/docs"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex h-[38px] w-full items-center justify-between rounded-full px-3.5 text-[12px] font-medium text-[#22c55e] transition hover:bg-white/[0.08]"
+                  className="flex h-[38px] w-full items-center justify-between rounded-full px-3.5 text-[12px] font-medium text-[#7dd3fc] transition hover:bg-white/[0.08]"
                 >
                   <span className="flex items-center gap-2.5">
                     <BookOpen className="h-4 w-4" />
@@ -378,7 +388,7 @@ export function AdminShell({
                 onClick={() => onNavigate('settings')}
                 className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-xs font-extrabold text-[#121417]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-xs font-extrabold text-white">
                   {initials}
                 </div>
                 <div className="min-w-0">
@@ -443,7 +453,7 @@ export function AdminShell({
   return (
     <div
       className={`tki-canvas-bg flex h-screen w-screen overflow-hidden font-sans ${
-        isDark ? 'dark text-[#eceae4]' : 'text-[#1d242c]'
+        isDark ? 'dark text-[#f8fafc]' : 'text-[#0f172a]'
       }`}
     >
       <div className="hidden h-full shrink-0 py-4 pr-2 pl-5 md:block">{renderSidebar(false)}</div>
@@ -463,7 +473,7 @@ export function AdminShell({
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu navigasi"
               className={`flex h-10 w-10 items-center justify-center rounded-full md:hidden ${
-                isDark ? 'bg-white/10 text-white' : 'bg-white text-[#121417] shadow-xs'
+                isDark ? 'bg-white/10 text-white' : 'bg-white text-[#0f172a] shadow-xs'
               }`}
             >
               <Menu className="h-4 w-4" />
@@ -481,7 +491,7 @@ export function AdminShell({
             ) : (
               <div
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs shadow-[0_4px_18px_rgba(18,20,23,0.03)] ${
-                  isDark ? 'bg-[#141619] text-zinc-100' : 'bg-white text-[#121417]'
+                  isDark ? 'bg-[#11161e] text-zinc-100' : 'bg-white text-[#0f172a]'
                 }`}
               >
                 <button
@@ -511,12 +521,12 @@ export function AdminShell({
                   if (next) markAllNotificationsRead();
                 }}
                 className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition ${
-                  isDark ? 'bg-[#141619] text-zinc-200 hover:text-white' : 'bg-white text-[#121417] hover:bg-[#f5f6f7]'
+                  isDark ? 'bg-[#11161e] text-zinc-200 hover:text-white' : 'bg-white text-[#0f172a] hover:bg-[#f5f6f7]'
                 }`}
               >
-                <Bell className={`h-4 w-4 ${bellPulse ? 'animate-bell-ring text-[#c4713b] dark:text-[#e39a62]' : ''}`} />
+                <Bell className={`h-4 w-4 ${bellPulse ? 'animate-bell-ring text-[#2563eb] dark:text-[#38bdf8]' : ''}`} />
                 {totalBellBadge > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c4713b] px-1 text-[10px] font-bold text-white shadow-sm">
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2563eb] px-1 text-[10px] font-bold text-white shadow-sm">
                     {totalBellBadge > 99 ? '99+' : totalBellBadge}
                   </span>
                 )}
@@ -527,13 +537,13 @@ export function AdminShell({
                   role="dialog"
                   aria-label="Panel Notifikasi & Pengingat"
                   className={`animate-modal-in absolute top-12 right-0 z-50 flex max-h-[72vh] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
-                    isDark ? 'border-white/10 bg-[#141619] text-zinc-100' : 'border-black/10 bg-white text-[#1d242c]'
+                    isDark ? 'border-white/10 bg-[#11161e] text-zinc-100' : 'border-black/10 bg-white text-[#0f172a]'
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.08]">
                     <div>
                       <p className="text-xs font-bold">Notifikasi &amp; Pengingat</p>
-                      <p className="text-[10.5px] text-[#5b646f] dark:text-zinc-400">
+                      <p className="text-[10.5px] text-[#526072] dark:text-zinc-400">
                         Pengingat draf &amp; riwayat peringatan terbaru
                       </p>
                     </div>
@@ -541,7 +551,7 @@ export function AdminShell({
                       <button
                         type="button"
                         onClick={clearNotifications}
-                        className="cursor-pointer text-[11px] font-semibold text-[#5b646f] hover:text-rose-600 dark:text-zinc-400"
+                        className="cursor-pointer text-[11px] font-semibold text-[#526072] hover:text-rose-600 dark:text-zinc-400"
                       >
                         Bersihkan
                       </button>
@@ -550,21 +560,37 @@ export function AdminShell({
 
                   <div className="overflow-y-auto p-3 space-y-3">
                     {reminderCount > 0 && (
-                      <div className="space-y-1.5 rounded-xl border border-[#c4713b]/25 bg-[#faefe6] p-3 dark:border-[#e39a62]/30 dark:bg-[#e39a62]/12">
-                        <p className="text-[10.5px] font-bold tracking-wide text-[#7c3f18] uppercase dark:text-[#f6c49d]">
-                          Pengingat Aktif ({reminderCount})
-                        </p>
-                        {stats?.syncState?.dirty && (
+                      <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/80 p-3 dark:border-sky-400/25 dark:bg-sky-500/12">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10.5px] font-bold tracking-wide text-blue-800 uppercase dark:text-sky-200">
+                            Pengingat Aktif ({reminderCount})
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDismissedReminderSig(bellReminderSig);
+                              setHiddenBellSig(bellReminderSig);
+                              if (localDraftReminders.length > 0) {
+                                clearAllLocalDrafts();
+                                setDraftTick((v) => v + 1);
+                              }
+                            }}
+                            className="cursor-pointer text-[10.5px] font-semibold text-blue-700 hover:underline dark:text-sky-300"
+                          >
+                            Bersihkan semua
+                          </button>
+                        </div>
+                        {showDirtyInBell && (
                           <button
                             type="button"
                             onClick={() => {
                               setNotifOpen(false);
                               onNavigate('overview');
                             }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white/90 px-3 py-2 text-left text-[11.5px] font-semibold text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-100"
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] font-semibold text-[#0f172a] hover:bg-sky-50 dark:bg-[#161c26] dark:text-slate-100"
                           >
-                            <span>{stats.syncState.pending_changes} perubahan belum diterbitkan</span>
-                            <span className="shrink-0 text-[10.5px] text-[#1b7f52] dark:text-[#34d399]">Lihat</span>
+                            <span>{pendingChangesCount} perubahan belum diterbitkan</span>
+                            <span className="shrink-0 text-[10.5px] text-blue-600 dark:text-sky-400">Lihat</span>
                           </button>
                         )}
                         {localDraftReminders.map((d) => (
@@ -575,19 +601,19 @@ export function AdminShell({
                               setNotifOpen(false);
                               onNavigate(d.route);
                             }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white/90 px-3 py-2 text-left text-[11.5px] text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-100"
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-[11.5px] text-[#0f172a] hover:bg-sky-50 dark:bg-[#161c26] dark:text-slate-100"
                           >
                             <span className="min-w-0 truncate">
                               <strong>Draf {d.label}</strong> · {formatDraftTime(d.savedAt)}
                             </span>
-                            <span className="shrink-0 text-[10.5px] font-semibold text-[#1b7f52] dark:text-[#34d399]">Lanjut</span>
+                            <span className="shrink-0 text-[10.5px] font-semibold text-blue-600 dark:text-sky-400">Lanjut</span>
                           </button>
                         ))}
                       </div>
                     )}
 
                     {notifications.length === 0 ? (
-                      <p className="py-6 text-center text-[11.5px] text-[#5b646f] dark:text-zinc-400">
+                      <p className="py-6 text-center text-[11.5px] text-[#526072] dark:text-zinc-400">
                         Belum ada notifikasi baru. Peringatan atau error yang lewat akan otomatis tersimpan di sini.
                       </p>
                     ) : (
@@ -600,13 +626,13 @@ export function AdminShell({
                             {n.tone === 'error' ? (
                               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
                             ) : n.tone === 'info' ? (
-                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c4713b]" />
+                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" />
                             ) : (
-                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
                             )}
                             <div className="min-w-0 flex-1">
                               <p className="font-medium">{n.message}</p>
-                              <p className="mt-0.5 text-[10px] text-[#5b646f] dark:text-zinc-400">
+                              <p className="mt-0.5 text-[10px] text-[#526072] dark:text-zinc-400">
                                 {formatDraftTime(n.createdAt)}
                               </p>
                             </div>
@@ -623,22 +649,22 @@ export function AdminShell({
               type="button"
               onClick={() => setCmdOpen(true)}
               className={`hidden h-10 cursor-pointer items-center gap-3 rounded-full px-4 text-xs shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition sm:inline-flex ${
-                isDark ? 'bg-[#141619] text-zinc-300/70 hover:text-white' : 'bg-white text-[#6b7280] hover:text-[#121417]'
+                isDark ? 'bg-[#11161e] text-zinc-300/70 hover:text-white' : 'bg-white text-[#6b7280] hover:text-[#0f172a]'
               }`}
             >
               <Search className="h-3.5 w-3.5" />
               <span>Cari menu...</span>
-              <kbd className="rounded-md bg-[#121417]/10 px-1.5 py-0.5 text-[10px] font-bold dark:bg-white/10">
+              <kbd className="rounded-md bg-[#0f172a]/10 px-1.5 py-0.5 text-[10px] font-bold dark:bg-white/10">
                 Ctrl K
               </kbd>
             </button>
 
             <div
               className={`hidden h-10 items-center gap-2 rounded-full px-3.5 text-xs font-medium shadow-[0_4px_18px_rgba(18,20,23,0.03)] lg:flex ${
-                isDark ? 'bg-[#141619] text-zinc-300/80' : 'bg-white text-[#121417]'
+                isDark ? 'bg-[#11161e] text-zinc-300/80' : 'bg-white text-[#0f172a]'
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-[#16a34a] dark:text-[#22c55e]" />
+              <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
               <span className="font-semibold tabular-nums">{clockText}</span>
               <span className="text-[#6b7280]/70">{dateText}</span>
             </div>
@@ -660,7 +686,7 @@ export function AdminShell({
           <div
             onClick={(e) => e.stopPropagation()}
             className={`animate-modal-in w-full max-w-md overflow-hidden rounded-[26px] border p-3 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#141619] text-white' : 'border-[#121417]/10 bg-white text-[#121417]'
+              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
             }`}
           >
             <div className="flex items-center gap-2 rounded-2xl bg-[#f5f6f7] px-3.5 py-2.5 dark:bg-white/[0.06]">
@@ -685,10 +711,10 @@ export function AdminShell({
                       setCmdOpen(false);
                       setCmdQuery('');
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition hover:bg-[#ecfdf3] hover:text-[#121417] dark:hover:bg-white/10 dark:hover:text-white"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition hover:bg-sky-50 hover:text-[#0f172a] dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 text-[#16a34a] dark:text-[#22c55e]" />
+                      <Icon className="h-4 w-4 text-blue-600 dark:text-sky-400" />
                       {item.label}
                     </span>
                     <span className="text-[10px] font-medium text-[#6b7280]">{item.category}</span>
@@ -705,7 +731,7 @@ export function AdminShell({
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090a0c]/55 p-4 backdrop-blur-xs">
           <div
             className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#141619] text-white' : 'border-[#121417]/10 bg-white text-[#121417]'
+              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
             }`}
           >
             {confirmDialog.badgeText && (
@@ -724,7 +750,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={() => resolveConfirm(false)}
-                className="cursor-pointer rounded-full bg-[#f5f6f7] px-4 py-2 text-xs font-semibold text-[#121417] transition hover:bg-[#e8eaee] dark:bg-white/10 dark:text-white"
+                className="cursor-pointer rounded-full bg-[#f5f6f7] px-4 py-2 text-xs font-semibold text-[#0f172a] transition hover:bg-[#e8eaee] dark:bg-white/10 dark:text-white"
               >
                 {confirmDialog.cancelLabel ?? 'Batal'}
               </button>
@@ -734,7 +760,7 @@ export function AdminShell({
                 className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition ${
                   confirmDialog.tone === 'danger'
                     ? 'bg-rose-600 text-white hover:bg-rose-700'
-                    : 'bg-[#1d242c] text-white hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white'
+                    : 'bg-[#0f172a] text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white'
                 }`}
               >
                 {confirmDialog.confirmLabel ?? 'Lanjutkan'}
@@ -756,16 +782,16 @@ export function AdminShell({
             aria-label="Konfirmasi terbitkan ke website"
             onClick={(e) => e.stopPropagation()}
             className={`animate-modal-in w-full max-w-sm rounded-[28px] border p-6 shadow-2xl ${
-              isDark ? 'border-white/10 bg-[#141619] text-white' : 'border-[#121417]/10 bg-white text-[#121417]'
+              isDark ? 'border-white/10 bg-[#11161e] text-white' : 'border-[#0f172a]/10 bg-white text-[#0f172a]'
             }`}
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400">
               <Rocket className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold">
               Perubahan Tersimpan
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/75">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">
               Saat ini ada <strong>{publishPromptCount} perubahan</strong> yang siap tayang. Mau langsung terbitkan ke website sekarang, atau nanti saja?
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -773,7 +799,7 @@ export function AdminShell({
                 type="button"
                 disabled={publishingWebsite}
                 onClick={dismissPublishPrompt}
-                className="cursor-pointer rounded-full bg-[#f1efe9] px-4 py-2 text-xs font-semibold text-[#1d242c] hover:bg-[#e5e2d9] disabled:opacity-50 dark:bg-white/10 dark:text-white"
+                className="cursor-pointer rounded-full bg-[#f1f5f9] px-4 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#e5e2d9] disabled:opacity-50 dark:bg-white/10 dark:text-white"
               >
                 Nanti
               </button>
@@ -781,7 +807,7 @@ export function AdminShell({
                 type="button"
                 disabled={publishingWebsite}
                 onClick={() => void publishWebsite()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1d242c] px-5 py-2 text-xs font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0f172a] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50 dark:bg-[#f8fafc] dark:text-[#0f172a]"
               >
                 <Rocket className={`h-3.5 w-3.5 ${publishingWebsite ? 'animate-pulse' : ''}`} />
                 {publishingWebsite ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
@@ -791,10 +817,10 @@ export function AdminShell({
         </div>
       )}
 
-      {/* Stacked Top-Right Toast Deck (expands on hover, smoothly flies up into Notification Bell) */}
+      {/* Stacked Bottom-Right Toast Deck (expands upward on hover, parks smoothly into Notification Bell) */}
       {toasts.length > 0 && (
         <div
-          className="fixed top-[72px] right-5 z-[70] flex w-[min(410px,calc(100vw-32px))] flex-col items-end"
+          className="fixed right-5 bottom-5 z-[70] flex w-[min(410px,calc(100vw-32px))] flex-col-reverse items-end"
           onMouseEnter={() => {
             setToastsExpanded(true);
             pauseToasts(true);
@@ -807,14 +833,14 @@ export function AdminShell({
           <div
             className="relative w-full"
             style={{
-              height: toastsExpanded ? 'auto' : `${88 + Math.min(toasts.length - 1, 3) * 10}px`,
+              height: toastsExpanded ? 'auto' : `${84 + Math.min(toasts.length - 1, 3) * 10}px`,
             }}
           >
-            <div className={toastsExpanded ? 'flex max-h-[60vh] flex-col gap-2 overflow-y-auto pr-0.5' : 'relative h-full w-full'}>
+            <div className={toastsExpanded ? 'flex max-h-[60vh] flex-col-reverse gap-2 overflow-y-auto pr-0.5' : 'relative h-full w-full'}>
               {toasts.map((t, idx) => {
                 const fromNewest = toasts.length - 1 - idx;
                 const scale = toastsExpanded ? 1 : Math.max(0.9, 1 - fromNewest * 0.04);
-                const translateY = toastsExpanded ? 0 : Math.min(fromNewest, 3) * 10;
+                const translateY = toastsExpanded ? 0 : -Math.min(fromNewest, 3) * 10;
                 const zIndex = 70 - fromNewest;
                 const hiddenDeep = !toastsExpanded && fromNewest > 3;
                 return (
@@ -828,10 +854,10 @@ export function AdminShell({
                         : {
                             position: 'absolute',
                             right: 0,
-                            top: 0,
+                            bottom: 0,
                             width: '100%',
                             transform: `translateY(${translateY}px) scale(${scale})`,
-                            transformOrigin: 'top center',
+                            transformOrigin: 'bottom center',
                             zIndex,
                             opacity: hiddenDeep ? 0 : Math.max(0.55, 1 - fromNewest * 0.16),
                             pointerEvents: fromNewest === 0 ? 'auto' : 'none',
@@ -843,8 +869,8 @@ export function AdminShell({
                       t.tone === 'error'
                         ? 'border border-rose-400/35 bg-rose-600 text-white'
                         : t.tone === 'info'
-                          ? 'border border-white/10 bg-[#1d242c] text-white dark:border-black/10 dark:bg-[#eceae4] dark:text-[#1d242c]'
-                          : 'border border-[#34d399]/25 bg-[#1d242c] text-[#34d399] dark:border-[#1b7f52]/25 dark:bg-[#eceae4] dark:text-[#1b7f52]'
+                          ? 'border border-sky-400/25 bg-[#0f172a] text-sky-300 dark:border-slate-200 dark:bg-white dark:text-[#0f172a]'
+                          : 'border border-blue-400/30 bg-[#0f172a] text-sky-300 dark:border-blue-500/25 dark:bg-white dark:text-blue-700'
                     }`}
                   >
                     {t.tone === 'error' ? (
@@ -855,7 +881,7 @@ export function AdminShell({
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}>
+                      <p className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#0f172a]'}>
                         {t.message}
                       </p>
                       <p className="mt-0.5 text-[10px] font-medium opacity-75">
@@ -863,7 +889,7 @@ export function AdminShell({
                       </p>
                     </div>
                     {!toastsExpanded && fromNewest === 0 && toasts.length > 1 && (
-                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-black/10 dark:text-[#1d242c]">
+                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-black/10 dark:text-[#0f172a]">
                         +{toasts.length - 1}
                       </span>
                     )}
@@ -876,7 +902,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={clearToasts}
-              className="mt-2 cursor-pointer rounded-full bg-[#1d242c] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
+              className="mb-2 cursor-pointer rounded-full bg-[#0f172a] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a]"
             >
               Simpan semua ke lonceng ({toasts.length})
             </button>

@@ -156,7 +156,7 @@ export function AuditPage() {
           <button
             type="button"
             onClick={() => void load(null)}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#1d242c] shadow-[0_4px_18px_rgba(18,20,23,0.03)] hover:bg-[#eff1f4] dark:bg-[#181b20] dark:text-[#eceae4]"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#0f172a] shadow-[0_4px_18px_rgba(18,20,23,0.03)] hover:bg-[#eff1f4] dark:bg-[#11161e] dark:text-[#f8fafc]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Segarkan
@@ -166,14 +166,14 @@ export function AuditPage() {
 
       <div className={`overflow-x-auto rounded-[28px] p-2 ${card}`}>
         {entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 p-12 text-center text-xs text-[#5b646f]">
-            <ShieldCheck className="h-6 w-6 text-[#1b7f52]" />
+          <div className="flex flex-col items-center justify-center gap-2 p-12 text-center text-xs text-[#526072]">
+            <ShieldCheck className="h-6 w-6 text-[#2563eb]" />
             <p>Belum ada catatan aktivitas yang cocok.</p>
           </div>
         ) : (
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1d242c]/[0.06] text-[11px] text-[#5b646f] dark:border-white/[0.06]">
+              <tr className="border-b border-[#0f172a]/[0.06] text-[11px] text-[#526072] dark:border-white/[0.06]">
                 <th className="px-4 py-3 font-semibold">Waktu</th>
                 <th className="px-4 py-3 font-semibold">Kejadian</th>
                 <th className="px-4 py-3 font-semibold">Bagian</th>
@@ -182,31 +182,31 @@ export function AuditPage() {
                 <th className="px-4 py-3 font-semibold">Detail</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1d242c]/[0.05] dark:divide-white/[0.05]">
+            <tbody className="divide-y divide-[#0f172a]/[0.05] dark:divide-white/[0.05]">
               {entries.map((entry) => (
-                <tr key={entry.id} className="hover:bg-[#f1efe9]/60 dark:hover:bg-white/[0.02]">
-                  <td className="whitespace-nowrap px-4 py-3 text-[#5b646f]">{formatDateTime(entry.created_at)}</td>
+                <tr key={entry.id} className="hover:bg-[#f1f5f9]/60 dark:hover:bg-white/[0.02]">
+                  <td className="whitespace-nowrap px-4 py-3 text-[#526072]">{formatDateTime(entry.created_at)}</td>
                   <td className="px-4 py-3">
                     <StatusPill label={describeAction(entry.action)} tone={actionTone(entry.action)} />
                   </td>
                   <td className="px-4 py-3">
                     <span className="font-semibold">{RESOURCE_LABEL[entry.resource_type] ?? entry.resource_type}</span>
                     {entry.resource_id && (
-                      <span className="ml-1.5 font-mono text-[10px] text-[#5b646f]">#{entry.resource_id.slice(0, 8)}</span>
+                      <span className="ml-1.5 font-mono text-[10px] text-[#526072]">#{entry.resource_id.slice(0, 8)}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-[11px] text-[#5b646f]">
+                  <td className="px-4 py-3 text-[11px] text-[#526072]">
                     {ACTOR_LABEL[entry.actor_type] ?? entry.actor_type}
                     {entry.actor_id ? ` · ${entry.actor_id.slice(0, 8)}` : ''}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[10px] text-[#5b646f]">
+                  <td className="px-4 py-3 font-mono text-[10px] text-[#526072]">
                     {entry.request_id ? entry.request_id.slice(0, 12) : '-'}
                   </td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
                       onClick={() => setSelected(entry)}
-                      className="cursor-pointer rounded-md border border-black/10 bg-[#f6f7f9] px-2.5 py-1 text-[11px] font-semibold text-[#1d242c] hover:bg-[#e8eaee] dark:border-white/12 dark:bg-white/[0.06] dark:text-[#eceae4]"
+                      className="cursor-pointer rounded-md border border-black/10 bg-[#f6f7f9] px-2.5 py-1 text-[11px] font-semibold text-[#0f172a] hover:bg-[#e8eaee] dark:border-white/12 dark:bg-white/[0.06] dark:text-[#f8fafc]"
                     >
                       Lihat
                     </button>
@@ -224,7 +224,7 @@ export function AuditPage() {
             type="button"
             onClick={() => void load(nextCursor)}
             disabled={loading}
-            className="cursor-pointer rounded-full bg-[#1d242c] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+            className="cursor-pointer rounded-full bg-[#0f172a] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50 dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
           >
             {loading ? 'Memuat...' : 'Muat lebih banyak'}
           </button>
@@ -239,15 +239,15 @@ export function AuditPage() {
       >
         {selected && (
           <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1efe9] p-3 dark:bg-white/[0.04]">
-              <div><span className="text-[#5b646f]">Bagian:</span> <strong>{RESOURCE_LABEL[selected.resource_type] ?? selected.resource_type}</strong></div>
-              <div><span className="text-[#5b646f]">Dilakukan oleh:</span> <strong>{ACTOR_LABEL[selected.actor_type] ?? selected.actor_type}</strong></div>
-              <div className="col-span-2"><span className="text-[#5b646f]">Kode teknis (untuk developer):</span> <code className="font-mono">{selected.action}</code></div>
-              <div className="col-span-2"><span className="text-[#5b646f]">Kode laporan (kirim jika ada kendala):</span> <code className="font-mono">{selected.request_id ?? '-'}</code></div>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f1f5f9] p-3 dark:bg-white/[0.04]">
+              <div><span className="text-[#526072]">Bagian:</span> <strong>{RESOURCE_LABEL[selected.resource_type] ?? selected.resource_type}</strong></div>
+              <div><span className="text-[#526072]">Dilakukan oleh:</span> <strong>{ACTOR_LABEL[selected.actor_type] ?? selected.actor_type}</strong></div>
+              <div className="col-span-2"><span className="text-[#526072]">Kode teknis (untuk developer):</span> <code className="font-mono">{selected.action}</code></div>
+              <div className="col-span-2"><span className="text-[#526072]">Kode laporan (kirim jika ada kendala):</span> <code className="font-mono">{selected.request_id ?? '-'}</code></div>
             </div>
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-[#5b646f]">Ringkasan Data</p>
-              <pre className="max-h-72 overflow-auto rounded-xl border border-black/10 bg-[#fafbfc] p-3 font-mono text-[11px] dark:border-white/10 dark:bg-[#111316]">
+              <p className="mb-1 text-[11px] font-semibold text-[#526072]">Ringkasan Data</p>
+              <pre className="max-h-72 overflow-auto rounded-xl border border-black/10 bg-[#fafbfc] p-3 font-mono text-[11px] dark:border-white/10 dark:bg-[#090d12]">
                 {JSON.stringify(selected.summary, null, 2)}
               </pre>
             </div>

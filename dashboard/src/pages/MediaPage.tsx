@@ -288,7 +288,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <div className="space-y-5">
             <div>
               <p className="mb-2.5 flex items-center gap-2 text-xs font-semibold">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1d242c] text-[10px] font-bold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">1</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0f172a] text-[10px] font-bold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">1</span>
                 Pilih jenis file yang ingin diunggah
               </p>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
@@ -307,13 +307,13 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                       }}
                       className={`cursor-pointer rounded-xl border p-2.5 text-left transition-colors duration-150 ${
                         active
-                          ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-[#eceae4] dark:text-[#1d242c]'
-                          : 'border-black/[0.08] bg-[#f1efe9] hover:border-black/25 dark:border-white/10 dark:bg-[#1c1f24] dark:hover:border-white/25'
+                          ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-[#f8fafc] dark:text-[#0f172a]'
+                          : 'border-black/[0.08] bg-[#f1f5f9] hover:border-black/25 dark:border-white/10 dark:bg-[#161c26] dark:hover:border-white/25'
                       }`}
                     >
-                      <Icon className={`h-4 w-4 ${active ? 'text-[#34d399] dark:text-[#1b7f52]' : 'text-[#5b646f]'}`} />
+                      <Icon className={`h-4 w-4 ${active ? 'text-[#38bdf8] dark:text-[#2563eb]' : 'text-[#526072]'}`} />
                       <p className="mt-1.5 text-[11px] font-semibold leading-tight">{opt.title}</p>
-                      <p className={`mt-0.5 text-[10px] ${active ? 'opacity-75' : 'text-[#5b646f]'}`}>{opt.desc}</p>
+                      <p className={`mt-0.5 text-[10px] ${active ? 'opacity-75' : 'text-[#526072]'}`}>{opt.desc}</p>
                     </button>
                   );
                 })}
@@ -323,7 +323,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
             <div className="grid gap-4 lg:grid-cols-3 lg:items-end">
               <div className="lg:col-span-2">
                 <p className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1d242c] text-[10px] font-bold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">2</span>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0f172a] text-[10px] font-bold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">2</span>
                   Tarik &amp; lepas file {activeChoice.title} di sini
                 </p>
                 <div
@@ -336,19 +336,19 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                   onClick={() => fileInputRef.current?.click()}
                   className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-dashed px-5 py-4 transition-colors duration-150 ${
                     dragging
-                      ? 'border-[#1b7f52] bg-[#e6f4ed] dark:bg-[#34d399]/10'
-                      : 'border-black/20 bg-[#fafbfc] hover:border-black/40 dark:border-white/20 dark:bg-[#1c1f24] dark:hover:border-white/35'
+                      ? 'border-[#2563eb] bg-[#eff6ff] dark:bg-[#38bdf8]/10'
+                      : 'border-black/20 bg-[#fafbfc] hover:border-black/40 dark:border-white/20 dark:bg-[#161c26] dark:hover:border-white/35'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#1d242c] shadow-xs dark:bg-[#2a2e35] dark:text-white">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#0f172a] shadow-xs dark:bg-[#2a2e35] dark:text-white">
                       <UploadCloud className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold">
                         {file ? file.name : 'Klik untuk memilih file atau tarik ke kotak ini'}
                       </p>
-                      <p className="text-[11px] text-[#5b646f]">
+                      <p className="text-[11px] text-[#526072]">
                         {file ? `${formatBytes(file.size)} · Siap diunggah` : `Format: ${activeChoice.desc}`}
                       </p>
                     </div>
@@ -363,7 +363,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                         setStage('idle');
                         showToast('Pilihan file dilepas. Klik Undo jika tidak sengaja.', 'info');
                       }}
-                      className="shrink-0 cursor-pointer rounded-md bg-[#e6f4ed] px-2.5 py-1 text-[10px] font-semibold text-[#16603f] hover:bg-rose-50 hover:text-rose-600 dark:bg-[#34d399]/15 dark:text-[#34d399]"
+                      className="shrink-0 cursor-pointer rounded-md bg-[#eff6ff] px-2.5 py-1 text-[10px] font-semibold text-[#1d4ed8] hover:bg-rose-50 hover:text-rose-600 dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]"
                       title="Lepas file terpilih"
                     >
                       Dipilih · Lepas
@@ -397,22 +397,22 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
 
               <div>
                 <p className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1d242c] text-[10px] font-bold text-white dark:bg-[#eceae4] dark:text-[#1d242c]">3</span>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0f172a] text-[10px] font-bold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]">3</span>
                   Kirim &amp; validasi
                 </p>
                 <button
                   type="button"
                   disabled={uploading || !file}
                   onClick={() => void handleUpload()}
-                  className="flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-[#1d242c] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#27303a] disabled:opacity-45 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+                  className="flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-[#0f172a] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1e293b] disabled:opacity-45 dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
                 >
                   <span className="inline-flex items-center gap-2">
                     {uploading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : stage === 'done' ? (
-                      <Check className="h-4 w-4 text-[#34d399] dark:text-[#1b7f52]" />
+                      <Check className="h-4 w-4 text-[#38bdf8] dark:text-[#2563eb]" />
                     ) : (
-                      <UploadCloud className="h-4 w-4 text-[#34d399] dark:text-[#1b7f52]" />
+                      <UploadCloud className="h-4 w-4 text-[#38bdf8] dark:text-[#2563eb]" />
                     )}
                     {uploadStepLabel[stage]}
                   </span>
@@ -428,7 +428,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                       setStage('idle');
                       showToast(`Pilihan file "${prevFileState.file.name}" dikembalikan.`, 'info');
                     }}
-                    className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-black/10 bg-[#f1efe9] px-3 py-1.5 text-[11px] font-semibold text-[#1d242c] hover:bg-[#e5e2d9] dark:border-white/12 dark:bg-white/[0.06] dark:text-zinc-200"
+                    className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-black/10 bg-[#f1f5f9] px-3 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#e5e2d9] dark:border-white/12 dark:bg-white/[0.06] dark:text-zinc-200"
                   >
                     <Undo2 className="h-3.5 w-3.5" />
                     Undo pilihan file ({prevFileState.file.name})
@@ -461,13 +461,13 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
 
       <div className={`overflow-x-auto rounded-2xl ${card}`}>
         {assets.length === 0 ? (
-          <p className="p-10 text-center text-xs text-[#5b646f]">
+          <p className="p-10 text-center text-xs text-[#526072]">
             Belum ada file yang cocok di pustaka media.
           </p>
         ) : (
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-black/[0.06] bg-[#fafbfc] text-[11px] text-[#5b646f] dark:border-white/[0.06] dark:bg-white/[0.02]">
+              <tr className="border-b border-black/[0.06] bg-[#fafbfc] text-[11px] text-[#526072] dark:border-white/[0.06] dark:bg-white/[0.02]">
                 <th className="px-4 py-3 font-medium">File</th>
                 <th className="px-4 py-3 font-medium">Jenis</th>
                 <th className="px-4 py-3 font-medium">Ukuran</th>
@@ -481,7 +481,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
               {assets.map((a) => {
                 const isImg = a.status === 'active' && a.mime_type.startsWith('image/') && !a.object_key.startsWith('cctv/');
                 return (
-                  <tr key={a.id} className="transition-colors duration-100 hover:bg-[#f1efe9]/60 dark:hover:bg-white/[0.03]">
+                  <tr key={a.id} className="transition-colors duration-100 hover:bg-[#f1f5f9]/60 dark:hover:bg-white/[0.03]">
                     <td className="px-4 py-3 font-semibold">
                       <span className="inline-flex items-center gap-2.5">
                         {isImg ? (
@@ -492,14 +492,14 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                             className="h-9 w-9 rounded-lg object-cover"
                           />
                         ) : a.kind.startsWith('model3d') ? (
-                          <FileBox className="h-5 w-5 text-[#1b7f52] dark:text-[#34d399]" />
+                          <FileBox className="h-5 w-5 text-[#2563eb] dark:text-[#38bdf8]" />
                         ) : (
-                          <HardDrive className="h-5 w-5 text-[#5b646f]" />
+                          <HardDrive className="h-5 w-5 text-[#526072]" />
                         )}
                         <span className="max-w-[200px] truncate">{a.original_filename}</span>
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#5b646f]">{KIND_LABEL[a.kind] ?? a.kind}</td>
+                    <td className="px-4 py-3 text-[#526072]">{KIND_LABEL[a.kind] ?? a.kind}</td>
                     <td className="px-4 py-3 tabular-nums">{formatBytes(a.actual_size_bytes ?? a.expected_size_bytes)}</td>
                     <td className="px-4 py-3">
                       <StatusPill
@@ -511,21 +511,21 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                       <button
                         type="button"
                         onClick={() => void handleCopyId(a.id)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-black/[0.06] bg-[#f1efe9] px-2 py-1 font-mono text-[10px] text-[#334155] hover:bg-[#e5e2d9] dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-black/[0.06] bg-[#f1f5f9] px-2 py-1 font-mono text-[10px] text-[#334155] hover:bg-[#e5e2d9] dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300"
                         title="Salin kode file"
                       >
                         {a.id.slice(0, 8)}...
-                        {copiedId === a.id ? <Check className="h-3 w-3 text-[#1b7f52]" /> : <Copy className="h-3 w-3" />}
+                        {copiedId === a.id ? <Check className="h-3 w-3 text-[#2563eb]" /> : <Copy className="h-3 w-3" />}
                       </button>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[#5b646f]">{formatDateTime(a.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[#526072]">{formatDateTime(a.created_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">
                         {a.status === 'pending' && canWrite && (
                           <button
                             type="button"
                             onClick={() => void handleRetryVerify(a)}
-                            className="cursor-pointer rounded-lg bg-[#faefe6] p-1.5 text-[#9a5226] hover:bg-[#f2dfd0] dark:bg-[#e39a62]/15 dark:text-[#e39a62]"
+                            className="cursor-pointer rounded-lg bg-[#e0f2fe] p-1.5 text-[#0369a1] hover:bg-[#f2dfd0] dark:bg-[#38bdf8]/15 dark:text-[#38bdf8]"
                             title="Verifikasi ulang"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
@@ -535,7 +535,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
                           <button
                             type="button"
                             onClick={() => void handleDownload(a)}
-                            className="cursor-pointer rounded-lg border border-black/[0.08] bg-white p-1.5 text-[#1d242c] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                            className="cursor-pointer rounded-lg border border-black/[0.08] bg-white p-1.5 text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
                             title="Unduh"
                           >
                             <Download className="h-3.5 w-3.5" />
@@ -566,7 +566,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <button
             type="button"
             onClick={() => void load(nextCursor)}
-            className="cursor-pointer rounded-full bg-[#1d242c] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
+            className="cursor-pointer rounded-full bg-[#0f172a] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e293b] dark:bg-[#f8fafc] dark:text-[#0f172a]"
           >
             Muat lebih banyak
           </button>
@@ -578,7 +578,7 @@ export function MediaPage({ onNavigate }: { onNavigate?: (route: RouteKey) => vo
           <button
             type="button"
             onClick={() => onNavigate('guide')}
-            className="cursor-pointer text-xs font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]"
+            className="cursor-pointer text-xs font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]"
           >
             Lihat panduan lengkap format file &amp; solusi error di menu Panduan &amp; Bantuan →
           </button>

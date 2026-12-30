@@ -1,9 +1,13 @@
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
+  BellRing,
+  BookOpen,
   Box,
   Building2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
   HardDrive,
   History,
   MessageSquareText,
@@ -11,11 +15,11 @@ import {
   Plus,
   RefreshCw,
   Rocket,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -30,8 +34,15 @@ import {
 import { StatusPill, useAdminTheme } from '../components/AdminPrimitives';
 import type { RouteKey } from '../components/AdminShell';
 import { useAdmin } from '../lib/admin-context';
-import { apiFetch, formatDateTime } from '../lib/api';
-import { formatDraftTime, listSavedDrafts, type SavedDraftSummary } from '../lib/use-draft';
+import { apiFetch } from '../lib/api';
+import {
+  clearAllLocalDrafts,
+  formatDraftTime,
+  getDismissedReminderSig,
+  listSavedDrafts,
+  setDismissedReminderSig,
+  type SavedDraftSummary,
+} from '../lib/use-draft';
 import type {
   ArticleDetail,
   AssetRecord,
@@ -44,8 +55,7 @@ import type {
   VideoRecord,
 } from '../lib/types';
 
-type ChartMode = 'distribution' | 'units' | 'area';
-type ActivityTab = 'inquiries' | 'audit';
+type ChartMode = 'units' | 'distribution' | 'area';
 
 interface TooltipPayloadItem {
   name?: string;
@@ -66,15 +76,15 @@ function HairlineTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-black/10 bg-white px-3 py-2 text-xs text-[#111315] shadow-md dark:border-white/12 dark:bg-[#1c1f24] dark:text-[#f5f6f7]">
+    <div className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs text-[#0f172a] shadow-lg dark:border-white/12 dark:bg-[#161c26] dark:text-[#f8fafc]">
       {label && <p className="mb-1 font-semibold">{label}</p>}
       <div className="space-y-0.5">
         {payload.map((entry, idx) => (
           <div key={idx} className="flex items-center justify-between gap-4 tabular-nums">
-            <span className="flex items-center gap-1.5 text-[#6b7280] dark:text-zinc-300/75">
+            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-300">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color ?? '#16a34a' }}
+                style={{ backgroundColor: entry.color ?? '#2563eb' }}
               />
               {entry.name}
             </span>
@@ -89,29 +99,61 @@ function HairlineTooltip({
   );
 }
 
-const STATUS_META: Array<{ key: 'new_count' | 'contacted_count' | 'scheduled_count' | 'closed_count'; label: string; color: string }> = [
-  { key: 'new_count', label: 'Baru', color: '#c4713b' },
-  { key: 'contacted_count', label: 'Dihubungi', color: '#1d242c' },
-  { key: 'scheduled_count', label: 'Terjadwal', color: '#1b7f52' },
-  { key: 'closed_count', label: 'Selesai', color: '#94a3b8' },
-];
+function ReadinessGauge({ pct, isDark }: { pct: number; isDark: boolean }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  const r = 38;
+  const startAngle = Math.PI * 1.08;
+  const endAngle = Math.PI * 1.92;
+  const span = endAngle - startAngle;
+  const needleAngle = startAngle + (clamped / 100) * span;
+  const cx = 50;
+  const cy = 48;
+  const arcX = (a: number) => cx + r * Math.cos(a);
+  const arcY = (a: number) => cy + r * Math.sin(a);
+  const trackD = `M ${arcX(startAngle).toFixed(1)} ${arcY(startAngle).toFixed(1)} A ${r} ${r} 0 0 1 ${arcX(endAngle).toFixed(1)} ${arcY(endAngle).toFixed(1)}`;
+  const activeD = `M ${arcX(startAngle).toFixed(1)} ${arcY(startAngle).toFixed(1)} A ${r} ${r} 0 0 1 ${arcX(needleAngle).toFixed(1)} ${arcY(needleAngle).toFixed(1)}`;
+  const nx = cx + (r - 10) * Math.cos(needleAngle);
+  const ny = cy + (r - 10) * Math.sin(needleAngle);
 
-const STATUS_LABEL: Record<string, string> = {
-  new: 'Baru',
-  contacted: 'Dihubungi',
-  scheduled: 'Terjadwal',
-  closed: 'Selesai',
-};
+  return (
+    <svg viewBox="0 0 100 60" className="h-[60px] w-[100px] shrink-0" aria-hidden="true">
+      <path
+        d={trackD}
+        fill="none"
+        stroke={isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0'}
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <path
+        d={activeD}
+        fill="none"
+        stroke="#2563eb"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <line
+        x1={cx}
+        y1={cy}
+        x2={nx}
+        y2={ny}
+        stroke={isDark ? '#f8fafc' : '#0f172a'}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <circle cx={cx} cy={cy} r="4" fill={isDark ? '#0f172a' : '#ffffff'} stroke="#2563eb" strokeWidth="2.2" />
+    </svg>
+  );
+}
 
 export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void }) {
-  const { stats, refreshStats, hasPermission, showToast } = useAdmin();
+  const { stats, refreshStats, hasPermission, showToast, confirmAction } = useAdmin();
   const { isDark } = useAdminTheme();
 
   const [clusters, setClusters] = useState<ClusterDetail[]>([]);
-  const [chartMode, setChartMode] = useState<ChartMode>('distribution');
-  const [activityTab, setActivityTab] = useState<ActivityTab>('inquiries');
+  const [chartMode, setChartMode] = useState<ChartMode>('units');
   const [refreshing, setRefreshing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [reminderExpanded, setReminderExpanded] = useState(false);
   const [draftCounts, setDraftCounts] = useState({
     clusters: 0,
     facilities: 0,
@@ -120,20 +162,15 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     resources: 0,
     pendingMedia: 0,
   });
+  const [publishedTotals, setPublishedTotals] = useState({ total: 0, published: 0 });
   const [localDrafts, setLocalDrafts] = useState<SavedDraftSummary[]>([]);
+  const [dismissedSig, setDismissedSig] = useState<string | null>(() => getDismissedReminderSig());
 
   const canReadContent = hasPermission('content:read');
   const canWriteContent = hasPermission('content:write');
   const canReadMedia = hasPermission('media:read');
   const canReadModels = hasPermission('models3d:read');
-  const canReadInquiries = hasPermission('inquiries:read');
   const canReadAudit = hasPermission('audit:read');
-
-  useEffect(() => {
-    if (!canReadInquiries && canReadAudit) {
-      setActivityTab('audit');
-    }
-  }, [canReadInquiries, canReadAudit]);
 
   const loadDetails = useCallback(async () => {
     setRefreshing(true);
@@ -155,6 +192,17 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           : Promise.resolve(0),
       ]);
       setClusters(clusterList);
+      const totalItems =
+        clusterList.length + articles.length + facilities.length + brochures.length + videos.length + faqs.length + models.length;
+      const pubItems =
+        clusterList.filter((c) => c.is_published).length +
+        articles.filter((a) => a.is_published).length +
+        facilities.filter((f) => f.is_published).length +
+        brochures.filter((b) => b.is_published).length +
+        videos.filter((v) => v.is_published).length +
+        faqs.filter((f) => f.is_published).length +
+        models.filter((m) => m.is_published).length;
+      setPublishedTotals({ total: totalItems, published: pubItems });
       setDraftCounts({
         clusters: clusterList.filter((c) => !c.is_published).length,
         facilities: facilities.filter((f) => !f.is_published).length,
@@ -175,6 +223,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     setPublishing(true);
     try {
       await apiFetch('/api/v1/admin/sync/publish', { method: 'POST', body: '{}' });
+      setDismissedReminderSig(null);
+      setDismissedSig(null);
       showToast('Perubahan berhasil dikirim ke proses publikasi website.');
       await refreshStats();
     } catch (err) {
@@ -189,8 +239,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   }, [loadDetails]);
 
   const panelClass = isDark
-    ? 'border border-white/[0.08] bg-[#181b20]'
-    : 'border border-[#1d242c]/[0.1] bg-[#f9f8f4]';
+    ? 'border border-white/[0.08] bg-[#11161e]'
+    : 'border border-slate-900/[0.08] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)]';
 
   const clusterChartData = useMemo(
     () =>
@@ -216,14 +266,13 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
 
   const compositionData = useMemo(
     () => [
-      { name: 'Tipe Rumah', value: stats?.unitsCount ?? 0, color: isDark ? '#eceae4' : '#1d242c' },
-      { name: 'Berita', value: stats?.articlesCount ?? 0, color: isDark ? '#e39a62' : '#c4713b' },
-      { name: 'Tur 3D', value: stats?.models3dCount ?? 0, color: isDark ? '#34d399' : '#1b7f52' },
-      { name: 'Fasilitas', value: stats?.facilitiesCount ?? 0, color: '#64748b' },
-      { name: 'Brosur', value: stats?.brochuresCount ?? 0, color: '#d89b6c' },
-      { name: 'Video', value: stats?.videosCount ?? 0, color: '#475569' },
-      { name: 'Foto & File', value: stats?.assetsCount ?? 0, color: '#0f766e' },
-      { name: 'Klaster', value: stats?.clustersCount ?? 0, color: isDark ? '#334155' : '#cbd5e1' },
+      { name: 'Rumah', value: stats?.unitsCount ?? 0, color: isDark ? '#f8fafc' : '#0f172a' },
+      { name: 'Berita', value: stats?.articlesCount ?? 0, color: '#2563eb' },
+      { name: 'Tur 3D', value: stats?.models3dCount ?? 0, color: '#0ea5e9' },
+      { name: 'Fasilitas', value: stats?.facilitiesCount ?? 0, color: '#38bdf8' },
+      { name: 'Brosur', value: stats?.brochuresCount ?? 0, color: '#60a5fa' },
+      { name: 'File', value: stats?.assetsCount ?? 0, color: '#0284c7' },
+      { name: 'Klaster', value: stats?.clustersCount ?? 0, color: isDark ? '#475569' : '#cbd5e1' },
     ],
     [stats, isDark],
   );
@@ -233,24 +282,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
     [compositionData],
   );
 
-  const inquiryTrendData = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Jakarta',
-      day: '2-digit',
-      month: 'short',
-    });
-    const buckets = stats?.inquiryAnalytics?.daily_7d ?? [];
-    return buckets.map((b) => ({
-      key: b.date,
-      label: fmt.format(new Date(`${b.date}T00:00:00+07:00`)),
-      total: b.total,
-    }));
-  }, [stats]);
-
-  const analytics = stats?.inquiryAnalytics;
-
   const totalUnits = stats?.unitsCount ?? 0;
   const soldUnits = stats?.soldUnitsCount ?? 0;
+  const availableUnits = Math.max(0, totalUnits - soldUnits);
 
   const distributionData = useMemo(
     () => [
@@ -259,104 +293,144 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
       { name: 'Fasilitas', total: stats?.facilitiesCount ?? 0 },
       { name: 'Berita', total: stats?.articlesCount ?? 0 },
       { name: 'Tur 3D', total: stats?.models3dCount ?? 0 },
-      { name: 'Foto & File', total: stats?.assetsCount ?? 0 },
+      { name: 'File', total: stats?.assetsCount ?? 0 },
       { name: 'Pesan', total: stats?.inquiriesTotalCount ?? 0 },
     ],
     [stats],
   );
 
-  const kpis = [
-    {
-      label: 'Klaster Aktif',
-      value: stats?.clustersCount ?? 0,
-      hint: `${totalUnits} tipe rumah · ${soldUnits} terjual`,
-      icon: Building2,
-      route: 'clusters' as RouteKey,
-      hero: true,
-    },
-    {
-      label: 'Berita & Promo',
-      value: stats?.articlesCount ?? 0,
-      hint: `${stats?.facilitiesCount ?? 0} fasilitas kawasan`,
-      icon: Newspaper,
-      route: 'articles' as RouteKey,
-    },
-    {
-      label: 'Pesan Baru',
-      value: stats?.inquiriesNewCount ?? 0,
-      hint: `${stats?.inquiriesTotalCount ?? 0} total pesan masuk`,
-      icon: MessageSquareText,
-      route: 'inquiries' as RouteKey,
-    },
-    {
-      label: 'Tur 3D & File',
-      value: stats?.models3dCount ?? 0,
-      hint: `${stats?.assetsCount ?? 0} foto & file tersimpan`,
-      icon: Box,
-      route: 'models3d' as RouteKey,
-    },
+  const compactKpis = [
+    { label: 'Klaster', value: stats?.clustersCount ?? 0, icon: Building2, route: 'clusters' as RouteKey },
+    { label: 'Berita', value: stats?.articlesCount ?? 0, icon: Newspaper, route: 'articles' as RouteKey },
+    { label: 'Pesan Baru', value: stats?.inquiriesNewCount ?? 0, icon: MessageSquareText, route: 'inquiries' as RouteKey },
+    { label: 'Tur 3D', value: stats?.models3dCount ?? 0, icon: Box, route: 'models3d' as RouteKey },
   ];
 
-  const gridStroke = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(18,20,23,0.06)';
-  const axisTick = { fontSize: 11, fill: isDark ? '#9ca3af' : '#6b7280' };
+  const gridStroke = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(15,23,42,0.06)';
+  const axisTick = { fontSize: 10.5, fill: isDark ? '#94a3b8' : '#64748b' };
 
   const unpublishedItems = useMemo(
     () =>
       [
-        { key: 'clusters' as RouteKey, label: 'Klaster masih draf', count: draftCounts.clusters },
-        { key: 'facilities' as RouteKey, label: 'Fasilitas masih draf', count: draftCounts.facilities },
-        { key: 'articles' as RouteKey, label: 'Berita & promo masih draf', count: draftCounts.articles },
-        { key: 'models3d' as RouteKey, label: 'Tur 3D belum terbit', count: draftCounts.models3d },
+        { key: 'clusters' as RouteKey, label: 'Klaster draf', count: draftCounts.clusters },
+        { key: 'facilities' as RouteKey, label: 'Fasilitas draf', count: draftCounts.facilities },
+        { key: 'articles' as RouteKey, label: 'Berita draf', count: draftCounts.articles },
+        { key: 'models3d' as RouteKey, label: 'Tur 3D draf', count: draftCounts.models3d },
         { key: 'resources' as RouteKey, label: 'Brosur/Video/FAQ draf', count: draftCounts.resources },
-        { key: 'media' as RouteKey, label: 'File menunggu verifikasi', count: draftCounts.pendingMedia },
+        { key: 'media' as RouteKey, label: 'File menunggu', count: draftCounts.pendingMedia },
       ].filter((item) => item.count > 0),
     [draftCounts],
   );
   const totalUnpublished = unpublishedItems.reduce((sum, i) => sum + i.count, 0);
-  const hasReminder = Boolean(stats?.syncState?.dirty) || totalUnpublished > 0 || localDrafts.length > 0;
+  const pendingCount = stats?.syncState?.dirty ? stats.syncState.pending_changes : 0;
+  const hasReminder = pendingCount > 0 || totalUnpublished > 0 || localDrafts.length > 0;
+  const reminderSig = `${pendingCount}:${totalUnpublished}:${localDrafts.length}`;
+  const showReminderBar = hasReminder && dismissedSig !== reminderSig;
+
+  const readinessPct =
+    publishedTotals.total > 0
+      ? Math.round((publishedTotals.published / publishedTotals.total) * 100)
+      : pendingCount === 0
+        ? 100
+        : 85;
+
+  const handleDismissReminder = () => {
+    setDismissedReminderSig(reminderSig);
+    setDismissedSig(reminderSig);
+    setReminderExpanded(false);
+    showToast('Pengingat disembunyikan. Tetap tersedia lewat ikon lonceng.', 'info');
+  };
+
+  const handleClearLocalDrafts = async () => {
+    const ok = await confirmAction({
+      badgeText: 'Hapus Draf Lokal',
+      title: `Hapus semua ${localDrafts.length} draf lokal?`,
+      description: 'Draf ketikan sementara di browser ini akan dibersihkan. Data yang sudah tersimpan di server tetap aman.',
+      confirmLabel: 'Hapus Draf',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    const removed = clearAllLocalDrafts();
+    setLocalDrafts([]);
+    showToast(`${removed} draf lokal berhasil dihapus.`, 'info');
+  };
 
   return (
-    <div className="space-y-5">
-      {/* Compact Action Row + Sync State */}
+    <div className="space-y-5 pt-2 pb-4">
+      {/* Compact Top Control Bar + Dismissible Single-Line Reminder */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {stats?.syncState?.dirty ? (
-            <StatusPill
-              label={`${stats.syncState.pending_changes} perubahan belum diterbitkan`}
-              tone="amber"
-            />
+        <div className="flex flex-wrap items-center gap-2">
+          {showReminderBar ? (
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-sky-200 bg-white py-1 pr-1.5 pl-3 text-xs shadow-2xs dark:border-sky-400/25 dark:bg-[#11161e]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <span className="font-semibold text-[#0f172a] dark:text-white">
+                {pendingCount > 0 ? `${pendingCount} belum terbit` : `${totalUnpublished} draf`}
+                {localDrafts.length > 0 ? ` · ${localDrafts.length} lokal` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setReminderExpanded((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+              >
+                Detail
+                {reminderExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleDismissReminder}
+                title="Tutup pengingat"
+                aria-label="Tutup pengingat"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#0f172a] dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : pendingCount > 0 || hasReminder ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDismissedReminderSig(null);
+                setDismissedSig(null);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-blue-700 hover:bg-sky-50 dark:border-white/10 dark:bg-[#11161e] dark:text-sky-300"
+            >
+              <BellRing className="h-3 w-3" />
+              Tampilkan pengingat
+            </button>
           ) : (
             <StatusPill label="Website sinkron" tone="green" />
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => void loadDetails()}
             disabled={refreshing}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#111315] transition-colors duration-150 hover:bg-[#f5f6f7] disabled:opacity-50 dark:border-white/10 dark:bg-[#141619] dark:text-white dark:hover:bg-[#1c1f24]"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
             Segarkan
           </button>
           {canReadMedia && (
             <button
               type="button"
               onClick={() => onNavigate('media')}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#111315] transition-colors duration-150 hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-[#141619] dark:text-white dark:hover:bg-[#1c1f24]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
             >
-              <HardDrive className="h-3.5 w-3.5 text-[#1b7f52] dark:text-[#34d399]" />
-              Upload File
+              <HardDrive className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+              Upload
             </button>
           )}
           {canReadContent && (
             <button
               type="button"
               onClick={() => onNavigate('clusters')}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#111315] transition-colors duration-150 hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-[#141619] dark:text-white dark:hover:bg-[#1c1f24]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 text-[11.5px] font-medium text-[#0f172a] transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#11161e] dark:text-white dark:hover:bg-[#18202c]"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Atur Klaster
+              <Plus className="h-3 w-3" />
+              Klaster
             </button>
           )}
           {canWriteContent && (
@@ -364,184 +438,322 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
               type="button"
               disabled={publishing}
               onClick={() => void handlePublishWebsite()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1d242c] px-3.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#27303a] disabled:opacity-60 dark:bg-[#eceae4] dark:text-[#1d242c] dark:hover:bg-white"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#0f172a] px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#1e293b] disabled:opacity-60 dark:bg-white dark:text-[#0f172a]"
             >
-              <Rocket className={`h-3.5 w-3.5 ${publishing ? 'animate-pulse' : ''}`} />
-              {publishing ? 'Menerbitkan...' : 'Terbitkan ke Website'}
+              <Rocket className={`h-3 w-3 text-sky-400 dark:text-blue-600 ${publishing ? 'animate-pulse' : ''}`} />
+              {publishing ? 'Menerbitkan...' : 'Terbitkan'}
             </button>
           )}
         </div>
       </div>
 
-      {/* Pengingat Draf & Perubahan Belum Diterbitkan */}
-      {hasReminder && (
-        <section
-          role="status"
-          aria-label="Pengingat konten belum diterbitkan"
-          className="rounded-2xl border border-[#c4713b]/25 bg-[#faefe6] p-4 sm:p-5 dark:border-[#e39a62]/30 dark:bg-[#e39a62]/12"
-        >
+      {/* Expandable Reminder Details Drawer (collapsed by default so charts stay above the fold!) */}
+      {showReminderBar && reminderExpanded && (
+        <section className={`rounded-2xl p-4 ${panelClass}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c4713b]/15 text-[#9a5226] dark:bg-[#e39a62]/20 dark:text-[#f1b687]">
-                <AlertTriangle className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="text-xs font-bold text-[#7c3f18] dark:text-[#f6c49d]">
-                  Pengingat: Ada konten yang belum diterbitkan atau masih berupa draf
-                </h2>
-                <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#6e4a31] dark:text-zinc-200/85">
-                  {stats?.syncState?.dirty
-                    ? `${stats.syncState.pending_changes} perubahan belum dikirim ke website.`
-                    : 'Beberapa item masih tersimpan sebagai draf dan belum tampil ke pengunjung website.'}
-                </p>
-              </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-[#0f172a] dark:text-white">
+                Detail Pengingat Publikasi &amp; Draf
+              </p>
+              <p className="text-[11.5px] text-slate-600 dark:text-slate-300">
+                Perubahan yang sudah tersimpan di server tidak bisa di-undo massal dari tombol ini. Anda dapat mengecek tiap item lewat <strong>Lihat Riwayat</strong>, menyembunyikan notif via <strong>Tutup</strong>, atau menyinkronkannya lewat <strong>Terbitkan Sekarang</strong>.
+              </p>
             </div>
-            {stats?.syncState?.dirty && canWriteContent && (
+            <div className="flex flex-wrap items-center gap-2">
+              {canReadAudit && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('audit')}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200"
+                >
+                  <History className="h-3 w-3" />
+                  Lihat Riwayat
+                </button>
+              )}
+              {localDrafts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleClearLocalDrafts()}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Hapus Draf Lokal
+                </button>
+              )}
               <button
                 type="button"
-                disabled={publishing}
-                onClick={() => void handlePublishWebsite()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#1d242c] px-4 text-[11px] font-semibold text-white hover:bg-[#27303a] disabled:opacity-50 dark:bg-[#eceae4] dark:text-[#1d242c]"
+                onClick={handleDismissReminder}
+                className="inline-flex h-8 cursor-pointer items-center rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200"
               >
-                <Rocket className="h-3.5 w-3.5" />
-                {publishing ? 'Menerbitkan...' : 'Terbitkan Sekarang'}
+                Tutup
               </button>
-            )}
+              {pendingCount > 0 && canWriteContent && (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => void handlePublishWebsite()}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-3.5 text-[11px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  <Rocket className="h-3 w-3" />
+                  Terbitkan Sekarang
+                </button>
+              )}
+            </div>
           </div>
 
-          {unpublishedItems.length > 0 && (
-            <div className="mt-3.5 flex flex-wrap gap-2">
+          {(unpublishedItems.length > 0 || localDrafts.length > 0) && (
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
               {unpublishedItems.map((item) => (
                 <button
                   key={item.key}
                   type="button"
                   onClick={() => onNavigate(item.key)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#c4713b]/20 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-[#1d242c] transition hover:border-[#c4713b]/50 hover:bg-white dark:border-white/10 dark:bg-[#1c1f24] dark:text-zinc-100"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-[#0f172a] hover:border-blue-400 dark:border-sky-400/25 dark:bg-sky-500/12 dark:text-slate-100"
                 >
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c4713b] px-1 text-[10px] font-bold text-white">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
                     {item.count}
                   </span>
                   {item.label}
                   <ArrowRight className="h-3 w-3 opacity-60" />
                 </button>
               ))}
-            </div>
-          )}
-
-          {localDrafts.length > 0 && (
-            <div className="mt-3 border-t border-[#c4713b]/15 pt-3 dark:border-white/10">
-              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#7c3f18] dark:text-[#f6c49d]">
-                <History className="h-3.5 w-3.5" />
-                Draf ketikan di perangkat ini ({localDrafts.length}) yang belum disimpan:
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {localDrafts.map((d) => (
-                  <button
-                    key={d.scope}
-                    type="button"
-                    onClick={() => onNavigate(d.route)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[11px] font-medium text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-200"
-                  >
-                    <span className="font-semibold">{d.label}</span>
-                    <span className="text-[10px] text-[#5b646f] dark:text-zinc-400">({formatDraftTime(d.savedAt)})</span>
-                    <ArrowRight className="h-3 w-3 opacity-60" />
-                  </button>
-                ))}
-              </div>
+              {localDrafts.map((d) => (
+                <button
+                  key={d.scope}
+                  type="button"
+                  onClick={() => onNavigate(d.route)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-[#0f172a] hover:bg-sky-100 dark:bg-white/[0.06] dark:text-slate-200"
+                >
+                  <span className="font-semibold">{d.label}</span>
+                  <span className="text-[10px] text-slate-500">({formatDraftTime(d.savedAt)})</span>
+                </button>
+              ))}
             </div>
           )}
         </section>
       )}
 
-      {/* Top 4 KPI Bento Cards: 3-color Slate Ink + Emerald + Terracotta */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((item, idx) => {
+      {/* Row 1: Compact Flat White Hero Card w/ Solid Sky-Cloud Motif + Illustration (8) | Readiness Card (4) */}
+      <div className="grid gap-3.5 xl:grid-cols-12">
+        <section
+          className={`relative overflow-hidden rounded-[24px] xl:col-span-8 ${
+            isDark
+              ? 'border border-sky-400/20 bg-[#11161e]/95'
+              : 'border border-sky-200/80 bg-gradient-to-r from-[#e0f2fe] via-[#f0f9ff] to-white shadow-[0_6px_22px_rgba(14,165,233,0.08)]'
+          }`}
+        >
+          <div className="relative z-10 grid items-center gap-4 px-6 py-4 sm:grid-cols-12">
+            <div className="flex flex-col justify-between gap-3.5 sm:col-span-7">
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Ringkasan Eksekutif
+                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-extrabold tracking-tight text-[#0f172a] tabular-nums dark:text-white">
+                    {totalUnits}
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    unit aktif · <strong className="text-blue-700 dark:text-sky-300">{availableUnits} siap jual</strong> · {soldUnits} terjual
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-[11px]">
+                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-slate-500 dark:text-slate-400">Belum dibalas</p>
+                  <p className="font-bold text-[#0f172a] tabular-nums dark:text-white">
+                    {stats?.inquiriesNewCount ?? 0} pesan
+                  </p>
+                </div>
+                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-slate-500 dark:text-slate-400">Publikasi</p>
+                  <p className="font-bold text-blue-700 tabular-nums dark:text-sky-300">
+                    {publishedTotals.published}/{publishedTotals.total || 0} tayang
+                  </p>
+                </div>
+                <div className="rounded-xl border border-sky-200/70 bg-white/85 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-slate-500 dark:text-slate-400">Status</p>
+                  <p className="font-bold text-[#0f172a] tabular-nums dark:text-white">
+                    {pendingCount > 0 ? `${pendingCount} tertunda` : 'Sinkron'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                {canReadContent && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('clusters')}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0f172a] px-3 text-[11px] font-semibold text-white transition hover:bg-[#1e293b] dark:bg-white dark:text-[#0f172a]"
+                  >
+                    <Plus className="h-3 w-3 text-sky-400 dark:text-blue-600" />
+                    Tambah Klaster
+                  </button>
+                )}
+                {canReadContent && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('articles')}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-3 text-[11px] font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                  >
+                    <Newspaper className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+                    Tulis Berita
+                  </button>
+                )}
+                {canReadMedia && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('media')}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-3 text-[11px] font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#161c26] dark:text-white"
+                  >
+                    <HardDrive className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+                    Upload File
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="relative flex items-center justify-center sm:col-span-5">
+              <div className="flex w-full max-w-[270px] items-center justify-center rounded-2xl p-1 dark:bg-sky-50/95">
+                <img
+                  src="/images/dashboard-hero-art.png"
+                  alt="Ilustrasi manajemen properti Taman Kopo Indah"
+                  className="h-[156px] w-full object-contain sm:h-[170px]"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Flat White Readiness Card */}
+        <section className={`flex flex-col justify-between rounded-[24px] p-5 xl:col-span-4 ${panelClass}`}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+                Kesiapan Website
+              </h2>
+              <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[10.5px] font-bold text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">
+                {pendingCount > 0 ? `${pendingCount} tertunda` : 'Sinkron'}
+              </span>
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-start gap-1">
+                <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-extrabold text-[#0f172a] tabular-nums dark:text-white">
+                  {readinessPct}
+                </span>
+                <span className="mt-1 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  %
+                </span>
+              </div>
+              <ReadinessGauge pct={readinessPct} isDark={isDark} />
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              {pendingCount > 0
+                ? `${pendingCount} perubahan siap disinkronkan ke website utama.`
+                : totalUnpublished > 0
+                  ? `Sinkron. Ada ${totalUnpublished} item masih berupa draf.`
+                  : 'Seluruh konten publik tayang & sinkron.'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (pendingCount > 0 && canWriteContent) {
+                void handlePublishWebsite();
+              } else {
+                onNavigate('guide');
+              }
+            }}
+            className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-[#0f172a] transition hover:border-blue-400 hover:bg-sky-50 dark:border-white/10 dark:bg-[#161c26] dark:text-white"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2 truncate">
+              {pendingCount > 0 && canWriteContent ? (
+                <Rocket className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
+              ) : (
+                <BookOpen className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400" />
+              )}
+              <span className="truncate">
+                {pendingCount > 0 && canWriteContent ? 'Terbitkan sekarang' : 'Panduan & Bantuan'}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+          </button>
+        </section>
+      </div>
+
+      {/* Slim Horizontal KPI Shortcut Pills Bar */}
+      <div className="flex flex-wrap items-center gap-3">
+        {compactKpis.map((item, idx) => {
           const Icon = item.icon;
-          const accentTone =
-            idx === 2
-              ? 'bg-[#faefe6] text-[#c4713b] dark:bg-[#e39a62]/15 dark:text-[#e39a62]'
-              : idx === 3
-                ? 'bg-[#e6f4ed] text-[#1b7f52] dark:bg-[#34d399]/15 dark:text-[#34d399]'
-                : 'bg-[#edeae2] text-[#1d242c] dark:bg-white/[0.08] dark:text-[#eceae4]';
+          const iconTone =
+            idx === 0
+              ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
+              : 'bg-sky-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-300';
           return (
             <button
               key={item.label}
               type="button"
               onClick={() => onNavigate(item.route)}
-              className={`group flex cursor-pointer flex-col justify-between rounded-2xl p-5 text-left transition-colors duration-150 ${
-                item.hero
-                  ? 'border border-[#1d242c] bg-[#1d242c] text-[#f9f8f4] hover:bg-[#27303a] dark:border-white/12 dark:bg-[#1e242d]'
-                  : `${panelClass} hover:border-[#1d242c]/25 dark:hover:border-white/20`
-              }`}
+              className={`group inline-flex h-[74px] flex-1 min-w-[165px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-5 text-left transition hover:border-blue-400 hover:bg-sky-50/50 dark:hover:border-sky-400/40 ${panelClass}`}
             >
-              <div className="flex items-start justify-between">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                    item.hero ? 'bg-[#34d399] text-[#111316]' : accentTone
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                </div>
-                <ArrowUpRight
-                  className={`h-4 w-4 transition-colors duration-150 ${
-                    item.hero
-                      ? 'text-[#e39a62]'
-                      : 'text-[#5b646f] group-hover:text-[#1d242c] dark:group-hover:text-white'
-                  }`}
-                />
-              </div>
-              <div className="mt-5">
-                <p className={`text-xs font-medium ${item.hero ? 'text-slate-300' : 'text-[#5b646f]'}`}>
+              <span className="inline-flex min-w-0 items-center gap-3.5">
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
                   {item.label}
-                </p>
-                <p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tabular-nums">
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-2">
+                <span className="font-[family-name:var(--font-display)] text-2xl font-extrabold text-[#0f172a] tabular-nums dark:text-white">
                   {item.value}
-                </p>
-                <p className={`mt-1 text-[11px] tabular-nums ${item.hero ? 'text-[#34d399]' : 'text-[#5b646f]'}`}>
-                  {item.hint}
-                </p>
-              </div>
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" />
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Row 2: Distribusi Data Ekosistem + Cluster Analytics (7) | Donut Komposisi (5) */}
-      <div className="grid gap-4 xl:grid-cols-12">
-        <section className={`rounded-2xl p-5 xl:col-span-7 ${panelClass}`}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Row 2 (Above the Fold): Status Rumah BarChart (7 cols) | Komposisi Isi Donut (5 cols) */}
+      <div className="grid gap-3.5 xl:grid-cols-12">
+        <section className={`rounded-[24px] p-5 xl:col-span-7 ${panelClass}`}>
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-base font-bold">
-                {chartMode === 'distribution'
-                  ? 'Jumlah Data Website'
-                  : chartMode === 'units'
-                    ? 'Status Rumah per Klaster'
-                    : 'Rata-rata Luas per Klaster'}
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+                {chartMode === 'units'
+                  ? 'Status Rumah'
+                  : chartMode === 'distribution'
+                    ? 'Jumlah Data Website'
+                    : 'Rata-rata Luas (m²)'}
               </h2>
-              <p className="text-xs text-[#5b646f] dark:text-zinc-300/65">
-                {chartMode === 'distribution'
-                  ? 'Ringkasan isi setiap bagian website saat ini.'
-                  : chartMode === 'units'
-                    ? 'Perbandingan rumah tersedia dan terjual.'
-                    : 'Rata-rata luas bangunan (LB) dan tanah (LT) dalam m².'}
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {chartMode === 'units'
+                  ? 'Tersedia vs terjual per klaster.'
+                  : chartMode === 'distribution'
+                    ? 'Total item di setiap modul.'
+                    : 'Perbandingan LB dan LT.'}
               </p>
             </div>
-            <div className="inline-flex rounded-lg border border-black/[0.08] bg-[#f1efe9] p-0.5 text-xs dark:border-white/10 dark:bg-[#1c1f24]">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-white/10 dark:bg-[#161c26]">
               {(
                 [
-                  ['distribution', 'Semua Data'],
-                  ['units', 'Status Rumah'],
-                  ['area', 'Luas m²'],
+                  ['units', 'Rumah'],
+                  ['distribution', 'Data'],
+                  ['area', 'Luas'],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setChartMode(key)}
-                  className={`cursor-pointer rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 font-semibold transition ${
                     chartMode === key
-                      ? 'bg-white text-[#111315] shadow-xs dark:bg-[#2c313a] dark:text-white'
-                      : 'text-[#6b7280] hover:text-[#111315] dark:text-zinc-400 dark:hover:text-white'
+                      ? 'bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]'
+                      : 'text-slate-500 hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -550,32 +762,29 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             </div>
           </div>
 
-          <div className="h-[250px] w-full">
+          <div className="h-[235px] w-full">
             {chartMode === 'distribution' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={distributionData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <BarChart key="dist" data={distributionData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis width={28} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(18,20,23,0.03)' }}
+                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
                     content={<HairlineTooltip />}
                   />
-                  <Bar
-                    dataKey="total"
-                    name="Total"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={44}
-                  >
+                  <Bar dataKey="total" name="Total" isAnimationActive={false} radius={[6, 6, 0, 0]} maxBarSize={36}>
                     {distributionData.map((entry, idx) => (
                       <Cell
                         key={entry.name}
                         fill={
                           idx % 3 === 0
-                            ? isDark ? '#eceae4' : '#1d242c'
+                            ? isDark
+                              ? '#f8fafc'
+                              : '#0f172a'
                             : idx % 3 === 1
-                              ? isDark ? '#34d399' : '#1b7f52'
-                              : isDark ? '#e39a62' : '#c4713b'
+                              ? '#2563eb'
+                              : '#38bdf8'
                         }
                       />
                     ))}
@@ -583,292 +792,139 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </BarChart>
               </ResponsiveContainer>
             ) : clusterChartData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-[#6b7280]">
+              <div className="flex h-full items-center justify-center text-xs text-slate-500">
                 Belum ada data klaster.
               </div>
-            ) : (
+            ) : chartMode === 'units' ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={clusterChartData} barGap={6} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <BarChart key="units" data={clusterChartData} barGap={6} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis width={28} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(18,20,23,0.03)' }}
-                    content={<HairlineTooltip unit={chartMode === 'area' ? ' m²' : ' unit'} />}
+                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
+                    content={<HairlineTooltip unit=" unit" />}
                   />
-                  {chartMode === 'units' ? (
-                    <>
-                      <Bar
-                        dataKey="Tersedia"
-                        stackId="u"
-                        fill={isDark ? '#e4e4e7' : '#121417'}
-                        radius={[0, 0, 4, 4]}
-                        maxBarSize={56}
-                      />
-                      <Bar
-                        dataKey="Terjual"
-                        stackId="u"
-                        fill="#22c55e"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={56}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <Bar
-                        dataKey="Rata LB"
-                        fill={isDark ? '#e4e4e7' : '#121417'}
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={36}
-                      />
-                      <Bar
-                        dataKey="Rata LT"
-                        fill="#22c55e"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={36}
-                      />
-                    </>
-                  )}
+                  <Bar
+                    dataKey="Tersedia"
+                    stackId="u"
+                    isAnimationActive={false}
+                    fill={isDark ? '#e2e8f0' : '#0f172a'}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={48}
+                  />
+                  <Bar
+                    dataKey="Terjual"
+                    stackId="u"
+                    isAnimationActive={false}
+                    fill="#2563eb"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={48}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart key="area" data={clusterChartData} barGap={6} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                  <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis width={36} tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
+                  <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(56,189,248,0.06)' : 'rgba(37,99,235,0.05)' }}
+                    content={<HairlineTooltip unit=" m²" />}
+                  />
+                  <Bar
+                    dataKey="Rata LB"
+                    isAnimationActive={false}
+                    fill={isDark ? '#e2e8f0' : '#0f172a'}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={32}
+                  />
+                  <Bar
+                    dataKey="Rata LT"
+                    isAnimationActive={false}
+                    fill="#0ea5e9"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={32}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
 
           {chartMode !== 'distribution' && (
-            <div className="mt-3 flex flex-wrap items-center gap-5 border-t border-black/[0.06] pt-3 text-[11px] text-[#6b7280] dark:border-white/[0.06]">
+            <div className="mt-2 flex items-center gap-4 text-[10.5px] text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-[#121417] dark:bg-zinc-200" />
-                {chartMode === 'units' ? 'Unit Tersedia' : 'Rata-rata LB (m²)'}
+                <span className="h-2 w-2 rounded-xs bg-[#0f172a] dark:bg-slate-200" />
+                {chartMode === 'units' ? 'Tersedia' : 'LB (m²)'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-[#22c55e]" />
-                {chartMode === 'units' ? 'Unit Terjual' : 'Rata-rata LT (m²)'}
+                <span className={`h-2 w-2 rounded-xs ${chartMode === 'units' ? 'bg-[#2563eb]' : 'bg-[#0ea5e9]'}`} />
+                {chartMode === 'units' ? 'Terjual' : 'LT (m²)'}
               </span>
             </div>
           )}
         </section>
 
-        <section className={`flex flex-col justify-between rounded-2xl p-5 xl:col-span-5 ${panelClass}`}>
+        {/* Donut Composition right beside Status Rumah (above the fold!) */}
+        <section className={`flex flex-col justify-between rounded-[24px] p-5 xl:col-span-5 ${panelClass}`}>
           <div>
-            <h2 className="font-[family-name:var(--font-display)] text-base font-bold">
-              Isi Website Saat Ini
+            <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
+              Komposisi Isi
             </h2>
-            <p className="text-xs text-[#5b646f] dark:text-zinc-300/65">
-              Gambaran lengkap konten yang sudah terdaftar.
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Distribusi seluruh konten aktif di website.
             </p>
           </div>
 
-          <div className="relative mx-auto my-2 h-[176px] w-full max-w-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={compositionData.filter((d) => d.value > 0)}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={56}
-                  outerRadius={78}
-                  paddingAngle={2}
-                  stroke="none"
-                >
-                  {compositionData
-                    .filter((d) => d.value > 0)
-                    .map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                </Pie>
-                <Tooltip content={<HairlineTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums">
-                {totalEntities}
-              </span>
-              <span className="text-[10px] text-[#5b646f]">total item</span>
-            </div>
-          </div>
-
-          <div className="divide-y divide-black/[0.05] text-xs dark:divide-white/[0.06]">
-            {compositionData.map((item) => {
-              const pct = totalEntities > 0 ? Math.round((item.value / totalEntities) * 100) : 0;
-              return (
-                <div key={item.name} className="flex items-center justify-between py-1.5 tabular-nums">
-                  <span className="flex items-center gap-2 text-[#374151] dark:text-zinc-300">
-                    <span className="h-2 w-2 rounded-xs" style={{ backgroundColor: item.color }} />
-                    {item.name}
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-[11px] text-[#6b7280]">{pct}%</span>
-                    <span className="w-6 text-right font-semibold">{item.value}</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      {/* Row 3: 7-day Lead Trend + Dense Operational Table (5 + 7) */}
-      <div className="grid gap-4 xl:grid-cols-12">
-        <section className={`rounded-xl p-5 xl:col-span-5 ${panelClass}`}>
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="font-[family-name:var(--font-display)] text-base font-bold">
-                Pesan Masuk (7 Hari)
-              </h2>
-              <p className="text-xs text-[#5b646f] dark:text-zinc-300/65">
-                Jumlah pesan pengunjung seminggu terakhir.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('inquiries')}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#16a34a] hover:underline dark:text-[#22c55e]"
-            >
-              Kelola <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
-
-          <div className="h-[170px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={inquiryTrendData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
-                <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-                <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip content={<HairlineTooltip unit=" pesan" />} />
-                <Area
-                  type="monotone"
-                  dataKey="total"
-                  name="Pesan"
-                  stroke={isDark ? '#e39a62' : '#c4713b'}
-                  strokeWidth={2}
-                  fill={isDark ? '#e39a62' : '#c4713b'}
-                  fillOpacity={isDark ? 0.14 : 0.12}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-3 sm:grid-cols-4 dark:border-white/[0.06]">
-            {STATUS_META.map((s) => (
-              <div key={s.key} className="rounded-lg bg-[#f6f7f9] px-2.5 py-2 dark:bg-[#1c1f24]">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
-                  <span className="text-[10px] text-[#6b7280] dark:text-zinc-400">{s.label}</span>
-                </div>
-                <p className="mt-0.5 text-sm font-bold tabular-nums">{analytics?.[s.key] ?? 0}</p>
+          <div className="mt-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
+            <div className="relative mx-auto h-[176px] w-full max-w-[190px] sm:col-span-6">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={compositionData.filter((d) => d.value > 0)}
+                    dataKey="value"
+                    nameKey="name"
+                    isAnimationActive={false}
+                    innerRadius={52}
+                    outerRadius={76}
+                    paddingAngle={2}
+                    stroke="none"
+                  >
+                    {compositionData
+                      .filter((d) => d.value > 0)
+                      .map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                  </Pie>
+                  <Tooltip content={<HairlineTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#0f172a] tabular-nums dark:text-white">
+                  {totalEntities}
+                </span>
+                <span className="text-[10.5px] text-slate-500">total item</span>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className={`overflow-hidden rounded-xl xl:col-span-7 ${panelClass}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] px-5 py-3.5 dark:border-white/[0.07]">
-            <div className="inline-flex rounded-lg border border-black/[0.08] bg-[#f6f7f9] p-0.5 text-xs dark:border-white/10 dark:bg-[#1c1f24]">
-              {canReadInquiries && (
-                <button
-                  type="button"
-                  onClick={() => setActivityTab('inquiries')}
-                  className={`cursor-pointer rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
-                    activityTab === 'inquiries'
-                      ? 'bg-white text-[#111315] shadow-xs dark:bg-[#2c313a] dark:text-white'
-                      : 'text-[#6b7280] hover:text-[#111315] dark:text-zinc-400 dark:hover:text-white'
-                  }`}
-                >
-                  Pesan Masuk
-                </button>
-              )}
-              {canReadAudit && (
-                <button
-                  type="button"
-                  onClick={() => setActivityTab('audit')}
-                  className={`cursor-pointer rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
-                    activityTab === 'audit'
-                      ? 'bg-white text-[#111315] shadow-xs dark:bg-[#2c313a] dark:text-white'
-                      : 'text-[#6b7280] hover:text-[#111315] dark:text-zinc-400 dark:hover:text-white'
-                  }`}
-                >
-                  Riwayat
-                </button>
-              )}
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate(activityTab === 'inquiries' ? 'inquiries' : 'audit')}
-              className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#6b7280] hover:text-[#111315] dark:text-zinc-400 dark:hover:text-white"
-            >
-              Lihat semua <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
 
-          <div className="overflow-x-auto">
-            {activityTab === 'inquiries' ? (
-              stats?.recentInquiries?.length ? (
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-black/[0.06] bg-[#fafbfc] text-[11px] text-[#6b7280] dark:border-white/[0.06] dark:bg-white/[0.02]">
-                      <th className="px-5 py-2.5 font-medium">Pengirim</th>
-                      <th className="px-4 py-2.5 font-medium">Minat</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-5 py-2.5 text-right font-medium">Waktu</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                    {stats.recentInquiries.map((inq) => (
-                      <tr key={inq.id} className="transition-colors duration-100 hover:bg-[#f6f7f9] dark:hover:bg-white/[0.03]">
-                        <td className="px-5 py-2.5">
-                          <p className="font-semibold">{inq.name}</p>
-                          <p className="max-w-[240px] truncate text-[11px] text-[#6b7280]">{inq.message}</p>
-                        </td>
-                        <td className="px-4 py-2.5 text-[#5b646f]">{inq.interest || '-'}</td>
-                        <td className="px-4 py-2.5">
-                          <StatusPill
-                            label={STATUS_LABEL[inq.status] ?? inq.status}
-                            tone={inq.status === 'new' ? 'amber' : inq.status === 'scheduled' ? 'green' : 'neutral'}
-                          />
-                        </td>
-                        <td className="whitespace-nowrap px-5 py-2.5 text-right text-[11px] tabular-nums text-[#6b7280]">
-                          {formatDateTime(inq.created_at)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="px-5 py-14 text-center text-xs text-[#6b7280]">
-                  Belum ada pesan pengunjung yang masuk.
-                </p>
-              )
-            ) : stats?.recentAuditLogs?.length ? (
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-black/[0.06] bg-[#fafbfc] text-[11px] text-[#6b7280] dark:border-white/[0.06] dark:bg-white/[0.02]">
-                    <th className="px-5 py-2.5 font-medium">Aksi</th>
-                    <th className="px-4 py-2.5 font-medium">Resource</th>
-                    <th className="px-4 py-2.5 font-medium">Aktor</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Waktu</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                  {stats.recentAuditLogs.map((log) => (
-                    <tr key={log.id} className="transition-colors duration-100 hover:bg-[#f6f7f9] dark:hover:bg-white/[0.03]">
-                      <td className="px-5 py-2.5 font-mono text-[11px] font-semibold">{log.action}</td>
-                      <td className="px-4 py-2.5 text-[#6b7280]">
-                        {log.resource_type}
-                        {log.resource_id ? <span className="ml-1 font-mono text-[10px]">#{log.resource_id.slice(0, 6)}</span> : null}
-                      </td>
-                      <td className="px-4 py-2.5 text-[11px] text-[#6b7280]">{log.actor_type}</td>
-                      <td className="whitespace-nowrap px-5 py-2.5 text-right text-[11px] tabular-nums text-[#6b7280]">
-                        {formatDateTime(log.created_at)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="px-5 py-14 text-center text-xs text-[#6b7280]">
-                Belum ada riwayat operasi tercatat.
-              </p>
-            )}
+            <div className="space-y-1.5 text-xs tabular-nums sm:col-span-6">
+              {compositionData.map((item) => {
+                const pct = totalEntities > 0 ? Math.round((item.value / totalEntities) * 100) : 0;
+                return (
+                  <div key={item.name} className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 text-slate-600 dark:text-slate-300">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: item.color }} />
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="text-[11px] text-slate-400">{pct}%</span>
+                      <span className="w-5 text-right font-bold text-[#0f172a] dark:text-white">{item.value}</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>

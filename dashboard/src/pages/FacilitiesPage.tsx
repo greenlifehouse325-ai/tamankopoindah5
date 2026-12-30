@@ -232,7 +232,7 @@ export function FacilitiesPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.length === 0 ? (
-          <div className={`col-span-full rounded-2xl p-10 text-center text-xs text-[#5b646f] ${card}`}>
+          <div className={`col-span-full rounded-2xl p-10 text-center text-xs text-[#526072] ${card}`}>
             Belum ada fasilitas yang cocok.
           </div>
         ) : (
@@ -240,21 +240,21 @@ export function FacilitiesPage() {
             <div key={f.id} className={`flex flex-col justify-between rounded-2xl p-5 ${card}`}>
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edeae2] text-[#1d242c] dark:bg-white/[0.08] dark:text-white">
-                    <MapPin className="h-4 w-4 text-[#1b7f52] dark:text-[#34d399]" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eff6ff] text-[#0f172a] dark:bg-white/[0.08] dark:text-white">
+                    <MapPin className="h-4 w-4 text-[#2563eb] dark:text-[#38bdf8]" />
                   </div>
                   <StatusPill label={f.is_published ? 'Publik' : 'Draf'} tone={f.is_published ? 'green' : 'amber'} />
                 </div>
                 <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold">{f.name}</h3>
-                <p className="text-[11px] text-[#5b646f]">/{f.slug} · {f.label}</p>
-                <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/75">{f.description}</p>
+                <p className="text-[11px] text-[#526072]">/{f.slug} · {f.label}</p>
+                <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#526072] dark:text-zinc-300/75">{f.description}</p>
               </div>
               {canWrite && (
                 <div className="mt-4 flex justify-end gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => openModal(f)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/[0.08] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#1d242c] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/[0.08] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0f172a] hover:bg-[#f5f6f7] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
                   >
                     <Edit3 className="h-3 w-3" /> Edit
                   </button>
@@ -288,18 +288,18 @@ export function FacilitiesPage() {
         canProceed={stepValid}
         previewTitle="Pratinjau Kartu Fasilitas"
         preview={
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#181b20]">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-sm dark:border-white/10 dark:bg-[#11161e]">
             {(image.startsWith('http') || image.startsWith('/')) ? (
               <img src={image} alt={name || 'Foto fasilitas'} className="h-44 w-full object-cover" />
             ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#eae7df] text-[#5b646f] dark:bg-white/[0.06] dark:text-zinc-400">
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1 bg-[#e2e8f0] text-[#526072] dark:bg-white/[0.06] dark:text-zinc-400">
                 <MapPin className="h-6 w-6 opacity-60" />
                 <span className="text-[11px]">{image ? `Foto bawaan: ${image}` : 'Belum ada foto'}</span>
               </div>
             )}
             <div className="space-y-2.5 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10.5px] font-semibold text-[#1b7f52] uppercase dark:text-[#34d399]">
+                <span className="text-[10.5px] font-semibold text-[#2563eb] uppercase dark:text-[#38bdf8]">
                   {fLabel.trim() || 'Label Kategori'}
                 </span>
                 <StatusPill label={published ? 'Publik' : 'Draf'} tone={published ? 'green' : 'amber'} />
@@ -307,14 +307,14 @@ export function FacilitiesPage() {
               <h4 className="font-[family-name:var(--font-display)] text-lg font-bold">
                 {name.trim() || 'Nama Fasilitas'}
               </h4>
-              <p className="text-xs leading-relaxed text-[#5b646f] dark:text-zinc-300/80">
+              <p className="text-xs leading-relaxed text-[#526072] dark:text-zinc-300/80">
                 {desc.trim() || 'Deskripsi fasilitas akan tampil di sini.'}
               </p>
               {items.filter((x) => x.trim()).length > 0 && (
                 <ul className="space-y-1 border-t border-black/[0.06] pt-2.5 text-[11.5px] text-[#334155] dark:border-white/[0.08] dark:text-zinc-300">
                   {items.filter((x) => x.trim()).map((pt, idx) => (
                     <li key={idx} className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#1b7f52] dark:bg-[#34d399]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb] dark:bg-[#38bdf8]" />
                       {pt}
                     </li>
                   ))}
@@ -354,12 +354,12 @@ export function FacilitiesPage() {
                   if (!editing && !showSlug) setSlug(slugify(e.target.value));
                 }}
               />
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#5b646f]">
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#526072]">
                 <span>Alamat URL: <code className="font-mono">/{slug || slugify(name) || '...'}</code></span>
                 <button
                   type="button"
                   onClick={() => setShowSlug((v) => !v)}
-                  className="cursor-pointer font-medium text-[#1b7f52] hover:underline dark:text-[#34d399]"
+                  className="cursor-pointer font-medium text-[#2563eb] hover:underline dark:text-[#38bdf8]"
                 >
                   {showSlug ? 'Sembunyikan' : 'Ubah'}
                 </button>
@@ -391,7 +391,7 @@ export function FacilitiesPage() {
               <label className={label}>Daftar Poin / Nama Tempat</label>
               <div className="mt-1.5 flex gap-2">
                 <input
-                  className="flex-1 rounded-lg border border-black/[0.12] bg-[#f1efe9] px-3.5 py-2 text-xs outline-none focus:border-[#1d242c]/50 focus:bg-white dark:border-white/12 dark:bg-[#1c1f24] dark:text-white"
+                  className="flex-1 rounded-lg border border-black/[0.12] bg-[#f1f5f9] px-3.5 py-2 text-xs outline-none focus:border-[#0f172a]/50 focus:bg-white dark:border-white/12 dark:bg-[#161c26] dark:text-white"
                   placeholder="Ketik lalu tekan Tambah (mis. RS Immanuel)"
                   value={newPoint}
                   onChange={(e) => setNewPoint(e.target.value)}
@@ -405,7 +405,7 @@ export function FacilitiesPage() {
                 <button
                   type="button"
                   onClick={addPoint}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1d242c] px-3.5 py-2 text-xs font-semibold text-white dark:bg-[#eceae4] dark:text-[#1d242c]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f172a] px-3.5 py-2 text-xs font-semibold text-white dark:bg-[#f8fafc] dark:text-[#0f172a]"
                 >
                   <Plus className="h-3.5 w-3.5" /> Tambah
                 </button>
@@ -413,7 +413,7 @@ export function FacilitiesPage() {
               {items.length > 0 && (
                 <div className="mt-3 space-y-1.5">
                   {items.map((pt, idx) => (
-                    <div key={idx} className="flex items-center gap-2 rounded-lg border border-black/10 bg-[#f6f7f9] px-2.5 py-1.5 dark:border-white/12 dark:bg-[#1c1f24]">
+                    <div key={idx} className="flex items-center gap-2 rounded-lg border border-black/10 bg-[#f6f7f9] px-2.5 py-1.5 dark:border-white/12 dark:bg-[#161c26]">
                       <input
                         value={pt}
                         onChange={(e) =>
@@ -421,13 +421,13 @@ export function FacilitiesPage() {
                         }
                         className="flex-1 bg-transparent text-xs outline-none"
                       />
-                      <button type="button" disabled={idx === 0} onClick={() => moveItem(idx, -1)} className="cursor-pointer p-1 text-[#5b646f] disabled:opacity-30" aria-label="Naikkan">
+                      <button type="button" disabled={idx === 0} onClick={() => moveItem(idx, -1)} className="cursor-pointer p-1 text-[#526072] disabled:opacity-30" aria-label="Naikkan">
                         <ArrowUp className="h-3 w-3" />
                       </button>
-                      <button type="button" disabled={idx === items.length - 1} onClick={() => moveItem(idx, 1)} className="cursor-pointer p-1 text-[#5b646f] disabled:opacity-30" aria-label="Turunkan">
+                      <button type="button" disabled={idx === items.length - 1} onClick={() => moveItem(idx, 1)} className="cursor-pointer p-1 text-[#526072] disabled:opacity-30" aria-label="Turunkan">
                         <ArrowDown className="h-3 w-3" />
                       </button>
-                      <button type="button" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="cursor-pointer p-1 text-[#5b646f] hover:text-rose-600" aria-label="Hapus poin">
+                      <button type="button" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="cursor-pointer p-1 text-[#526072] hover:text-rose-600" aria-label="Hapus poin">
                         <X className="h-3 w-3" />
                       </button>
                     </div>
@@ -440,7 +440,7 @@ export function FacilitiesPage() {
               <div className="flex items-center justify-between">
                 <label className={label}>Foto / Image Key</label>
                 {canReadMedia && (
-                  <button type="button" onClick={() => setPickerOpen(true)} className="cursor-pointer text-[11px] font-semibold text-[#1b7f52] hover:underline dark:text-[#34d399]">
+                  <button type="button" onClick={() => setPickerOpen(true)} className="cursor-pointer text-[11px] font-semibold text-[#2563eb] hover:underline dark:text-[#38bdf8]">
                     Pilih dari Foto &amp; File
                   </button>
                 )}
@@ -461,8 +461,8 @@ export function FacilitiesPage() {
                   onClick={() => setPublished(val)}
                   className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                     published === val
-                      ? 'border-[#1d242c] bg-[#1d242c] text-white dark:border-white dark:bg-white dark:text-[#1d242c]'
-                      : 'border-black/[0.08] bg-[#f1efe9] dark:border-white/10 dark:bg-[#1c1f24]'
+                      ? 'border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]'
+                      : 'border-black/[0.08] bg-[#f1f5f9] dark:border-white/10 dark:bg-[#161c26]'
                   }`}
                 >
                   <p className="text-xs font-bold">{titleText}</p>
