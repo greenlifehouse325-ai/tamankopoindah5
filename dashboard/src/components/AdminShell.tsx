@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowUpRight,
+  Bell,
   BookOpen,
   Box,
   Building2,
@@ -25,8 +26,9 @@ import {
   ShieldCheck,
   Sun,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAdmin } from '../lib/admin-context';
+import { formatDraftTime, listSavedDrafts } from '../lib/use-draft';
 
 export type RouteKey =
   | 'overview'
@@ -90,6 +92,11 @@ export function AdminShell({
     dismissToast,
     clearToasts,
     pauseToasts,
+    notifications,
+    unreadCount,
+    bellPulse,
+    markAllNotificationsRead,
+    clearNotifications,
     confirmDialog,
     confirmAction,
     resolveConfirm,
@@ -102,6 +109,27 @@ export function AdminShell({
   const [clockText, setClockText] = useState('');
   const [dateText, setDateText] = useState('');
   const [toastsExpanded, setToastsExpanded] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+
+  const localDraftReminders = useMemo(
+    () => (notifOpen || stats ? listSavedDrafts() : []),
+    [notifOpen, stats],
+  );
+  const reminderCount =
+    (stats?.syncState?.dirty ? 1 : 0) + localDraftReminders.length;
+  const totalBellBadge = unreadCount + reminderCount;
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [notifOpen]);
 
   useEffect(() => {
     const updateClock = () => {
@@ -126,6 +154,10 @@ export function AdminShell({
           resolveConfirm(false);
           return;
         }
+        if (notifOpen) {
+          setNotifOpen(false);
+          return;
+        }
         if (publishPromptCount !== null) {
           dismissPublishPrompt();
           return;
@@ -137,7 +169,7 @@ export function AdminShell({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmDialog, resolveConfirm, publishPromptCount, dismissPublishPrompt]);
+  }, [confirmDialog, resolveConfirm, notifOpen, publishPromptCount, dismissPublishPrompt]);
 
   const visibleNav = useMemo(
     () => NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission)),
@@ -468,6 +500,125 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* Notification Bell + Reminder Center */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                aria-label="Notifikasi & Pengingat"
+                onClick={() => {
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next) markAllNotificationsRead();
+                }}
+                className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-[0_4px_18px_rgba(18,20,23,0.03)] transition ${
+                  isDark ? 'bg-[#141619] text-zinc-200 hover:text-white' : 'bg-white text-[#121417] hover:bg-[#f5f6f7]'
+                }`}
+              >
+                <Bell className={`h-4 w-4 ${bellPulse ? 'animate-bell-ring text-[#c4713b] dark:text-[#e39a62]' : ''}`} />
+                {totalBellBadge > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c4713b] px-1 text-[10px] font-bold text-white shadow-sm">
+                    {totalBellBadge > 99 ? '99+' : totalBellBadge}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Panel Notifikasi & Pengingat"
+                  className={`animate-modal-in absolute top-12 right-0 z-50 flex max-h-[72vh] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+                    isDark ? 'border-white/10 bg-[#141619] text-zinc-100' : 'border-black/10 bg-white text-[#1d242c]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.08]">
+                    <div>
+                      <p className="text-xs font-bold">Notifikasi &amp; Pengingat</p>
+                      <p className="text-[10.5px] text-[#5b646f] dark:text-zinc-400">
+                        Pengingat draf &amp; riwayat peringatan terbaru
+                      </p>
+                    </div>
+                    {notifications.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearNotifications}
+                        className="cursor-pointer text-[11px] font-semibold text-[#5b646f] hover:text-rose-600 dark:text-zinc-400"
+                      >
+                        Bersihkan
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="overflow-y-auto p-3 space-y-3">
+                    {reminderCount > 0 && (
+                      <div className="space-y-1.5 rounded-xl border border-[#c4713b]/25 bg-[#faefe6] p-3 dark:border-[#e39a62]/30 dark:bg-[#e39a62]/12">
+                        <p className="text-[10.5px] font-bold tracking-wide text-[#7c3f18] uppercase dark:text-[#f6c49d]">
+                          Pengingat Aktif ({reminderCount})
+                        </p>
+                        {stats?.syncState?.dirty && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              onNavigate('overview');
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white/90 px-3 py-2 text-left text-[11.5px] font-semibold text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-100"
+                          >
+                            <span>{stats.syncState.pending_changes} perubahan belum diterbitkan</span>
+                            <span className="shrink-0 text-[10.5px] text-[#1b7f52] dark:text-[#34d399]">Lihat</span>
+                          </button>
+                        )}
+                        {localDraftReminders.map((d) => (
+                          <button
+                            key={d.scope}
+                            type="button"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              onNavigate(d.route);
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-white/90 px-3 py-2 text-left text-[11.5px] text-[#1d242c] hover:bg-white dark:bg-[#1c1f24] dark:text-zinc-100"
+                          >
+                            <span className="min-w-0 truncate">
+                              <strong>Draf {d.label}</strong> · {formatDraftTime(d.savedAt)}
+                            </span>
+                            <span className="shrink-0 text-[10.5px] font-semibold text-[#1b7f52] dark:text-[#34d399]">Lanjut</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {notifications.length === 0 ? (
+                      <p className="py-6 text-center text-[11.5px] text-[#5b646f] dark:text-zinc-400">
+                        Belum ada notifikasi baru. Peringatan atau error yang lewat akan otomatis tersimpan di sini.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            className="flex items-start gap-2.5 rounded-xl border border-black/[0.05] bg-[#fafbfc] p-3 text-[11.5px] leading-relaxed dark:border-white/[0.07] dark:bg-white/[0.03]"
+                          >
+                            {n.tone === 'error' ? (
+                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
+                            ) : n.tone === 'info' ? (
+                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c4713b]" />
+                            ) : (
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1b7f52] dark:text-[#34d399]" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="font-medium">{n.message}</p>
+                              <p className="mt-0.5 text-[10px] text-[#5b646f] dark:text-zinc-400">
+                                {formatDraftTime(n.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
@@ -640,10 +791,10 @@ export function AdminShell({
         </div>
       )}
 
-      {/* Stacked Hover-to-Expand Toast Deck */}
+      {/* Stacked Top-Right Toast Deck (expands on hover, smoothly flies up into Notification Bell) */}
       {toasts.length > 0 && (
         <div
-          className="fixed right-5 bottom-5 z-[70] flex w-[min(410px,calc(100vw-32px))] flex-col items-end"
+          className="fixed top-[72px] right-5 z-[70] flex w-[min(410px,calc(100vw-32px))] flex-col items-end"
           onMouseEnter={() => {
             setToastsExpanded(true);
             pauseToasts(true);
@@ -653,26 +804,17 @@ export function AdminShell({
             pauseToasts(false);
           }}
         >
-          {toastsExpanded && toasts.length > 1 && (
-            <button
-              type="button"
-              onClick={clearToasts}
-              className="mb-2 cursor-pointer rounded-full bg-[#1d242c] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
-            >
-              Tutup semua ({toasts.length})
-            </button>
-          )}
           <div
             className="relative w-full"
             style={{
-              height: toastsExpanded ? 'auto' : `${82 + Math.min(toasts.length - 1, 3) * 10}px`,
+              height: toastsExpanded ? 'auto' : `${88 + Math.min(toasts.length - 1, 3) * 10}px`,
             }}
           >
-            <div className={toastsExpanded ? 'flex max-h-[60vh] flex-col-reverse gap-2 overflow-y-auto pr-0.5' : 'relative h-full w-full'}>
+            <div className={toastsExpanded ? 'flex max-h-[60vh] flex-col gap-2 overflow-y-auto pr-0.5' : 'relative h-full w-full'}>
               {toasts.map((t, idx) => {
                 const fromNewest = toasts.length - 1 - idx;
-                const scale = toastsExpanded ? 1 : Math.max(0.88, 1 - fromNewest * 0.045);
-                const translateY = toastsExpanded ? 0 : -Math.min(fromNewest, 3) * 11;
+                const scale = toastsExpanded ? 1 : Math.max(0.9, 1 - fromNewest * 0.04);
+                const translateY = toastsExpanded ? 0 : Math.min(fromNewest, 3) * 10;
                 const zIndex = 70 - fromNewest;
                 const hiddenDeep = !toastsExpanded && fromNewest > 3;
                 return (
@@ -686,18 +828,20 @@ export function AdminShell({
                         : {
                             position: 'absolute',
                             right: 0,
-                            bottom: 0,
+                            top: 0,
                             width: '100%',
                             transform: `translateY(${translateY}px) scale(${scale})`,
-                            transformOrigin: 'bottom center',
+                            transformOrigin: 'top center',
                             zIndex,
                             opacity: hiddenDeep ? 0 : Math.max(0.55, 1 - fromNewest * 0.16),
                             pointerEvents: fromNewest === 0 ? 'auto' : 'none',
                           }
                     }
                     className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl px-4 py-3 text-left text-xs leading-relaxed font-semibold shadow-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      t.exiting ? 'animate-toast-fly' : 'animate-toast-enter'
+                    } ${
                       t.tone === 'error'
-                        ? 'border border-rose-400/30 bg-rose-600 text-white'
+                        ? 'border border-rose-400/35 bg-rose-600 text-white'
                         : t.tone === 'info'
                           ? 'border border-white/10 bg-[#1d242c] text-white dark:border-black/10 dark:bg-[#eceae4] dark:text-[#1d242c]'
                           : 'border border-[#34d399]/25 bg-[#1d242c] text-[#34d399] dark:border-[#1b7f52]/25 dark:bg-[#eceae4] dark:text-[#1b7f52]'
@@ -710,9 +854,14 @@ export function AdminShell({
                     ) : (
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     )}
-                    <span className={`min-w-0 flex-1 ${t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}`}>
-                      {t.message}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={t.tone === 'error' ? 'text-white' : 'text-white dark:text-[#1d242c]'}>
+                        {t.message}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-medium opacity-75">
+                        {formatDraftTime(t.createdAt)} · hover untuk jeda &amp; lihat semua
+                      </p>
+                    </div>
                     {!toastsExpanded && fromNewest === 0 && toasts.length > 1 && (
                       <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white dark:bg-black/10 dark:text-[#1d242c]">
                         +{toasts.length - 1}
@@ -723,6 +872,15 @@ export function AdminShell({
               })}
             </div>
           </div>
+          {toastsExpanded && toasts.length > 1 && (
+            <button
+              type="button"
+              onClick={clearToasts}
+              className="mt-2 cursor-pointer rounded-full bg-[#1d242c] px-3 py-1 text-[10.5px] font-semibold text-white shadow-md hover:bg-[#27303a] dark:bg-[#eceae4] dark:text-[#1d242c]"
+            >
+              Simpan semua ke lonceng ({toasts.length})
+            </button>
+          )}
         </div>
       )}
     </div>

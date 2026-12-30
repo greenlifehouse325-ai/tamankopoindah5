@@ -15,6 +15,17 @@ export interface ToastItem {
   id: string;
   tone: 'success' | 'error' | 'info';
   message: string;
+  createdAt: string;
+  durationMs: number;
+  exiting?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  tone: 'success' | 'error' | 'info';
+  message: string;
+  createdAt: string;
+  read: boolean;
 }
 
 export interface ConfirmOptions {
@@ -50,6 +61,11 @@ interface AdminContextValue {
   dismissToast: (id: string) => void;
   clearToasts: () => void;
   pauseToasts: (paused: boolean) => void;
+  notifications: NotificationItem[];
+  unreadCount: number;
+  bellPulse: boolean;
+  markAllNotificationsRead: () => void;
+  clearNotifications: () => void;
   confirmDialog: ActiveConfirm | null;
   confirmAction: (opts: ConfirmOptions) => Promise<boolean>;
   resolveConfirm: (accepted: boolean) => void;
@@ -66,6 +82,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [publishPromptCount, setPublishPromptCount] = useState<number | null>(null);
   const prevPendingRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [bellPulse, setBellPulse] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ActiveConfirm | null>(null);
   const sessionClearedCb = useRef<(() => void) | null>(null);
   const hadUserRef = useRef(false);
@@ -88,28 +106,45 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [isDark]);
 
-  const dismissToast = useCallback((id: string) => {
+  const pulseBell = useCallback(() => {
+    setBellPulse(false);
+    window.requestAnimationFrame(() => {
+      setBellPulse(true);
+      window.setTimeout(() => setBellPulse(false), 680);
+    });
+  }, []);
+
+  const parkToastIntoNotifications = useCallback((id: string) => {
     const entry = toastTimersRef.current.get(id);
     if (entry) {
       window.clearTimeout(entry.timer);
       toastTimersRef.current.delete(id);
     }
-    setToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
+    setToasts((prev) => prev.map((item) => (item.id === id ? { ...item, exiting: true } : item)));
+    pulseBell();
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 340);
+  }, [pulseBell]);
+
+  const dismissToast = useCallback((id: string) => {
+    parkToastIntoNotifications(id);
+  }, [parkToastIntoNotifications]);
 
   const clearToasts = useCallback(() => {
     toastTimersRef.current.forEach((entry) => window.clearTimeout(entry.timer));
     toastTimersRef.current.clear();
-    setToasts([]);
-  }, []);
+    setToasts((prev) => prev.map((item) => ({ ...item, exiting: true })));
+    pulseBell();
+    window.setTimeout(() => setToasts([]), 320);
+  }, [pulseBell]);
 
   const scheduleToastDismiss = useCallback((id: string, delay: number) => {
     const timer = window.setTimeout(() => {
-      toastTimersRef.current.delete(id);
-      setToasts((prev) => prev.filter((item) => item.id !== id));
+      parkToastIntoNotifications(id);
     }, Math.max(1200, delay));
     toastTimersRef.current.set(id, { timer, remaining: delay, startedAt: Date.now() });
-  }, []);
+  }, [parkToastIntoNotifications]);
 
   const pauseToasts = useCallback((paused: boolean) => {
     if (toastsPausedRef.current === paused) return;
@@ -125,23 +160,37 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       toastTimersRef.current.forEach((entry, id) => {
         entry.startedAt = now;
         entry.timer = window.setTimeout(() => {
-          toastTimersRef.current.delete(id);
-          setToasts((prev) => prev.filter((item) => item.id !== id));
+          parkToastIntoNotifications(id);
         }, Math.max(1500, entry.remaining));
       });
     }
-  }, []);
+  }, [parkToastIntoNotifications]);
 
   const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const duration = tone === 'error' ? 10_000 : tone === 'info' ? 6_500 : 5_500;
-    setToasts((prev) => [...prev.slice(-5), { id, tone, message }]);
+    const createdAt = new Date().toISOString();
+    const durationMs = tone === 'error' ? 10_000 : tone === 'info' ? 6_500 : 5_500;
+    setToasts((prev) => [...prev.slice(-5), { id, tone, message, createdAt, durationMs }]);
+    setNotifications((prev) => [{ id, tone, message, createdAt, read: false }, ...prev].slice(0, 30));
     if (toastsPausedRef.current) {
-      toastTimersRef.current.set(id, { timer: 0, remaining: duration, startedAt: Date.now() });
+      toastTimersRef.current.set(id, { timer: 0, remaining: durationMs, startedAt: Date.now() });
     } else {
-      scheduleToastDismiss(id, duration);
+      scheduleToastDismiss(id, durationMs);
     }
   }, [scheduleToastDismiss]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications],
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
 
   const confirmAction = useCallback((opts: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
@@ -376,6 +425,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       dismissToast,
       clearToasts,
       pauseToasts,
+      notifications,
+      unreadCount,
+      bellPulse,
+      markAllNotificationsRead,
+      clearNotifications,
       confirmDialog,
       confirmAction,
       resolveConfirm,
@@ -400,6 +454,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       dismissToast,
       clearToasts,
       pauseToasts,
+      notifications,
+      unreadCount,
+      bellPulse,
+      markAllNotificationsRead,
+      clearNotifications,
       confirmDialog,
       confirmAction,
       resolveConfirm,

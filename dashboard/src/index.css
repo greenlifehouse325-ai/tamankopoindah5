@@ -104,6 +104,55 @@ body,
   animation: theme-icon-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-fly-to-bell {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -46px) scale(0.32);
+  }
+}
+
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(15deg) scale(1.12); }
+  45% { transform: rotate(-13deg) scale(1.1); }
+  70% { transform: rotate(7deg) scale(1.04); }
+}
+
+.animate-toast-enter {
+  animation: toast-enter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-toast-fly {
+  animation: toast-fly-to-bell 340ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+
+.animate-bell-ring {
+  animation: bell-ring 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast-enter,
+  .animate-toast-fly,
+  .animate-bell-ring {
+    animation: none !important;
+  }
+}
+
 /* Smooth circular reveal for light/dark switch using View Transitions API */
 ::view-transition-old(root),
 ::view-transition-new(root) {
