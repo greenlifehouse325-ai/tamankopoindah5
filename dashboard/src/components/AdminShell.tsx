@@ -270,8 +270,8 @@ export function AdminShell({
     return (
       <aside
         aria-label="Navigasi Admin"
-        className={`relative z-30 flex h-full shrink-0 flex-col transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] select-none ${
-          expanded ? 'w-[258px]' : 'w-[80px] items-center'
+        className={`relative z-30 flex h-full shrink-0 flex-col select-none ${
+          isMobile ? 'w-[262px]' : `tki-sidebar-desktop ${expanded ? 'w-[258px]' : 'w-[80px] items-center'}`
         }`}
       >
         {/* Top Detached Brand Capsule */}
@@ -354,7 +354,7 @@ export function AdminShell({
                           onNavigate(item.key);
                           setMobileOpen(false);
                         }}
-                        className={`flex h-[39px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-[12.5px] transition-all duration-200 ${
+                        className={`flex h-[39px] w-full cursor-pointer items-center justify-between rounded-full px-3.5 text-[12.5px] transition-colors duration-150 ${
                           isActive
                             ? 'bg-white font-bold text-tki-ink shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
                             : 'font-medium text-white/70 hover:bg-white/[0.08] hover:text-white'
@@ -362,7 +362,7 @@ export function AdminShell({
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-tki-accent' : ''}`} />
-                          <span className="truncate">{item.label}</span>
+                          <span className="tki-sidebar-label truncate">{item.label}</span>
                         </span>
                         {badgeCount > 0 ? (
                           <span
@@ -526,12 +526,18 @@ export function AdminShell({
     >
       <div className="hidden h-full shrink-0 py-4 pr-2 pl-5 md:block">{renderSidebar(false)}</div>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 h-full p-3">{renderSidebar(true)}</div>
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-50 flex md:hidden ${mobileOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      >
+        <div
+          className={`tki-drawer-backdrop fixed inset-0 bg-black/55 ${mobileOpen ? 'is-open' : ''}`}
+          onClick={() => setMobileOpen(false)}
+        />
+        <div className={`tki-drawer-panel relative z-10 h-full p-3 ${mobileOpen ? 'is-open' : ''}`}>
+          {renderSidebar(true)}
         </div>
-      )}
+      </div>
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <header className="z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-6 lg:px-8">
