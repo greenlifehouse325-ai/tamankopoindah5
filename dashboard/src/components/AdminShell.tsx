@@ -671,7 +671,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-10 sm:px-6 lg:px-8">{children}</main>
+        <main className={`min-h-0 flex-1 overflow-y-auto px-4 pt-3 sm:px-6 lg:px-8 ${activeRoute === 'overview' ? 'pb-5' : 'pb-10'}`}>{children}</main>
       </div>
 
       {/* Command Palette (Ctrl+K) */}

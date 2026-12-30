@@ -357,7 +357,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
   };
 
   return (
-    <div className="space-y-5 pt-2 pb-4">
+    <div className="flex flex-col gap-4 pt-2 pb-2 xl:min-h-full">
       {/* Compact Top Control Bar + Dismissible Single-Line Reminder */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -718,9 +718,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
         })}
       </div>
 
-      {/* Row 2 (Above the Fold): Status Rumah BarChart (7 cols) | Komposisi Isi Donut (5 cols) */}
-      <div className="grid gap-3.5 xl:grid-cols-12">
-        <section className={`rounded-[24px] p-5 xl:col-span-7 ${panelClass}`}>
+      {/* Row 2 (Above the Fold): Status Rumah BarChart (7 cols) | Komposisi Isi Donut (5 cols) — flex-1 fills remaining viewport height cleanly */}
+      <div className="grid gap-4 xl:min-h-[300px] xl:flex-1 xl:grid-cols-12">
+        <section className={`flex flex-col rounded-[24px] p-5 xl:col-span-7 ${panelClass}`}>
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#0f172a] dark:text-white">
@@ -762,7 +762,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
             </div>
           </div>
 
-          <div className="h-[235px] w-full">
+          <div className="relative min-h-[235px] w-full flex-1">
+            <div className="absolute inset-0">
             {chartMode === 'distribution' ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart key="dist" data={distributionData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -850,6 +851,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                 </BarChart>
               </ResponsiveContainer>
             )}
+            </div>
           </div>
 
           {chartMode !== 'distribution' && (
@@ -878,7 +880,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
           </div>
 
           <div className="mt-2 grid flex-1 items-center gap-4 sm:grid-cols-12">
-            <div className="relative mx-auto h-[176px] w-full max-w-[190px] sm:col-span-6">
+            <div className="relative mx-auto h-[210px] w-full max-w-[230px] sm:col-span-6 xl:h-[260px] xl:max-w-[270px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -886,8 +888,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (r: RouteKey) => void
                     dataKey="value"
                     nameKey="name"
                     isAnimationActive={false}
-                    innerRadius={52}
-                    outerRadius={76}
+                    innerRadius="58%"
+                    outerRadius="84%"
                     paddingAngle={2}
                     stroke="none"
                   >
