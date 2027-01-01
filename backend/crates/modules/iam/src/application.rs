@@ -86,7 +86,8 @@ impl IamService {
         password: &str,
         request_id: Option<String>,
     ) -> Result<IssuedTokens, AppError> {
-        self.login_from_ip(email, password, "local", request_id).await
+        self.login_from_ip(email, password, "local", request_id)
+            .await
     }
 
     pub async fn login_from_ip(
@@ -118,7 +119,9 @@ impl IamService {
                 "Server sibuk memproses login. Coba lagi sebentar.".to_owned(),
             )
         })?
-        .map_err(|_| AppError::ServiceUnavailable("Layanan autentikasi tidak tersedia.".to_owned()))?;
+        .map_err(|_| {
+            AppError::ServiceUnavailable("Layanan autentikasi tidak tersedia.".to_owned())
+        })?;
 
         let Some(user) = self
             .repo

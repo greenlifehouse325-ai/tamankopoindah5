@@ -34,6 +34,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /app/target/release/tki-api /usr/local/bin/tki-api
 COPY --from=builder /app/target/release/tki-seed /usr/local/bin/tki-seed
 
+COPY certs/supabase-prod-ca.crt /app/supabase-prod-ca.crt
+
 USER tki
 
 ENV APP_ENV=production

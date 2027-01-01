@@ -267,10 +267,7 @@ pub fn build_app(deps: AppDeps) -> Router {
         .route("/dashboard/stats", get(dashboard_stats_handler))
         .route("/users", get(list_users_brief_handler))
         .route("/sync/publish", post(trigger_sync_publish_handler))
-        .route(
-            "/sync/snapshots/latest",
-            get(get_latest_snapshot_handler),
-        )
+        .route("/sync/snapshots/latest", get(get_latest_snapshot_handler))
         .route("/sync/rollback", post(trigger_sync_rollback_handler))
         .route("/trash", get(list_trash_handler))
         .route("/trash/{id}/restore", post(restore_trash_handler))
@@ -283,8 +280,12 @@ pub fn build_app(deps: AppDeps) -> Router {
         tokio::spawn(async move {
             if let Ok(None) = seed_content.get_latest_publish_snapshot().await {
                 match seed_content.create_publish_snapshot(None, "baseline").await {
-                    Ok(snap) => tracing::info!(snapshot_id = %snap.id, "baseline publish snapshot dibuat"),
-                    Err(err) => tracing::warn!(error = %err, "gagal membuat baseline publish snapshot"),
+                    Ok(snap) => {
+                        tracing::info!(snapshot_id = %snap.id, "baseline publish snapshot dibuat")
+                    }
+                    Err(err) => {
+                        tracing::warn!(error = %err, "gagal membuat baseline publish snapshot")
+                    }
                 }
             }
         });
@@ -313,6 +314,12 @@ pub fn build_app(deps: AppDeps) -> Router {
             residents: residents_svc,
         };
         admin_v1 = admin_v1.nest("/residents", resident_admin_router(res_admin_state));
+    } else {
+        let offline = || async {
+            AppError::ServiceUnavailable("Layanan penghuni belum diaktifkan.".to_owned())
+        };
+        v1_json = v1_json.nest("/resident", Router::new().fallback(offline));
+        admin_v1 = admin_v1.nest("/residents", Router::new().fallback(offline));
     }
 
     let admin_v1 = admin_v1.layer(SetResponseHeaderLayer::overriding(
@@ -510,10 +517,7 @@ async fn cookie_csrf_origin_mw(
     }
     let is_cookie_session_endpoint = matches!(
         path,
-        "/v1/auth/refresh"
-            | "/v1/auth/logout"
-            | "/api/v1/auth/refresh"
-            | "/api/v1/auth/logout"
+        "/v1/auth/refresh" | "/v1/auth/logout" | "/api/v1/auth/refresh" | "/api/v1/auth/logout"
     );
     let has_explicit_auth = !is_cookie_session_endpoint
         && (req.headers().contains_key(AUTHORIZATION) || req.headers().contains_key("x-api-key"));
@@ -1186,6 +1190,7 @@ struct ResidentAdminState {
 
 #[derive(Debug, Deserialize)]
 struct ResidentAdminListQuery {
+    offset: Option<i64>,
     status: Option<String>,
     limit: Option<i64>,
     profile_id: Option<uuid::Uuid>,
@@ -1193,8 +1198,47 @@ struct ResidentAdminListQuery {
     before_id: Option<uuid::Uuid>,
 }
 
+async fn admin_accounts(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<tki_residents::domain::AccountReview>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "residents:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_accounts(
+                q.status.as_deref().unwrap_or("pending"),
+                q.limit.unwrap_or(50),
+                q.offset.unwrap_or(0),
+            )
+            .await?,
+    ))
+}
+
+async fn admin_review_account(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<tki_residents::domain::ReviewAccountRequest>,
+) -> Result<StatusCode, AppError> {
+    let actor = require_permission(&state.iam, &headers, "residents:write").await?;
+    state
+        .residents
+        .admin_review_account(
+            id,
+            actor.id,
+            &req.decision,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 fn resident_admin_router(state: ResidentAdminState) -> Router {
     Router::new()
+        .route("/accounts", get(admin_accounts))
+        .route("/accounts/{id}/review", post(admin_review_account))
         .route(
             "/invitations",
             get(admin_list_invitations_handler).post(admin_create_invitation_handler),
@@ -1224,6 +1268,7 @@ fn resident_admin_router(state: ResidentAdminState) -> Router {
             "/occupancies/{id}",
             axum::routing::patch(admin_update_occupancy_handler),
         )
+        .route("/{id}/notifications", post(admin_resident_notify_handler))
         .route("/{id}/suspend", post(admin_suspend_resident_handler))
         .route("/audit-logs", get(admin_list_resident_audit_handler))
         .with_state(state)
@@ -1399,6 +1444,26 @@ async fn admin_update_occupancy_handler(
         )
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn admin_resident_notify_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<tki_residents::AdminNotificationRequest>,
+) -> Result<Json<tki_residents::PushReport>, AppError> {
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_notify_resident(
+                principal.id,
+                id,
+                req,
+                tki_iam::presentation::request_id_from(&headers),
+            )
+            .await?,
+    ))
 }
 
 async fn admin_suspend_resident_handler(

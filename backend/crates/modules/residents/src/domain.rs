@@ -635,9 +635,9 @@ pub fn normalize_id_phone(raw: &str) -> Result<String, AppError> {
     } else {
         cleaned
     };
-    let rest_ok = normalized
-        .strip_prefix("+628")
-        .is_some_and(|tail| (8..=12).contains(&tail.len()) && tail.bytes().all(|b| b.is_ascii_digit()));
+    let rest_ok = normalized.strip_prefix("+628").is_some_and(|tail| {
+        (8..=12).contains(&tail.len()) && tail.bytes().all(|b| b.is_ascii_digit())
+    });
     if !rest_ok {
         return Err(AppError::BadRequest(
             "Nomor telepon wajib format seluler Indonesia (+628... atau 08...).".to_owned(),
@@ -646,7 +646,11 @@ pub fn normalize_id_phone(raw: &str) -> Result<String, AppError> {
     Ok(normalized)
 }
 
-pub fn validate_password(password: &str, email: &str, full_name: Option<&str>) -> Result<(), AppError> {
+pub fn validate_password(
+    password: &str,
+    email: &str,
+    full_name: Option<&str>,
+) -> Result<(), AppError> {
     if has_null_byte(password) || password.chars().count() < 8 || password.len() > 256 {
         return Err(AppError::BadRequest(
             "Kata sandi harus terdiri dari 8 hingga 256 karakter.".to_owned(),
@@ -688,7 +692,12 @@ pub fn validate_password(password: &str, email: &str, full_name: Option<&str>) -
     Ok(())
 }
 
-pub fn validate_clean_text(field: &str, raw: &str, min_len: usize, max_len: usize) -> Result<String, AppError> {
+pub fn validate_clean_text(
+    field: &str,
+    raw: &str,
+    min_len: usize,
+    max_len: usize,
+) -> Result<String, AppError> {
     let trimmed = raw.trim();
     let count = trimmed.chars().count();
     if has_null_byte(trimmed) || count < min_len || count > max_len {
@@ -735,7 +744,7 @@ pub fn validate_device_input(device: &DeviceInput) -> Result<(), AppError> {
         }
     }
     if let Some(tok) = device.fcm_token.as_deref() {
-        if has_null_byte(tok) || tok.len() > 4096 {
+        if tok.is_empty() || !tok.bytes().all(|b| b.is_ascii_graphic()) || tok.len() > 4096 {
             return Err(AppError::BadRequest(
                 "Token perangkat tidak valid.".to_owned(),
             ));
@@ -810,7 +819,15 @@ pub fn mask_value(field: &str, value: &str) -> String {
         "****".to_owned()
     } else {
         let head: String = chars.iter().take(2).collect();
-        let tail: String = chars.iter().rev().take(2).copied().collect::<Vec<_>>().into_iter().rev().collect();
+        let tail: String = chars
+            .iter()
+            .rev()
+            .take(2)
+            .copied()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
         format!("{head}***{tail}")
     }
 }
@@ -822,6 +839,7 @@ pub trait TokenVerifier: Send + Sync {
 
 #[async_trait]
 pub trait IdentityProvider: Send + Sync {
+    fn require_admin(&self) -> Result<(), AppError>;
     async fn admin_create_confirmed_user(
         &self,
         email: &str,
@@ -831,13 +849,26 @@ pub trait IdentityProvider: Send + Sync {
     async fn admin_delete_user(&self, user_id: Uuid) -> Result<(), AppError>;
     async fn admin_ban_user(&self, user_id: Uuid, duration: &str) -> Result<(), AppError>;
     async fn admin_update_email(&self, user_id: Uuid, new_email: &str) -> Result<(), AppError>;
-    async fn admin_update_password(&self, user_id: Uuid, new_password: &str) -> Result<(), AppError>;
+    async fn update_own_password(
+        &self,
+        access_token: &str,
+        new_password: &str,
+    ) -> Result<(), AppError>;
     async fn sign_out_global(&self, access_token: &str) -> Result<(), AppError>;
 
     async fn sign_up(&self, email: &str, password: &str, full_name: &str) -> Result<(), AppError>;
-    async fn verify_email_otp(&self, email: &str, otp_code: &str, otp_type: &str) -> Result<AuthSessionTokens, AppError>;
+    async fn verify_email_otp(
+        &self,
+        email: &str,
+        otp_code: &str,
+        otp_type: &str,
+    ) -> Result<AuthSessionTokens, AppError>;
     async fn resend_signup_otp(&self, email: &str) -> Result<(), AppError>;
-    async fn sign_in_with_password(&self, email: &str, password: &str) -> Result<AuthSessionTokens, AppError>;
+    async fn sign_in_with_password(
+        &self,
+        email: &str,
+        password: &str,
+    ) -> Result<AuthSessionTokens, AppError>;
     async fn refresh_session(&self, refresh_token: &str) -> Result<AuthSessionTokens, AppError>;
     async fn send_password_recovery(&self, email: &str) -> Result<(), AppError>;
     async fn sign_out_local(&self, access_token: &str) -> Result<(), AppError>;
@@ -846,27 +877,100 @@ pub trait IdentityProvider: Send + Sync {
 #[async_trait]
 #[allow(clippy::too_many_arguments)]
 pub trait ResidentsRepository: Send + Sync {
+    async fn list_accounts(
+        &self,
+        status: &str,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<AccountReview>, String>;
+    async fn review_account(
+        &self,
+        profile_id: Uuid,
+        admin_id: Uuid,
+        next: &str,
+        request_id: Option<&str>,
+    ) -> Result<bool, String>;
+    fn assistant_usage(&self) -> Option<&dyn crate::AssistantUsage> {
+        None
+    }
     async fn get_profile(&self, profile_id: Uuid) -> Result<Option<ResidentProfileRecord>, String>;
-    async fn get_profile_by_email(&self, email: &str) -> Result<Option<ResidentProfileRecord>, String>;
-    async fn list_active_units(&self, profile_id: Uuid, today: NaiveDate) -> Result<Vec<ResidentUnitView>, String>;
-    async fn get_active_unit(&self, profile_id: Uuid, unit_id: Uuid, today: NaiveDate) -> Result<Option<ResidentUnitView>, String>;
+    async fn get_profile_by_email(
+        &self,
+        email: &str,
+    ) -> Result<Option<ResidentProfileRecord>, String>;
+    async fn list_active_units(
+        &self,
+        profile_id: Uuid,
+        today: NaiveDate,
+    ) -> Result<Vec<ResidentUnitView>, String>;
+    async fn get_active_unit(
+        &self,
+        profile_id: Uuid,
+        unit_id: Uuid,
+        today: NaiveDate,
+    ) -> Result<Option<ResidentUnitView>, String>;
     async fn cluster_exists(&self, slug: &str) -> Result<bool, String>;
     async fn unit_has_active_owner(&self, unit_id: Uuid, today: NaiveDate) -> Result<bool, String>;
-    async fn upsert_device(&self, profile_id: Uuid, input: &DeviceInput, ip_masked: &str, session_id: Option<&str>) -> Result<(), String>;
-    async fn check_device_session(&self, profile_id: Uuid, device_id: Uuid, jwt_session_id: Option<&str>) -> Result<DeviceSessionStatus, String>;
-    async fn list_active_devices(&self, profile_id: Uuid) -> Result<Vec<DeviceSessionView>, String>;
+    async fn upsert_device(
+        &self,
+        profile_id: Uuid,
+        input: &DeviceInput,
+        ip_masked: &str,
+        session_id: Option<&str>,
+    ) -> Result<(), String>;
+    async fn check_device_session(
+        &self,
+        profile_id: Uuid,
+        device_id: Uuid,
+        jwt_session_id: Option<&str>,
+    ) -> Result<DeviceSessionStatus, String>;
+    async fn list_active_devices(&self, profile_id: Uuid)
+        -> Result<Vec<DeviceSessionView>, String>;
     async fn revoke_device(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String>;
-    async fn revoke_all_devices_and_bump(&self, profile_id: Uuid, new_status: Option<&str>) -> Result<(), String>;
-    async fn update_device_token(&self, profile_id: Uuid, req: &UpdateDeviceTokenRequest) -> Result<bool, String>;
+    async fn revoke_all_devices_and_bump(
+        &self,
+        profile_id: Uuid,
+        new_status: Option<&str>,
+    ) -> Result<(), String>;
+    async fn update_device_token(
+        &self,
+        profile_id: Uuid,
+        req: &UpdateDeviceTokenRequest,
+    ) -> Result<bool, String>;
 
+    async fn push_tokens(
+        &self,
+        profile_id: Uuid,
+        device_id: Option<Uuid>,
+        category: &str,
+    ) -> Result<Vec<String>, String>;
+    async fn remove_push_token(&self, profile_id: Uuid, stale_token: &str) -> Result<(), String>;
     async fn get_preferences(&self, profile_id: Uuid) -> Result<ResidentPreferences, String>;
-    async fn upsert_preferences(&self, profile_id: Uuid, req: &UpdatePreferencesRequest) -> Result<ResidentPreferences, String>;
+    async fn upsert_preferences(
+        &self,
+        profile_id: Uuid,
+        req: &UpdatePreferencesRequest,
+    ) -> Result<ResidentPreferences, String>;
     async fn list_consents(&self, profile_id: Uuid) -> Result<Vec<ConsentEvidence>, String>;
-    async fn insert_consent(&self, profile_id: Uuid, consent_type: &str, version: &str, ip_masked: &str) -> Result<(), String>;
+    async fn insert_consent(
+        &self,
+        profile_id: Uuid,
+        consent_type: &str,
+        version: &str,
+        ip_masked: &str,
+    ) -> Result<(), String>;
 
-    async fn create_unit_claim(&self, profile_id: Uuid, req: &CreateUnitClaimRequest) -> Result<UnitClaimRecord, String>;
+    async fn create_unit_claim(
+        &self,
+        profile_id: Uuid,
+        req: &CreateUnitClaimRequest,
+    ) -> Result<UnitClaimRecord, String>;
     async fn list_my_unit_claims(&self, profile_id: Uuid) -> Result<Vec<UnitClaimRecord>, String>;
-    async fn list_all_unit_claims(&self, status: Option<&str>, limit: i64) -> Result<Vec<UnitClaimRecord>, String>;
+    async fn list_all_unit_claims(
+        &self,
+        status: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<UnitClaimRecord>, String>;
     async fn review_unit_claim(
         &self,
         claim_id: Uuid,
@@ -878,15 +982,48 @@ pub trait ResidentsRepository: Send + Sync {
         review_note: Option<&str>,
     ) -> Result<UnitClaimRecord, String>;
 
-    async fn create_identity_request(&self, profile_id: Uuid, field: &str, old_masked: Option<&str>, requested: &str, reason: Option<&str>) -> Result<IdentityChangeRecord, String>;
-    async fn list_my_identity_requests(&self, profile_id: Uuid) -> Result<Vec<IdentityChangeRecord>, String>;
-    async fn list_all_identity_requests(&self, status: Option<&str>, limit: i64) -> Result<Vec<IdentityChangeRecord>, String>;
-    async fn review_identity_request(&self, request_id: Uuid, reviewer_id: Uuid, status: &str, review_note: Option<&str>) -> Result<IdentityChangeRecord, String>;
-    async fn apply_profile_identity_change(&self, profile_id: Uuid, field_name: &str, new_value: &str) -> Result<(), String>;
+    async fn create_identity_request(
+        &self,
+        profile_id: Uuid,
+        field: &str,
+        old_masked: Option<&str>,
+        requested: &str,
+        reason: Option<&str>,
+    ) -> Result<IdentityChangeRecord, String>;
+    async fn list_my_identity_requests(
+        &self,
+        profile_id: Uuid,
+    ) -> Result<Vec<IdentityChangeRecord>, String>;
+    async fn list_all_identity_requests(
+        &self,
+        status: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<IdentityChangeRecord>, String>;
+    async fn review_identity_request(
+        &self,
+        request_id: Uuid,
+        reviewer_id: Uuid,
+        status: &str,
+        review_note: Option<&str>,
+    ) -> Result<IdentityChangeRecord, String>;
+    async fn apply_profile_identity_change(
+        &self,
+        profile_id: Uuid,
+        field_name: &str,
+        new_value: &str,
+    ) -> Result<(), String>;
 
-    async fn create_deletion_request(&self, profile_id: Uuid, reason: Option<&str>) -> Result<DeletionRequestRecord, String>;
+    async fn create_deletion_request(
+        &self,
+        profile_id: Uuid,
+        reason: Option<&str>,
+    ) -> Result<DeletionRequestRecord, String>;
 
-    async fn find_pending_invitations(&self, email: &str, unit_id: Option<Uuid>) -> Result<Vec<InvitationRecord>, String>;
+    async fn find_pending_invitations(
+        &self,
+        email: &str,
+        unit_id: Option<Uuid>,
+    ) -> Result<Vec<InvitationRecord>, String>;
     async fn increment_invitation_attempts(&self, invitation_id: Uuid) -> Result<i32, String>;
     async fn complete_activation_tx(
         &self,
@@ -924,11 +1061,48 @@ pub trait ResidentsRepository: Send + Sync {
     ) -> Result<InvitationSummary, String>;
     async fn admin_list_invitations(&self, limit: i64) -> Result<Vec<InvitationSummary>, String>;
     async fn admin_revoke_invitation(&self, id: Uuid) -> Result<bool, String>;
-    async fn admin_list_occupancies(&self, profile_id: Option<Uuid>, limit: i64) -> Result<Vec<AdminOccupancyView>, String>;
-    async fn admin_create_occupancy(&self, admin_id: Uuid, req: &AdminCreateOccupancyRequest) -> Result<Uuid, String>;
-    async fn admin_update_occupancy(&self, admin_id: Uuid, occupancy_id: Uuid, req: &AdminUpdateOccupancyRequest) -> Result<Option<Uuid>, String>;
-    async fn admin_refresh_tier(&self, profile_id: Uuid, today: NaiveDate) -> Result<ResidentTier, String>;
+    async fn admin_list_occupancies(
+        &self,
+        profile_id: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<AdminOccupancyView>, String>;
+    async fn admin_create_occupancy(
+        &self,
+        admin_id: Uuid,
+        req: &AdminCreateOccupancyRequest,
+    ) -> Result<Uuid, String>;
+    async fn admin_update_occupancy(
+        &self,
+        admin_id: Uuid,
+        occupancy_id: Uuid,
+        req: &AdminUpdateOccupancyRequest,
+    ) -> Result<Option<Uuid>, String>;
+    async fn admin_refresh_tier(
+        &self,
+        profile_id: Uuid,
+        today: NaiveDate,
+    ) -> Result<ResidentTier, String>;
 
     async fn append_audit(&self, event: &NewResidentAuditEvent) -> Result<(), String>;
-    async fn list_audit_logs(&self, limit: i64, before_created_at: Option<DateTime<Utc>>, before_id: Option<Uuid>) -> Result<Vec<ResidentAuditEntry>, String>;
+    async fn list_audit_logs(
+        &self,
+        limit: i64,
+        before_created_at: Option<DateTime<Utc>>,
+        before_id: Option<Uuid>,
+    ) -> Result<Vec<ResidentAuditEntry>, String>;
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AccountReview {
+    pub id: Uuid,
+    pub full_name: String,
+    pub email: String,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewAccountRequest {
+    pub decision: String,
 }

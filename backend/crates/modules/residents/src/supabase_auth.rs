@@ -131,6 +131,43 @@ impl SupabaseAuthClient {
         })
     }
 
+    fn error_code(body: &[u8]) -> Option<String> {
+        serde_json::from_slice::<serde_json::Value>(body)
+            .ok()?
+            .get("error_code")?
+            .as_str()
+            .map(str::to_owned)
+    }
+
+    // Distinguish deployment and transport failures from existing-account
+    // responses without disclosing whether an address is registered.
+    async fn email_result(resp: reqwest::Response) -> Result<(), AppError> {
+        let status = resp.status();
+        if status.is_success() {
+            return Ok(());
+        }
+        let body = Self::read_bounded(resp).await?;
+        let err = match Self::error_code(&body).as_deref() {
+            Some("user_already_exists" | "email_exists" | "user_not_found") => return Ok(()),
+            Some("signup_disabled" | "email_provider_disabled") => AppError::ServiceUnavailable(
+                "Pendaftaran email belum diaktifkan oleh pengelola.".to_owned(),
+            ),
+            Some("email_address_not_authorized" | "email_address_invalid") => AppError::BadRequest(
+                "Layanan email belum dapat mengirim ke alamat ini. Hubungi pengelola.".to_owned(),
+            ),
+            Some("weak_password") => {
+                AppError::BadRequest("Kata sandi belum memenuhi syarat keamanan.".to_owned())
+            }
+            _ if status.as_u16() == 429 => AppError::TooManyRequests(
+                "Batas pengiriman email tercapai. Coba lagi nanti.".to_owned(),
+            ),
+            _ => AppError::ServiceUnavailable(
+                "Email verifikasi belum bisa dikirim. Coba lagi nanti.".to_owned(),
+            ),
+        };
+        Err(err)
+    }
+
     fn map_auth_error(status: reqwest::StatusCode, context: &str, fallback_401: &str) -> AppError {
         tracing::warn!(%status, context, "Supabase Auth menolak permintaan");
         if status.as_u16() == 429 {
@@ -149,12 +186,22 @@ impl SupabaseAuthClient {
 
 #[async_trait]
 impl IdentityProvider for SupabaseAuthClient {
+    fn require_admin(&self) -> Result<(), AppError> {
+        if self.secret_key.is_empty() {
+            return Err(AppError::ServiceUnavailable(
+                "Administrasi akun Supabase belum diaktifkan.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
     async fn admin_create_confirmed_user(
         &self,
         email: &str,
         password: &str,
         full_name: &str,
     ) -> Result<Uuid, AppError> {
+        self.require_admin()?;
         let url = format!("{}/auth/v1/admin/users", self.base_url);
         let payload = json!({
             "email": email,
@@ -168,7 +215,11 @@ impl IdentityProvider for SupabaseAuthClient {
             }
         });
         let resp = self
-            .apply_secret_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_secret_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&payload)
             .send()
             .await
@@ -202,6 +253,7 @@ impl IdentityProvider for SupabaseAuthClient {
     }
 
     async fn admin_delete_user(&self, user_id: Uuid) -> Result<(), AppError> {
+        self.require_admin()?;
         let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
         let resp = self
             .apply_secret_headers(self.client.delete(url))
@@ -221,9 +273,14 @@ impl IdentityProvider for SupabaseAuthClient {
     }
 
     async fn admin_ban_user(&self, user_id: Uuid, duration: &str) -> Result<(), AppError> {
+        self.require_admin()?;
         let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
         let resp = self
-            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .apply_secret_headers(
+                self.client
+                    .put(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({ "ban_duration": duration }))
             .send()
             .await
@@ -241,9 +298,14 @@ impl IdentityProvider for SupabaseAuthClient {
     }
 
     async fn admin_update_email(&self, user_id: Uuid, new_email: &str) -> Result<(), AppError> {
+        self.require_admin()?;
         let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
         let resp = self
-            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .apply_secret_headers(
+                self.client
+                    .put(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({ "email": new_email, "email_confirm": true }))
             .send()
             .await
@@ -269,20 +331,27 @@ impl IdentityProvider for SupabaseAuthClient {
         Ok(())
     }
 
-    async fn admin_update_password(&self, user_id: Uuid, new_password: &str) -> Result<(), AppError> {
-        let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
+    async fn update_own_password(
+        &self,
+        access_token: &str,
+        new_password: &str,
+    ) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/user", self.base_url);
         let resp = self
-            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .client
+            .put(url)
+            .header("apikey", &self.publishable_key)
+            .bearer_auth(access_token)
             .json(&json!({ "password": new_password }))
             .send()
             .await
             .map_err(|e| {
-                tracing::warn!(error = %e, "admin_update_password network error");
+                tracing::warn!(error = %e, "update_own_password network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
         let status = resp.status();
         if !status.is_success() {
-            tracing::warn!(%status, "admin_update_password failed");
+            tracing::warn!(%status, "update_own_password failed");
             return match status.as_u16() {
                 422 | 400 => Err(AppError::BadRequest(
                     "Kata sandi baru tidak memenuhi kebijakan keamanan.".to_owned(),
@@ -326,7 +395,11 @@ impl IdentityProvider for SupabaseAuthClient {
     async fn sign_up(&self, email: &str, password: &str, full_name: &str) -> Result<(), AppError> {
         let url = format!("{}/auth/v1/signup", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({
                 "email": email,
                 "password": password,
@@ -338,21 +411,7 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "sign_up network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        let status = resp.status();
-        if !status.is_success() {
-            tracing::warn!(%status, "sign_up non-2xx (respons tetap netral kecuali 429/5xx)");
-        }
-        if status.is_server_error() {
-            return Err(AppError::ServiceUnavailable(
-                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
-            ));
-        }
-        if status.as_u16() == 429 {
-            return Err(AppError::TooManyRequests(
-                "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
-            ));
-        }
-        Ok(())
+        Self::email_result(resp).await
     }
 
     async fn verify_email_otp(
@@ -363,7 +422,11 @@ impl IdentityProvider for SupabaseAuthClient {
     ) -> Result<AuthSessionTokens, AppError> {
         let url = format!("{}/auth/v1/verify", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({
                 "email": email,
                 "token": otp_code,
@@ -390,7 +453,11 @@ impl IdentityProvider for SupabaseAuthClient {
     async fn resend_signup_otp(&self, email: &str) -> Result<(), AppError> {
         let url = format!("{}/auth/v1/resend", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({
                 "email": email,
                 "type": "signup"
@@ -401,21 +468,7 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "resend_signup_otp network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        let status = resp.status();
-        if !status.is_success() {
-            tracing::warn!(%status, "resend_signup_otp non-2xx");
-        }
-        if status.is_server_error() {
-            return Err(AppError::ServiceUnavailable(
-                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
-            ));
-        }
-        if status.as_u16() == 429 {
-            return Err(AppError::TooManyRequests(
-                "Silakan tunggu sebelum meminta kode baru.".to_owned(),
-            ));
-        }
-        Ok(())
+        Self::email_result(resp).await
     }
 
     async fn sign_in_with_password(
@@ -425,7 +478,11 @@ impl IdentityProvider for SupabaseAuthClient {
     ) -> Result<AuthSessionTokens, AppError> {
         let url = format!("{}/auth/v1/token?grant_type=password", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({ "email": email, "password": password }))
             .send()
             .await
@@ -436,6 +493,11 @@ impl IdentityProvider for SupabaseAuthClient {
         let status = resp.status();
         let body = Self::read_bounded(resp).await?;
         if !status.is_success() {
+            if Self::error_code(&body).as_deref() == Some("email_not_confirmed") {
+                return Err(AppError::Forbidden(
+                    "Verifikasi email terlebih dahulu.".to_owned(),
+                ));
+            }
             return Err(Self::map_auth_error(
                 status,
                 "sign_in_with_password",
@@ -448,7 +510,11 @@ impl IdentityProvider for SupabaseAuthClient {
     async fn refresh_session(&self, refresh_token: &str) -> Result<AuthSessionTokens, AppError> {
         let url = format!("{}/auth/v1/token?grant_type=refresh_token", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({ "refresh_token": refresh_token }))
             .send()
             .await
@@ -471,7 +537,11 @@ impl IdentityProvider for SupabaseAuthClient {
     async fn send_password_recovery(&self, email: &str) -> Result<(), AppError> {
         let url = format!("{}/auth/v1/recover", self.base_url);
         let resp = self
-            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(CONTENT_TYPE, "application/json"),
+            )
             .json(&json!({ "email": email }))
             .send()
             .await
@@ -479,21 +549,7 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "send_password_recovery network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        let status = resp.status();
-        if !status.is_success() {
-            tracing::warn!(%status, "send_password_recovery non-2xx (respons tetap netral)");
-        }
-        if status.is_server_error() {
-            return Err(AppError::ServiceUnavailable(
-                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
-            ));
-        }
-        if status.as_u16() == 429 {
-            return Err(AppError::TooManyRequests(
-                "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
-            ));
-        }
-        Ok(())
+        Self::email_result(resp).await
     }
 
     async fn sign_out_local(&self, access_token: &str) -> Result<(), AppError> {

@@ -212,8 +212,8 @@ impl JwksTokenVerifier {
             }
             body.extend_from_slice(&chunk);
         }
-        let jwk_set: JwkSet = serde_json::from_slice(&body)
-            .map_err(|e| format!("JSON JWKS tidak valid: {e}"))?;
+        let jwk_set: JwkSet =
+            serde_json::from_slice(&body).map_err(|e| format!("JSON JWKS tidak valid: {e}"))?;
         let parsed = Self::parse_jwk_map(&jwk_set);
         if parsed.is_empty() {
             return Err("JWKS tidak memuat kunci asimetris ES256/RS256".to_owned());
@@ -270,7 +270,9 @@ impl TokenVerifier for JwksTokenVerifier {
         validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
 
         let token_data = decode::<SupabaseClaims>(trimmed, &cached_key.decoding_key, &validation)
-            .map_err(|_| AppError::Unauthorized("Token tidak valid atau sudah kedaluwarsa.".to_owned()))?;
+            .map_err(|_| {
+            AppError::Unauthorized("Token tidak valid atau sudah kedaluwarsa.".to_owned())
+        })?;
 
         let claims = token_data.claims;
         let now = Utc::now().timestamp();

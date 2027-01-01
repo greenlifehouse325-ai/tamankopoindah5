@@ -20,6 +20,31 @@ pub struct PgResidentsRepository {
     pool: PgPool,
 }
 
+// Serialize token ownership transfers between accounts and reinstalled devices.
+async fn claim_push_token(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    token: &str,
+    profile: Uuid,
+    device: Uuid,
+) -> Result<(), String> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(token)
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| "Gagal mengunci token perangkat".to_owned())?;
+    sqlx::query(
+        "UPDATE residents.devices SET fcm_token = NULL
+         WHERE fcm_token = $1 AND (profile_id <> $2 OR device_id <> $3)",
+    )
+    .bind(token)
+    .bind(profile)
+    .bind(device)
+    .execute(&mut **tx)
+    .await
+    .map_err(|_| "Gagal memindahkan token perangkat".to_owned())?;
+    Ok(())
+}
+
 impl PgResidentsRepository {
     #[must_use]
     pub fn new(pool: PgPool) -> Self {
@@ -119,6 +144,70 @@ impl PgResidentsRepository {
 
 #[async_trait]
 impl ResidentsRepository for PgResidentsRepository {
+    async fn list_accounts(
+        &self,
+        status: &str,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<crate::domain::AccountReview>, String> {
+        let rows = sqlx::query(
+            "SELECT id,full_name,email,status,created_at FROM residents.profiles
+             WHERE status = $1 AND deleted_at IS NULL AND email_verified_at IS NOT NULL
+             ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
+        )
+        .bind(status)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(rows
+            .into_iter()
+            .map(|row| crate::domain::AccountReview {
+                id: row.get("id"),
+                full_name: row.get("full_name"),
+                email: row.get("email"),
+                status: row.get("status"),
+                created_at: row.get("created_at"),
+            })
+            .collect())
+    }
+
+    async fn review_account(
+        &self,
+        profile_id: Uuid,
+        admin_id: Uuid,
+        next: &str,
+        request_id: Option<&str>,
+    ) -> Result<bool, String> {
+        let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
+        let changed = sqlx::query(
+            "UPDATE residents.profiles SET status=$2,updated_at=NOW()
+             WHERE id=$1 AND status='pending' AND email_verified_at IS NOT NULL
+             AND deleted_at IS NULL AND $2 IN ('active','rejected')",
+        )
+        .bind(profile_id)
+        .bind(next)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?
+        .rows_affected();
+        if changed != 1 {
+            return Ok(false);
+        }
+        sqlx::query(
+            "INSERT INTO residents_audit.logs (actor_id,actor_kind,action,resource_type,resource_id,summary,request_id)
+             VALUES ($1,'admin','admin.registration.reviewed','profile',$2,$3,$4)"
+        ).bind(admin_id).bind(profile_id.to_string()).bind(serde_json::json!({"status":next})).bind(request_id)
+        .execute(&mut *tx).await.map_err(|e|e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+
+    fn assistant_usage(&self) -> Option<&dyn crate::AssistantUsage> {
+        Some(&self.pool)
+    }
+
     async fn get_profile(&self, profile_id: Uuid) -> Result<Option<ResidentProfileRecord>, String> {
         let row = sqlx::query(
             "SELECT id, official_resident_code, full_name, email, phone_e164, email_verified_at,
@@ -132,7 +221,10 @@ impl ResidentsRepository for PgResidentsRepository {
         Ok(row.as_ref().map(Self::map_profile))
     }
 
-    async fn get_profile_by_email(&self, email: &str) -> Result<Option<ResidentProfileRecord>, String> {
+    async fn get_profile_by_email(
+        &self,
+        email: &str,
+    ) -> Result<Option<ResidentProfileRecord>, String> {
         let row = sqlx::query(
             "SELECT id, official_resident_code, full_name, email, phone_e164, email_verified_at,
                     status, tier, token_revoked_before, deleted_at, created_at, updated_at
@@ -247,15 +339,7 @@ impl ResidentsRepository for PgResidentsRepository {
         let name_bounded: String = device_name.chars().take(120).collect();
         let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
         if let Some(tok) = input.fcm_token.as_deref() {
-            sqlx::query(
-                "UPDATE residents.devices SET fcm_token = NULL
-                 WHERE fcm_token = $1 AND profile_id <> $2",
-            )
-            .bind(tok)
-            .bind(profile_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| e.to_string())?;
+            claim_push_token(&mut tx, tok, profile_id, input.device_id).await?;
         }
         sqlx::query(
             "INSERT INTO residents.devices
@@ -317,7 +401,10 @@ impl ResidentsRepository for PgResidentsRepository {
         Ok(DeviceSessionStatus::Active)
     }
 
-    async fn list_active_devices(&self, profile_id: Uuid) -> Result<Vec<DeviceSessionView>, String> {
+    async fn list_active_devices(
+        &self,
+        profile_id: Uuid,
+    ) -> Result<Vec<DeviceSessionView>, String> {
         let rows = sqlx::query(
             "SELECT id, device_id, device_name, platform, app_version, last_ip_masked, last_seen_at, created_at
              FROM residents.devices
@@ -387,10 +474,10 @@ impl ResidentsRepository for PgResidentsRepository {
                 "UPDATE residents.profiles SET token_revoked_before = date_trunc('second', NOW())
                  WHERE id = $1",
             )
-                .bind(profile_id)
-                .execute(&mut *tx)
-                .await
-                .map_err(|e| e.to_string())?;
+            .bind(profile_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
         }
         tx.commit().await.map_err(|e| e.to_string())?;
         Ok(())
@@ -403,15 +490,7 @@ impl ResidentsRepository for PgResidentsRepository {
     ) -> Result<bool, String> {
         let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
         if let Some(tok) = req.fcm_token.as_deref() {
-            sqlx::query(
-                "UPDATE residents.devices SET fcm_token = NULL
-                 WHERE fcm_token = $1 AND profile_id <> $2",
-            )
-            .bind(tok)
-            .bind(profile_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| e.to_string())?;
+            claim_push_token(&mut tx, tok, profile_id, req.device_id).await?;
         }
         let res = sqlx::query(
             "UPDATE residents.devices
@@ -427,8 +506,54 @@ impl ResidentsRepository for PgResidentsRepository {
         .execute(&mut *tx)
         .await
         .map_err(|e| e.to_string())?;
+        if res.rows_affected() == 0 {
+            return Ok(false);
+        }
         tx.commit().await.map_err(|e| e.to_string())?;
-        Ok(res.rows_affected() > 0)
+        Ok(true)
+    }
+
+    async fn push_tokens(
+        &self,
+        profile_id: Uuid,
+        device_id: Option<Uuid>,
+        category: &str,
+    ) -> Result<Vec<String>, String> {
+        sqlx::query_scalar(
+            "SELECT DISTINCT d.fcm_token
+             FROM residents.devices d
+             INNER JOIN residents.profiles p ON p.id = d.profile_id
+             LEFT JOIN residents.user_preferences prefs ON prefs.profile_id = d.profile_id
+             WHERE d.profile_id = $1 AND p.status = 'active' AND p.deleted_at IS NULL
+               AND d.revoked_at IS NULL AND d.session_id IS NOT NULL
+               AND d.platform IN ('android', 'ios')
+               AND d.fcm_token IS NOT NULL AND d.fcm_token <> ''
+               AND ($2::uuid IS NULL OR d.device_id = $2)
+               AND CASE $3::text
+                     WHEN 'billing' THEN COALESCE(prefs.billing_alerts, TRUE)
+                     WHEN 'community' THEN COALESCE(prefs.cluster_announcements, TRUE)
+                     WHEN 'estate' THEN COALESCE(prefs.estate_updates, FALSE)
+                     WHEN 'test' THEN $2::uuid IS NOT NULL
+                     ELSE FALSE
+                   END
+             LIMIT 12",
+        )
+        .bind(profile_id)
+        .bind(device_id)
+        .bind(category)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| "Gagal membaca perangkat notifikasi".to_owned())
+    }
+
+    async fn remove_push_token(&self, profile_id: Uuid, stale_token: &str) -> Result<(), String> {
+        sqlx::query("UPDATE residents.devices SET fcm_token = NULL WHERE profile_id = $1 AND fcm_token = $2")
+            .bind(profile_id)
+            .bind(stale_token)
+            .execute(&self.pool)
+            .await
+            .map_err(|_| "Gagal membersihkan token kedaluwarsa".to_owned())?;
+        Ok(())
     }
 
     async fn get_preferences(&self, profile_id: Uuid) -> Result<ResidentPreferences, String> {
@@ -930,6 +1055,9 @@ impl ResidentsRepository for PgResidentsRepository {
         .await
         .map_err(|e| e.to_string())?;
 
+        if let Some(tok) = device.fcm_token.as_deref() {
+            claim_push_token(&mut tx, tok, profile_id, device.device_id).await?;
+        }
         let device_name: String = device
             .device_name
             .as_deref()
@@ -969,7 +1097,7 @@ impl ResidentsRepository for PgResidentsRepository {
         let row = sqlx::query(
             "INSERT INTO residents.profiles
                 (id, full_name, email, phone_e164, email_verified_at, status, tier)
-             VALUES ($1, $2, LOWER($3), $4, NOW(), 'active', 'account_verified')
+             VALUES ($1, $2, LOWER($3), $4, NOW(), 'pending', 'account_verified')
              ON CONFLICT (id) DO UPDATE SET email_verified_at = COALESCE(residents.profiles.email_verified_at, NOW())
              RETURNING id, official_resident_code, full_name, email, phone_e164, email_verified_at,
                        status, tier, token_revoked_before, deleted_at, created_at, updated_at",

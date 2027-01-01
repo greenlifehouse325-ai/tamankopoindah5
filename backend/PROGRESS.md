@@ -93,3 +93,9 @@ Dijalankan lewat `bins/api/examples/local_bench.rs` dengan data asli `shared/cat
 - `dashboard` menambah `SiteContentPage.tsx`, self-hosted `@fontsource-variable` (tanpa Google Fonts CDN), dan menghapus `<AdminProvider>` ganda di `main.tsx`.
 - `frontend` memperbaiki enum `ContactForm.tsx` (`'info'` ke `'general'`), menambahkan penjaga enum di `scripts/check-contracts.mjs`, dan memasang `localApiProxy()` post-hook di `astro.config.mjs` untuk Astro 7 `trailingSlash: 'always'`.
 - Uji langsung browser + PG17 + `target/release/tki-api.exe` lulus (`POST /api/inquiries` `201 Created`, baris uji `Uji Browser E2E` dihapus bersih, `sync_state` direset).
+
+## Integrasi penghuni MyTKI
+
+- Pisahkan koneksi Supabase dari database website. Tambahkan migrasi kuota asisten dan peninjauan akun pending, dashboard persetujuan serta audit admin.
+- Terapkan pemeriksaan perangkat saat akses dan refresh, OTP, sesi pemulihan, preferensi, FCM HTTP v1, serta chat Responses API dengan lampiran dan kuota.
+- Uji otomatis meliputi penolakan akun sebelum persetujuan, tinjauan ulang, JWT, perangkat, aliran SSE dan filter token FCM. SMTP, respons model asli dan penerimaan perangkat memerlukan kredensial operasional terpisah.

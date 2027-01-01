@@ -22,10 +22,10 @@ use uuid::Uuid;
 use crate::application::ResidentsService;
 use crate::domain::{
     mask_ip, ActivateAccountRequest, ChangePasswordRequest, CreateDeletionRequest,
-    CreateIdentityChangeRequest, CreateUnitClaimRequest, ForgotPasswordRequest,
-    RegisterRequest, ResendOtpRequest, ResidentLoginRequest, ResidentLogoutRequest,
-    ResidentPrincipal, ResidentRefreshRequest, ResetPasswordRequest, UpdateDeviceTokenRequest,
-    UpdatePreferencesRequest, VerifyOtpRequest,
+    CreateIdentityChangeRequest, CreateUnitClaimRequest, ForgotPasswordRequest, RegisterRequest,
+    ResendOtpRequest, ResetPasswordRequest, ResidentLoginRequest, ResidentLogoutRequest,
+    ResidentPrincipal, ResidentRefreshRequest, UpdateDeviceTokenRequest, UpdatePreferencesRequest,
+    VerifyOtpRequest,
 };
 
 #[derive(Clone)]
@@ -40,11 +40,7 @@ pub struct ResidentsState {
 
 impl ResidentsState {
     #[must_use]
-    pub fn new(
-        service: ResidentsService,
-        trust_proxy: bool,
-        trust_proxy_header: Arc<str>,
-    ) -> Self {
+    pub fn new(service: ResidentsService, trust_proxy: bool, trust_proxy_header: Arc<str>) -> Self {
         Self {
             service,
             auth_strict_limiter: RateLimiter::new(5, Duration::from_secs(60)),
@@ -79,6 +75,10 @@ pub fn router(state: ResidentsState) -> Router {
         .route("/me/sessions/{device_id}", delete(revoke_session_handler))
         .route("/me/device-token", put(update_device_token_handler))
         .route(
+            "/me/notifications/test",
+            post(test_device_notification_handler),
+        )
+        .route(
             "/me/preferences",
             get(get_preferences_handler).put(update_preferences_handler),
         )
@@ -92,6 +92,7 @@ pub fn router(state: ResidentsState) -> Router {
         )
         .route("/me/export", get(export_data_handler))
         .route("/me/deletion-request", post(deletion_request_handler))
+        .merge(crate::assistant::router())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             require_resident_mw,
@@ -145,7 +146,11 @@ fn extract_bearer(headers: &HeaderMap) -> Option<&str> {
         return None;
     }
     let tok = token.trim();
-    if tok.is_empty() { None } else { Some(tok) }
+    if tok.is_empty() {
+        None
+    } else {
+        Some(tok)
+    }
 }
 
 fn extract_required_device_id(headers: &HeaderMap) -> Option<Uuid> {
@@ -407,7 +412,12 @@ async fn logout_all_handler(
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
     match state
         .service
-        .logout_all(&principal, &token.0, &ip_masked, extract_request_id(&headers))
+        .logout_all(
+            &principal,
+            &token.0,
+            &ip_masked,
+            extract_request_id(&headers),
+        )
         .await
     {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
@@ -435,7 +445,10 @@ async fn get_unit_handler(
     Path(unit_id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
     Ok(Json(
-        state.service.require_unit_access(&principal, unit_id).await?,
+        state
+            .service
+            .require_unit_access(&principal, unit_id)
+            .await?,
     ))
 }
 
@@ -447,12 +460,21 @@ async fn change_password_handler(
     Json(req): Json<ChangePasswordRequest>,
 ) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("pw:{}", principal.profile_id)) {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("pw:{}", principal.profile_id),
+    ) {
         return r;
     }
     match state
         .service
-        .change_password(&principal, req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .change_password(
+            &principal,
+            req,
+            &ip_key,
+            &ip_masked,
+            extract_request_id(&headers),
+        )
         .await
     {
         Ok(res) => Json(res).into_response(),
@@ -477,9 +499,27 @@ async fn revoke_session_handler(
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
     state
         .service
-        .revoke_session(&principal, device_id, &ip_masked, extract_request_id(&headers))
+        .revoke_session(
+            &principal,
+            device_id,
+            &ip_masked,
+            extract_request_id(&headers),
+        )
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn test_device_notification_handler(
+    State(state): State<ResidentsState>,
+    Extension(principal): Extension<ResidentPrincipal>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, AppError> {
+    Ok(Json(
+        state
+            .service
+            .test_device_notification(&principal, extract_request_id(&headers))
+            .await?,
+    ))
 }
 
 async fn update_device_token_handler(
@@ -611,7 +651,13 @@ async fn deletion_request_handler(
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
     match state
         .service
-        .request_deletion(&principal, req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .request_deletion(
+            &principal,
+            req,
+            &ip_key,
+            &ip_masked,
+            extract_request_id(&headers),
+        )
         .await
     {
         Ok(record) => (StatusCode::ACCEPTED, Json(record)).into_response(),

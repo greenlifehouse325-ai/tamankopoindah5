@@ -228,7 +228,12 @@ pub async fn login_handler(
     }
     let issued = state
         .iam
-        .login_from_ip(&payload.email, &payload.password, &key, request_id_from(&headers))
+        .login_from_ip(
+            &payload.email,
+            &payload.password,
+            &key,
+            request_id_from(&headers),
+        )
         .await?;
     let res_headers = build_auth_cookies(
         &issued.access_token,

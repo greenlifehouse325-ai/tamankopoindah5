@@ -52,3 +52,10 @@ Dokumen ini memuat alur demo singkat menggunakan **Scalar OpenAPI UI** (`http://
 ### 5. Audit Trail & Kesiapan Ekspansi
 - `GET /api/v1/admin/audit-logs` → seluruh login, CRUD, dan upload terekam append-only (siap untuk kepatuhan kantor & kontrol CCTV nanti).
 - Jelaskan arsitektur Modular Monolith: modul `office`, `mobile`, dan `cctv` (+ MediaMTX) cukup ditambahkan sebagai crate baru tanpa membongkar kode yang sudah berjalan.
+
+## Alur MyTKI
+
+1. Aktifkan RESIDENT_ENABLED dan RESIDENT_ALLOW_SELF_SIGNUP di API. Nyalakan pendaftaran dan konfirmasi email di Supabase. Sediakan SMTP dan templat signup serta recovery dengan {{ .Token }}.
+2. Daftar dari aplikasi dan verifikasi email. Login harus ditolak selama pending. Masuk ke dashboard sebagai admin berizin, buka Penghuni, lalu tinjau akun. Periksa bahwa penolakan tetap menutup akses.
+3. Setelah disetujui, masuk ulang, buka profil, segarkan sesi, ubah preferensi. Uji POST /api/v1/resident/me/notifications/test pada perangkat terdaftar dan periksa penerimaan fisik.
+4. Cek GET /api/v1/resident/ai/status lalu POST /api/v1/resident/ai/chat dari aplikasi dengan persetujuan. Pastikan SSE berisi jawaban dan selesai, lalu keluar. Jangan salin token ke log atau laporan.

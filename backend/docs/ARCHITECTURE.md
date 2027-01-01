@@ -68,3 +68,13 @@ Clients (Website / CMS / Mobile / Kantor / Kamera CCTV)
 3. Ekspos `router(...)` dan OpenAPI path dari `crates/modules/office/src/lib.rs`.
 4. Pasang di `bins/api/src/main.rs` di bawah `/api/v1/office` atau `/api/v1/admin/office`.
 5. Catat perubahan di `PROGRESS.md`.
+
+## MyTKI dan Supabase Auth
+
+Gunakan koneksi PostgreSQL terpisah untuk residents, lewat session pooler dengan TLS verify-full dan CA publik Supabase di /app/supabase-prod-ca.crt. Role login khusus mewarisi tki_resident_app tanpa bypass RLS. Jangan jalankan migrasi website pada database ini. Terapkan migrations_residents berurutan dengan role migrasi. Role produksi tidak mengelola DDL.
+
+JWT Supabase wajib cocok dengan perangkat, sesi dan profil aktif. Verifikasi email pendaftar baru menghasilkan pending. Admin website berizin residents:read melihat antrean dan residents:write mengubah pending satu kali menjadi active atau rejected. Catatan audit disimpan dalam transaksi yang sama. Persetujuan akun terpisah dari klaim unit.
+
+Operasi pengguna memakai publishable key dan token sesi. SUPABASE_SECRET_KEY dibutuhkan khusus untuk administrasi Auth seperti aktivasi undangan, perubahan email oleh admin dan pemblokiran. Jika kunci tidak tersedia, operasi administratif tersebut ditolak. Pengubahan kata sandi memakai sesi baru dari autentikasi ulang atau OTP pemulihan.
+
+Asisten memakai OPENAI_API_KEY di server, Responses API dengan store=false, persetujuan eksplisit, aliran SSE dan pencatatan kuota tanpa isi percakapan. FCM memakai FCM_SERVICE_ACCOUNT_JSON atau GOOGLE_APPLICATION_CREDENTIALS khusus backend. Kirim hanya templat tetap ke token aktif sesuai preferensi pengguna.

@@ -26,11 +26,11 @@ use crate::domain::{
     CreateUnitClaimRequest, DeletionRequestRecord, DeviceSessionStatus, DeviceSessionView,
     ForgotPasswordRequest, IdentityChangeRecord, IdentityProvider, InvitationSummary,
     NeutralMessageResponse, NewResidentAuditEvent, RegisterRequest, ResendOtpRequest,
-    ResidentAuditEntry, ResidentAuthResponse, ResidentExportResponse, ResidentLoginRequest,
-    ResidentLogoutRequest, ResidentMeResponse, ResidentPreferences, ResidentPrincipal,
-    ResidentRefreshRequest, ResidentTier, ResidentUnitView, ResidentsRepository,
-    ResetPasswordRequest, TokenVerifier, UnitClaimRecord, UpdateDeviceTokenRequest,
-    UpdatePreferencesRequest, VerifyOtpRequest,
+    ResetPasswordRequest, ResidentAuditEntry, ResidentAuthResponse, ResidentExportResponse,
+    ResidentLoginRequest, ResidentLogoutRequest, ResidentMeResponse, ResidentPreferences,
+    ResidentPrincipal, ResidentRefreshRequest, ResidentTier, ResidentUnitView, ResidentsRepository,
+    TokenVerifier, UnitClaimRecord, UpdateDeviceTokenRequest, UpdatePreferencesRequest,
+    VerifyOtpRequest,
 };
 
 type HmacSha256 = Hmac<Sha256>;
@@ -153,6 +153,12 @@ pub struct ResidentsService {
 }
 
 impl ResidentsService {
+    pub(crate) fn assistant_usage(&self) -> Result<&dyn crate::AssistantUsage, AppError> {
+        self.repo.assistant_usage().ok_or_else(|| {
+            AppError::ServiceUnavailable("Layanan kuota asisten belum tersedia.".into())
+        })
+    }
+
     #[must_use]
     pub fn new(
         repo: Arc<dyn ResidentsRepository>,
@@ -247,12 +253,17 @@ impl ResidentsService {
         })
     }
 
-    async fn ensure_not_locked(&self, bucket: &str, ip_key: &str, email: &str) -> Result<(), AppError> {
-        if let Some(wait_secs) = self
-            .lockouts
-            .lock()
-            .await
-            .check_locked(bucket, ip_key, email, Instant::now())
+    async fn ensure_not_locked(
+        &self,
+        bucket: &str,
+        ip_key: &str,
+        email: &str,
+    ) -> Result<(), AppError> {
+        if let Some(wait_secs) =
+            self.lockouts
+                .lock()
+                .await
+                .check_locked(bucket, ip_key, email, Instant::now())
         {
             return Err(AppError::TooManyRequests(format!(
                 "Terlalu banyak percobaan. Coba lagi dalam {wait_secs} detik."
@@ -328,16 +339,19 @@ impl ResidentsService {
         request_id: Option<String>,
     ) -> Result<ResidentAuthResponse, AppError> {
         let email = normalize_email(&req.email)?;
+        self.idp.require_admin()?;
         self.ensure_not_locked("activate", ip_key, &email).await?;
 
-        let invite_code = validate_clean_text("Kode undangan", &req.invite_code, 6, 32)?
-            .to_ascii_uppercase();
+        let invite_code =
+            validate_clean_text("Kode undangan", &req.invite_code, 6, 32)?.to_ascii_uppercase();
         let privacy_ver = validate_clean_text("Versi privasi", &req.accept_privacy_version, 1, 32)?;
         let terms_ver = validate_clean_text("Versi syarat", &req.accept_terms_version, 1, 32)?;
         validate_device_input(&req.device)?;
 
         let explicit_name = match req.full_name.as_deref() {
-            Some(v) if !v.trim().is_empty() => Some(validate_clean_text("Nama lengkap", v, 2, 120)?),
+            Some(v) if !v.trim().is_empty() => {
+                Some(validate_clean_text("Nama lengkap", v, 2, 120)?)
+            }
             _ => None,
         };
         let explicit_phone = match req.phone_e164.as_deref() {
@@ -385,7 +399,12 @@ impl ResidentsService {
                 continue;
             }
             let expected = self.compute_invite_hash(inv.id, &email, &invite_code)?;
-            if expected.as_bytes().ct_eq(inv.code_hash.as_bytes()).unwrap_u8() == 1 {
+            if expected
+                .as_bytes()
+                .ct_eq(inv.code_hash.as_bytes())
+                .unwrap_u8()
+                == 1
+            {
                 matched_invitation = Some(inv.clone());
                 break;
             }
@@ -486,19 +505,11 @@ impl ResidentsService {
                     "Akun sudah aktif. Silakan masuk melalui halaman Login.".to_owned(),
                 )
             })?;
-        let session_id = self
-            .verifier
-            .verify_access_token(&tokens.access_token)
+        let session_id = self.verified_session(&tokens).await?;
+        self.repo
+            .upsert_device(user_id, &req.device, ip_masked, Some(&session_id))
             .await
-            .ok()
-            .and_then(|c| c.session_id);
-        if let Err(err) = self
-            .repo
-            .upsert_device(user_id, &req.device, ip_masked, session_id.as_deref())
-            .await
-        {
-            tracing::warn!(error = %err, %user_id, "gagal mengikat session_id pasca aktivasi");
-        }
+            .map_err(AppError::Internal)?;
 
         let resident = self.build_me_response(user_id).await?;
         self.audit(
@@ -559,8 +570,9 @@ impl ResidentsService {
         .await;
 
         Ok(NeutralMessageResponse {
-            message: "Jika email memenuhi syarat, kode verifikasi telah dikirim ke kotak masuk Anda."
-                .to_owned(),
+            message:
+                "Jika email memenuhi syarat, kode verifikasi telah dikirim ke kotak masuk Anda."
+                    .to_owned(),
         })
     }
 
@@ -586,10 +598,12 @@ impl ResidentsService {
         let tokens = match self.idp.verify_email_otp(&email, &otp, "signup").await {
             Ok(t) => t,
             Err(AppError::Unauthorized(msg)) => {
-                self.lockouts
-                    .lock()
-                    .await
-                    .record_failure("verify_otp", ip_key, &email, Instant::now());
+                self.lockouts.lock().await.record_failure(
+                    "verify_otp",
+                    ip_key,
+                    &email,
+                    Instant::now(),
+                );
                 return Err(AppError::Unauthorized(msg));
             }
             Err(other) => return Err(other),
@@ -599,6 +613,12 @@ impl ResidentsService {
             .await
             .clear_pair_success("verify_otp", ip_key, &email);
 
+        let session_id = self.verified_session(&tokens).await?;
+        if !tokens.email.eq_ignore_ascii_case(&email) {
+            return Err(AppError::Unauthorized(
+                "Email sesi tidak sesuai.".to_owned(),
+            ));
+        }
         let display_name = tokens
             .full_name
             .clone()
@@ -609,36 +629,34 @@ impl ResidentsService {
             .await
             .map_err(AppError::Internal)?;
 
-        if profile.deleted_at.is_some() || profile.status != "active" {
-            if let Err(err) = self.idp.sign_out_local(&tokens.access_token).await {
-                tracing::warn!(error = %err, "sign_out_local pada verify_otp nonaktif gagal");
-            }
-            return Err(AppError::Forbidden("Akun penghuni tidak aktif.".to_owned()));
-        }
-
         if let (Some(pv), Some(tv)) = (
             req.accept_privacy_version.as_deref(),
             req.accept_terms_version.as_deref(),
         ) {
             let pv = validate_clean_text("Versi privasi", pv, 1, 32)?;
             let tv = validate_clean_text("Versi syarat", tv, 1, 32)?;
-            if let Err(err) = self.repo.insert_consent(profile.id, "privacy", &pv, ip_masked).await {
+            if let Err(err) = self
+                .repo
+                .insert_consent(profile.id, "privacy", &pv, ip_masked)
+                .await
+            {
                 tracing::warn!(error = %err, "gagal simpan consent privacy");
             }
-            if let Err(err) = self.repo.insert_consent(profile.id, "terms", &tv, ip_masked).await {
+            if let Err(err) = self
+                .repo
+                .insert_consent(profile.id, "terms", &tv, ip_masked)
+                .await
+            {
                 tracing::warn!(error = %err, "gagal simpan consent terms");
             }
         }
 
+        self.check_login_status(&profile, &tokens.access_token)
+            .await?;
+
         if let Some(device) = req.device.as_ref() {
-            let session_id = self
-                .verifier
-                .verify_access_token(&tokens.access_token)
-                .await
-                .ok()
-                .and_then(|c| c.session_id);
             self.repo
-                .upsert_device(tokens.user_id, device, ip_masked, session_id.as_deref())
+                .upsert_device(tokens.user_id, device, ip_masked, Some(&session_id))
                 .await
                 .map_err(AppError::Internal)?;
         }
@@ -665,7 +683,10 @@ impl ResidentsService {
         })
     }
 
-    pub async fn resend_otp(&self, req: ResendOtpRequest) -> Result<NeutralMessageResponse, AppError> {
+    pub async fn resend_otp(
+        &self,
+        req: ResendOtpRequest,
+    ) -> Result<NeutralMessageResponse, AppError> {
         if !self.allow_self_signup {
             return Err(AppError::Forbidden(
                 "Pendaftaran mandiri sedang dinonaktifkan.".to_owned(),
@@ -676,6 +697,44 @@ impl ResidentsService {
         Ok(NeutralMessageResponse {
             message: "Jika email belum terverifikasi, kode baru telah dikirim.".to_owned(),
         })
+    }
+
+    async fn check_login_status(
+        &self,
+        profile: &crate::domain::ResidentProfileRecord,
+        access_token: &str,
+    ) -> Result<(), AppError> {
+        if profile.deleted_at.is_none() && profile.status == "active" {
+            return Ok(());
+        }
+        if self.idp.sign_out_local(access_token).await.is_err() {
+            tracing::warn!("Gagal mengakhiri sesi akun yang belum aktif");
+        }
+        let message = match profile.status.as_str() {
+            "pending" => "Menunggu persetujuan admin.",
+            "rejected" => "Pendaftaran ditolak admin. Hubungi pengelola.",
+            _ => "Akun penghuni tidak aktif. Hubungi pengelola.",
+        };
+        Err(AppError::Forbidden(message.to_owned()))
+    }
+
+    async fn verified_session(
+        &self,
+        tokens: &crate::domain::AuthSessionTokens,
+    ) -> Result<String, AppError> {
+        let claims = self
+            .verifier
+            .verify_access_token(&tokens.access_token)
+            .await?;
+        if claims.user_id != tokens.user_id || !tokens.email_confirmed {
+            return Err(AppError::Unauthorized(
+                "Identitas sesi tidak sesuai.".to_owned(),
+            ));
+        }
+        claims
+            .session_id
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| AppError::Unauthorized("Sesi perangkat tidak valid.".to_owned()))
     }
 
     pub async fn login(
@@ -718,42 +777,55 @@ impl ResidentsService {
             Err(other) => return Err(other),
         };
 
-        let profile = self
+        if !tokens.email_confirmed {
+            if self.idp.sign_out_local(&tokens.access_token).await.is_err() {
+                tracing::warn!("Sign out gagal pada sesi yang ditolak");
+            }
+            return Err(AppError::Forbidden(
+                "Verifikasi email terlebih dahulu.".to_owned(),
+            ));
+        }
+        let session_id = self.verified_session(&tokens).await?;
+        let profile = match self
             .repo
             .get_profile(tokens.user_id)
             .await
-            .map_err(AppError::Internal)?;
-        let Some(profile) = profile else {
-            if let Err(err) = self.idp.sign_out_local(&tokens.access_token).await {
-                tracing::warn!(error = %err, "sign_out_local pada login tanpa profil gagal");
+            .map_err(AppError::Internal)?
+        {
+            Some(profile) => profile,
+            None if self.allow_self_signup && tokens.email.eq_ignore_ascii_case(&email) => {
+                // A confirmation link can be opened outside the app. The only
+                // possible first state is pending, even for a valid Supabase JWT.
+                let name = tokens
+                    .full_name
+                    .as_deref()
+                    .filter(|name| {
+                        (1..=120).contains(&name.chars().count()) && !name.contains('\0')
+                    })
+                    .unwrap_or("Penghuni MyTKI");
+                self.repo
+                    .ensure_profile_for_verified_user(tokens.user_id, &email, name, None)
+                    .await
+                    .map_err(AppError::Internal)?
             }
-            return Err(AppError::Unauthorized(
-                "Email atau kata sandi tidak sesuai atau akun belum aktif.".to_owned(),
-            ));
+            None => {
+                if self.idp.sign_out_local(&tokens.access_token).await.is_err() {
+                    tracing::warn!("Sign out gagal pada sesi yang ditolak");
+                }
+                return Err(AppError::Unauthorized(
+                    "Profil penghuni belum tersedia.".to_owned(),
+                ));
+            }
         };
-
-        if profile.deleted_at.is_some() || profile.status != "active" {
-            if let Err(out_err) = self.idp.sign_out_local(&tokens.access_token).await {
-                tracing::warn!(error = %out_err, "sign_out_local pada akun nonaktif gagal");
-            }
-            return Err(AppError::Unauthorized(
-                "Email atau kata sandi tidak sesuai atau akun belum aktif.".to_owned(),
-            ));
-        }
-
-        let session_id = self
-            .verifier
-            .verify_access_token(&tokens.access_token)
-            .await
-            .ok()
-            .and_then(|c| c.session_id);
+        self.check_login_status(&profile, &tokens.access_token)
+            .await?;
 
         self.lockouts
             .lock()
             .await
             .clear_pair_success("login", ip_key, &email);
         self.repo
-            .upsert_device(profile.id, &req.device, ip_masked, session_id.as_deref())
+            .upsert_device(profile.id, &req.device, ip_masked, Some(&session_id))
             .await
             .map_err(AppError::Internal)?;
 
@@ -803,7 +875,10 @@ impl ResidentsService {
             return Err(AppError::Forbidden("Akun penghuni tidak aktif.".to_owned()));
         }
 
-        let verified_claims = self.verifier.verify_access_token(&tokens.access_token).await?;
+        let verified_claims = self
+            .verifier
+            .verify_access_token(&tokens.access_token)
+            .await?;
         let dev_status = self
             .repo
             .check_device_session(
@@ -839,9 +914,7 @@ impl ResidentsService {
         request_id: Option<String>,
     ) -> Result<NeutralMessageResponse, AppError> {
         let email = normalize_email(&req.email)?;
-        if let Err(rec_err) = self.idp.send_password_recovery(&email).await {
-            tracing::warn!(error = %rec_err, "send_password_recovery gagal (respons tetap netral)");
-        }
+        self.idp.send_password_recovery(&email).await?;
         self.audit(
             None,
             "resident",
@@ -873,10 +946,12 @@ impl ResidentsService {
         let tokens = match self.idp.verify_email_otp(&email, &otp, "recovery").await {
             Ok(t) => t,
             Err(AppError::Unauthorized(msg)) => {
-                self.lockouts
-                    .lock()
-                    .await
-                    .record_failure("reset_pw", ip_key, &email, Instant::now());
+                self.lockouts.lock().await.record_failure(
+                    "reset_pw",
+                    ip_key,
+                    &email,
+                    Instant::now(),
+                );
                 return Err(AppError::Unauthorized(msg));
             }
             Err(other) => return Err(other),
@@ -888,7 +963,7 @@ impl ResidentsService {
 
         if let Err(err) = self
             .idp
-            .admin_update_password(tokens.user_id, &req.new_password)
+            .update_own_password(&tokens.access_token, &req.new_password)
             .await
         {
             if let Err(out_err) = self.idp.sign_out_local(&tokens.access_token).await {
@@ -977,7 +1052,10 @@ impl ResidentsService {
         self.build_me_response(principal.profile_id).await
     }
 
-    pub async fn my_units(&self, principal: &ResidentPrincipal) -> Result<Vec<ResidentUnitView>, AppError> {
+    pub async fn my_units(
+        &self,
+        principal: &ResidentPrincipal,
+    ) -> Result<Vec<ResidentUnitView>, AppError> {
         let today = Utc::now().date_naive();
         self.repo
             .list_active_units(principal.profile_id, today)
@@ -1013,7 +1091,11 @@ impl ResidentsService {
                 "Kata sandi baru tidak boleh sama dengan kata sandi saat ini.".to_owned(),
             ));
         }
-        validate_password(&req.new_password, &principal.email, Some(&principal.full_name))?;
+        validate_password(
+            &req.new_password,
+            &principal.email,
+            Some(&principal.full_name),
+        )?;
 
         let step_tokens = match self
             .idp
@@ -1022,10 +1104,12 @@ impl ResidentsService {
         {
             Ok(t) => t,
             Err(AppError::Unauthorized(_)) => {
-                self.lockouts
-                    .lock()
-                    .await
-                    .record_failure("change_pw", ip_key, &principal.email, Instant::now());
+                self.lockouts.lock().await.record_failure(
+                    "change_pw",
+                    ip_key,
+                    &principal.email,
+                    Instant::now(),
+                );
                 return Err(AppError::Unauthorized(
                     "Kata sandi saat ini tidak sesuai.".to_owned(),
                 ));
@@ -1039,7 +1123,7 @@ impl ResidentsService {
 
         if let Err(err) = self
             .idp
-            .admin_update_password(principal.profile_id, &req.new_password)
+            .update_own_password(&step_tokens.access_token, &req.new_password)
             .await
         {
             if let Err(out_err) = self.idp.sign_out_local(&step_tokens.access_token).await {
@@ -1114,14 +1198,23 @@ impl ResidentsService {
         principal: &ResidentPrincipal,
         req: UpdateDeviceTokenRequest,
     ) -> Result<(), AppError> {
+        if principal.device_id != Some(req.device_id) {
+            return Err(AppError::Forbidden(
+                "Gunakan sesi perangkat ini.".to_owned(),
+            ));
+        }
         if let Some(ver) = req.app_version.as_deref() {
             if ver.as_bytes().contains(&0) || ver.chars().count() > 40 {
-                return Err(AppError::BadRequest("Versi aplikasi tidak valid.".to_owned()));
+                return Err(AppError::BadRequest(
+                    "Versi aplikasi tidak valid.".to_owned(),
+                ));
             }
         }
         if let Some(tok) = req.fcm_token.as_deref() {
-            if tok.len() > 4096 || tok.as_bytes().contains(&0) {
-                return Err(AppError::BadRequest("Token perangkat tidak valid.".to_owned()));
+            if tok.is_empty() || tok.len() > 4096 || !tok.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::BadRequest(
+                    "Token perangkat tidak valid.".to_owned(),
+                ));
             }
         }
         let updated = self
@@ -1135,6 +1228,115 @@ impl ResidentsService {
             ));
         }
         Ok(())
+    }
+
+    pub async fn test_device_notification(
+        &self,
+        principal: &ResidentPrincipal,
+        request_id: Option<String>,
+    ) -> Result<crate::PushReport, AppError> {
+        let device_id = principal
+            .device_id
+            .ok_or_else(|| AppError::Forbidden("Perangkat belum terdaftar.".to_owned()))?;
+        self.deliver_notification(
+            principal.profile_id,
+            principal.profile_id,
+            Some(device_id),
+            crate::NotificationKind::Test,
+            request_id,
+        )
+        .await
+    }
+
+    pub async fn admin_notify_resident(
+        &self,
+        admin_id: Uuid,
+        profile_id: Uuid,
+        request: crate::AdminNotificationRequest,
+        request_id: Option<String>,
+    ) -> Result<crate::PushReport, AppError> {
+        self.deliver_notification(admin_id, profile_id, None, request.kind, request_id)
+            .await
+    }
+
+    async fn deliver_notification(
+        &self,
+        actor: Uuid,
+        profile: Uuid,
+        device: Option<Uuid>,
+        kind: crate::NotificationKind,
+        request_id: Option<String>,
+    ) -> Result<crate::PushReport, AppError> {
+        use crate::push::Delivery;
+        use tki_http_common::RateLimiter;
+        static LIMIT: std::sync::OnceLock<RateLimiter> = std::sync::OnceLock::new();
+        let actor_kind = if device.is_some() {
+            "resident"
+        } else {
+            "admin"
+        };
+        LIMIT
+            .get_or_init(|| RateLimiter::new(3, Duration::from_secs(60)))
+            .check_retry_after(&format!("push:{actor_kind}:{profile}"))
+            .map_err(|_| {
+                AppError::TooManyRequests(
+                    "Tunggu sebentar sebelum mengirim notifikasi lagi.".to_owned(),
+                )
+            })?;
+        let tokens = self
+            .repo
+            .push_tokens(profile, device, kind.label())
+            .await
+            .map_err(AppError::Internal)?;
+        let mut report = crate::PushReport::default();
+        if tokens.is_empty() {
+            return Ok(report);
+        }
+        let sender = crate::push::sender()?;
+        let access: Arc<str> = Arc::from(sender.access_token().await?);
+        let mut tasks = tokio::task::JoinSet::new();
+        for token in tokens {
+            let access = Arc::clone(&access);
+            tasks.spawn(async move {
+                let result = sender.send(&access, kind, &token).await;
+                (result, token)
+            });
+        }
+        let mut auth_error = false;
+        while let Some(result) = tasks.join_next().await {
+            match result {
+                Ok((Delivery::Accepted, _)) => report.accepted += 1,
+                Ok((Delivery::Expired, token)) => {
+                    report.expired += 1;
+                    self.repo
+                        .remove_push_token(profile, &token)
+                        .await
+                        .map_err(AppError::Internal)?;
+                }
+                Ok((Delivery::Unauthorized, _)) => {
+                    auth_error = true;
+                    report.failed += 1;
+                }
+                _ => report.failed += 1,
+            }
+        }
+        self.audit(
+            Some(actor),
+            actor_kind,
+            "notification.send",
+            "profile",
+            Some(profile.to_string()),
+            json!({"kind": kind.label(), "result": &report}),
+            None,
+            request_id,
+        )
+        .await;
+        if auth_error && report.accepted == 0 {
+            return Err(AppError::ServiceUnavailable(
+                "Akses pengiriman notifikasi belum tersedia.".to_owned(),
+            ));
+        }
+        Ok(report)
     }
 
     pub async fn get_preferences(
@@ -1267,7 +1469,10 @@ impl ResidentsService {
         let old_masked = match field {
             "email" => Some(mask_value("email", &profile.email)),
             "full_name" => Some(mask_value("full_name", &profile.full_name)),
-            "phone_e164" => profile.phone_e164.as_deref().map(|p| mask_value("phone", p)),
+            "phone_e164" => profile
+                .phone_e164
+                .as_deref()
+                .map(|p| mask_value("phone", p)),
             _ => None,
         };
 
@@ -1390,10 +1595,12 @@ impl ResidentsService {
         {
             Ok(t) => t,
             Err(AppError::Unauthorized(_)) => {
-                self.lockouts
-                    .lock()
-                    .await
-                    .record_failure("delete_acct", ip_key, &principal.email, Instant::now());
+                self.lockouts.lock().await.record_failure(
+                    "delete_acct",
+                    ip_key,
+                    &principal.email,
+                    Instant::now(),
+                );
                 return Err(AppError::Unauthorized(
                     "Kata sandi saat ini tidak sesuai.".to_owned(),
                 ));
@@ -1414,7 +1621,11 @@ impl ResidentsService {
             .revoke_all_devices_and_bump(principal.profile_id, Some("suspended"))
             .await
             .map_err(AppError::Internal)?;
-        if let Err(ban_err) = self.idp.admin_ban_user(principal.profile_id, "876000h").await {
+        if let Err(ban_err) = self
+            .idp
+            .admin_ban_user(principal.profile_id, "876000h")
+            .await
+        {
             tracing::warn!(error = %ban_err, user_id = %principal.profile_id, "admin_ban_user gagal saat deletion request");
         }
         if let Err(out_err) = self.idp.sign_out_global(&step_tokens.access_token).await {
@@ -1436,6 +1647,50 @@ impl ResidentsService {
     }
 
     // ---------- Admin staff operations (mounted behind `residents:read` / `residents:write`) ----------
+
+    pub async fn admin_list_accounts(
+        &self,
+        status: &str,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<crate::domain::AccountReview>, AppError> {
+        if !matches!(status, "pending" | "active" | "rejected") {
+            return Err(AppError::BadRequest("Status akun tidak valid.".to_owned()));
+        }
+        self.repo
+            .list_accounts(status, limit.clamp(1, 100), offset.max(0))
+            .await
+            .map_err(AppError::Internal)
+    }
+
+    pub async fn admin_review_account(
+        &self,
+        id: Uuid,
+        actor: Uuid,
+        decision: &str,
+        request_id: Option<String>,
+    ) -> Result<(), AppError> {
+        let next = match decision {
+            "approve" => "active",
+            "reject" => "rejected",
+            _ => {
+                return Err(AppError::BadRequest(
+                    "Keputusan admin tidak valid.".to_owned(),
+                ))
+            }
+        };
+        if !self
+            .repo
+            .review_account(id, actor, next, request_id.as_deref())
+            .await
+            .map_err(AppError::Internal)?
+        {
+            return Err(AppError::Conflict(
+                "Pendaftaran ini tidak lagi menunggu persetujuan.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
 
     pub async fn admin_create_invitation(
         &self,
@@ -1517,7 +1772,10 @@ impl ResidentsService {
         })
     }
 
-    pub async fn admin_list_invitations(&self, limit: i64) -> Result<Vec<InvitationSummary>, AppError> {
+    pub async fn admin_list_invitations(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<InvitationSummary>, AppError> {
         self.repo
             .admin_list_invitations(limit.clamp(1, 100))
             .await
@@ -1537,7 +1795,9 @@ impl ResidentsService {
             .await
             .map_err(AppError::Internal)?;
         if !ok {
-            return Err(AppError::NotFound("Undangan aktif tidak ditemukan.".to_owned()));
+            return Err(AppError::NotFound(
+                "Undangan aktif tidak ditemukan.".to_owned(),
+            ));
         }
         self.audit(
             Some(admin_id),
@@ -1560,7 +1820,9 @@ impl ResidentsService {
     ) -> Result<Vec<UnitClaimRecord>, AppError> {
         if let Some(st) = status {
             if !matches!(st, "pending" | "approved" | "rejected" | "cancelled") {
-                return Err(AppError::BadRequest("Filter status klaim tidak valid.".to_owned()));
+                return Err(AppError::BadRequest(
+                    "Filter status klaim tidak valid.".to_owned(),
+                ));
             }
         }
         self.repo
@@ -1588,7 +1850,9 @@ impl ResidentsService {
             ));
         }
         let note = match req.review_note.as_deref() {
-            Some(n) if !n.trim().is_empty() => Some(validate_clean_text("Catatan review", n, 1, 500)?),
+            Some(n) if !n.trim().is_empty() => {
+                Some(validate_clean_text("Catatan review", n, 1, 500)?)
+            }
             _ => None,
         };
         let updated = self
@@ -1657,7 +1921,9 @@ impl ResidentsService {
             ));
         }
         let note = match req.review_note.as_deref() {
-            Some(n) if !n.trim().is_empty() => Some(validate_clean_text("Catatan review", n, 1, 500)?),
+            Some(n) if !n.trim().is_empty() => {
+                Some(validate_clean_text("Catatan review", n, 1, 500)?)
+            }
             _ => None,
         };
 
@@ -1669,7 +1935,9 @@ impl ResidentsService {
             .map_err(AppError::Internal)?
             .into_iter()
             .find(|r| r.id == req_id)
-            .ok_or_else(|| AppError::NotFound("Pengajuan identitas pending tidak ditemukan.".to_owned()))?;
+            .ok_or_else(|| {
+                AppError::NotFound("Pengajuan identitas pending tidak ditemukan.".to_owned())
+            })?;
 
         if req.status == "approved" && pending.field_name == "occupancy_transfer" {
             return Err(AppError::BadRequest(
@@ -1690,7 +1958,10 @@ impl ResidentsService {
             .map_err(map_db_conflict)?;
 
         if req.status == "approved"
-            && matches!(updated.field_name.as_str(), "full_name" | "phone_e164" | "email")
+            && matches!(
+                updated.field_name.as_str(),
+                "full_name" | "phone_e164" | "email"
+            )
         {
             self.repo
                 .apply_profile_identity_change(
@@ -1782,7 +2053,9 @@ impl ResidentsService {
     ) -> Result<(), AppError> {
         if let Some(st) = req.status.as_deref() {
             if !matches!(st, "active" | "revoked" | "expired") {
-                return Err(AppError::BadRequest("Status okupansi tidak valid.".to_owned()));
+                return Err(AppError::BadRequest(
+                    "Status okupansi tidak valid.".to_owned(),
+                ));
             }
         }
         req.revoke_reason = match req.revoke_reason.as_deref() {
@@ -1827,7 +2100,9 @@ impl ResidentsService {
         request_id: Option<String>,
     ) -> Result<(), AppError> {
         let reason = match req.reason.as_deref() {
-            Some(r) if !r.trim().is_empty() => Some(validate_clean_text("Alasan suspend", r, 1, 300)?),
+            Some(r) if !r.trim().is_empty() => {
+                Some(validate_clean_text("Alasan suspend", r, 1, 300)?)
+            }
             _ => None,
         };
         if self
@@ -1837,8 +2112,11 @@ impl ResidentsService {
             .map_err(AppError::Internal)?
             .is_none()
         {
-            return Err(AppError::NotFound("Profil penghuni tidak ditemukan.".to_owned()));
+            return Err(AppError::NotFound(
+                "Profil penghuni tidak ditemukan.".to_owned(),
+            ));
         }
+        self.idp.require_admin()?;
         self.repo
             .revoke_all_devices_and_bump(profile_id, Some("suspended"))
             .await
@@ -1873,7 +2151,10 @@ impl ResidentsService {
 }
 
 fn map_db_conflict(err: String) -> AppError {
-    if err.contains("duplicate key") || err.contains("unique constraint") || err.contains("CONFLICT:") {
+    if err.contains("duplicate key")
+        || err.contains("unique constraint")
+        || err.contains("CONFLICT:")
+    {
         AppError::Conflict("Data bentrok dengan catatan yang sudah ada.".to_owned())
     } else if err.contains("NOT_FOUND:") {
         AppError::NotFound("Data tidak ditemukan.".to_owned())

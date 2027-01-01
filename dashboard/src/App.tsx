@@ -8,6 +8,7 @@ import { AuditPage } from './pages/AuditPage';
 import { ClustersPage } from './pages/ClustersPage';
 import { FacilitiesPage } from './pages/FacilitiesPage';
 import { GuidePage } from './pages/GuidePage';
+import { ResidentsPage } from './pages/ResidentsPage';
 import { InquiriesPage } from './pages/InquiriesPage';
 import { LoginPage } from './pages/LoginPage';
 import { MediaPage } from './pages/MediaPage';
@@ -25,6 +26,7 @@ const ROUTE_PERMISSION: Partial<Record<RouteKey, string>> = {
   'site-content': 'content:read',
   media: 'media:read',
   models3d: 'models3d:read',
+  residents: 'residents:read',
   inquiries: 'inquiries:read',
   audit: 'audit:read',
 };
@@ -38,6 +40,7 @@ const VALID_ROUTES = new Set<RouteKey>([
   'site-content',
   'media',
   'models3d',
+  'residents',
   'inquiries',
   'audit',
   'settings',
@@ -171,6 +174,7 @@ function DashboardRouter() {
       {effectiveRoute === 'site-content' && <SiteContentPage />}
       {effectiveRoute === 'media' && <MediaPage onNavigate={setRoute} />}
       {effectiveRoute === 'models3d' && <Models3dPage />}
+      {effectiveRoute === 'residents' && <ResidentsPage />}
       {effectiveRoute === 'inquiries' && <InquiriesPage />}
       {effectiveRoute === 'audit' && <AuditPage />}
       {effectiveRoute === 'settings' && <SettingsPage />}

@@ -197,7 +197,8 @@ pub fn client_ip_key_with_header(
                 .map(|ci| ci.0.ip().to_string())
                 .unwrap_or_else(|| "local".to_owned());
         }
-        let xff_values: Vec<&http::HeaderValue> = headers.get_all("x-forwarded-for").iter().collect();
+        let xff_values: Vec<&http::HeaderValue> =
+            headers.get_all("x-forwarded-for").iter().collect();
         if !xff_values.is_empty() {
             let mut rightmost_valid = None;
             for val in xff_values.into_iter().rev() {

@@ -165,7 +165,9 @@ impl MediaService {
         if asset.status == "deleted" || asset.status == "archived" {
             return Err(AppError::NotFound("Aset tidak ditemukan.".to_owned()));
         }
-        if is_cctv_only && (asset.kind != AssetKind::CctvClip.as_str() || asset.uploaded_by != Some(actor_id)) {
+        if is_cctv_only
+            && (asset.kind != AssetKind::CctvClip.as_str() || asset.uploaded_by != Some(actor_id))
+        {
             return Err(AppError::Forbidden(
                 "Kunci perangkat CCTV hanya dapat menyelesaikan unggahan cctv_clip miliknya sendiri."
                     .to_owned(),

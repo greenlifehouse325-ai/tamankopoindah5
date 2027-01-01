@@ -10,9 +10,9 @@ use crate::domain::{
     ArticleBlockRecord, ArticleDetail, BrochureRecord, ClusterDetail, ClusterGalleryItem,
     ClusterSummary, ContentCounts, ContentRepository, DestinationRecord, EstateGalleryRecord,
     FacilityRecord, FaqRecord, HandoverChapterRecord, LandmarkRecord, MapPinRecord,
-    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta,
-    RedirectRecord, SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord,
-    UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit, VideoRecord,
+    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta, RedirectRecord,
+    SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord, UpsertArticle, UpsertCluster,
+    UpsertFacility, UpsertUnit, VideoRecord,
 };
 
 #[derive(Clone)]
@@ -77,11 +77,15 @@ impl PgContentRepository {
         display_name: &str,
         payload: serde_json::Value,
     ) -> Result<(), String> {
-        let _ = sqlx::query(
+        if sqlx::query(
             "DELETE FROM content.trash_items WHERE restored_at IS NULL AND expires_at <= NOW()",
         )
         .execute(&self.pool)
-        .await;
+        .await
+        .is_err()
+        {
+            tracing::warn!("Pemeliharaan arsip konten gagal");
+        }
         sqlx::query(
             "INSERT INTO content.trash_items (id, entity_type, entity_id, display_name, payload) \
              VALUES ($1, $2, $3, $4, $5)",
@@ -508,7 +512,9 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_marketing_contact(&self, id: Uuid) -> Result<bool, String> {
-        let snap = self.snapshot_single_row_uuid("marketing_contacts", id).await;
+        let snap = self
+            .snapshot_single_row_uuid("marketing_contacts", id)
+            .await;
         let res = sqlx::query("DELETE FROM content.marketing_contacts WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
@@ -516,8 +522,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Kontak Marketing");
-                let _ = self.archive_to_trash("marketing_contact", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Kontak Marketing");
+                if self
+                    .archive_to_trash(
+                        "marketing_contact",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -701,8 +721,12 @@ impl ContentRepository for PgContentRepository {
 
     async fn delete_cluster(&self, id: Uuid) -> Result<bool, String> {
         let snap = self.snapshot_single_row_uuid("clusters", id).await;
-        let gallery = self.snapshot_rows_by_uuid_fk("cluster_gallery", "cluster_id", id).await;
-        let units = self.snapshot_rows_by_uuid_fk("units", "cluster_id", id).await;
+        let gallery = self
+            .snapshot_rows_by_uuid_fk("cluster_gallery", "cluster_id", id)
+            .await;
+        let units = self
+            .snapshot_rows_by_uuid_fk("units", "cluster_id", id)
+            .await;
         let res = sqlx::query("DELETE FROM content.clusters WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
@@ -710,13 +734,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Klaster");
-                let _ = self.archive_to_trash(
-                    "cluster",
-                    &id.to_string(),
-                    label,
-                    serde_json::json!({ "row": row, "gallery": gallery, "units": units }),
-                ).await;
+                let label = row
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Klaster");
+                if self
+                    .archive_to_trash(
+                        "cluster",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row, "gallery": gallery, "units": units }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -840,8 +873,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Tipe Rumah");
-                let _ = self.archive_to_trash("unit", &unit_id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Tipe Rumah");
+                if self
+                    .archive_to_trash(
+                        "unit",
+                        &unit_id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -922,8 +969,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Fasilitas");
-                let _ = self.archive_to_trash("facility", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Fasilitas");
+                if self
+                    .archive_to_trash(
+                        "facility",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1003,8 +1064,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("label").and_then(|v| v.as_str()).unwrap_or("Destinasi");
-                let _ = self.archive_to_trash("destination", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("label")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Destinasi");
+                if self
+                    .archive_to_trash(
+                        "destination",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1227,7 +1302,9 @@ impl ContentRepository for PgContentRepository {
 
     async fn delete_article(&self, id: Uuid) -> Result<bool, String> {
         let snap = self.snapshot_single_row_uuid("articles", id).await;
-        let blocks = self.snapshot_rows_by_uuid_fk("article_blocks", "article_id", id).await;
+        let blocks = self
+            .snapshot_rows_by_uuid_fk("article_blocks", "article_id", id)
+            .await;
         let res = sqlx::query("DELETE FROM content.articles WHERE id = $1")
             .bind(id)
             .execute(&self.pool)
@@ -1235,13 +1312,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Berita");
-                let _ = self.archive_to_trash(
-                    "article",
-                    &id.to_string(),
-                    label,
-                    serde_json::json!({ "row": row, "blocks": blocks }),
-                ).await;
+                let label = row
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Berita");
+                if self
+                    .archive_to_trash(
+                        "article",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row, "blocks": blocks }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1369,8 +1455,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("facility_slug").and_then(|v| v.as_str()).unwrap_or("Landmark");
-                let _ = self.archive_to_trash("landmark", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("facility_slug")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Landmark");
+                if self
+                    .archive_to_trash(
+                        "landmark",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1441,8 +1541,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("question").and_then(|v| v.as_str()).unwrap_or("FAQ");
-                let _ = self.archive_to_trash("faq", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("question")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("FAQ");
+                if self
+                    .archive_to_trash(
+                        "faq",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1488,7 +1602,9 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_redirect(&self, source_path: &str) -> Result<bool, String> {
-        let snap = self.snapshot_single_row_text("redirects", "source_path", source_path).await;
+        let snap = self
+            .snapshot_single_row_text("redirects", "source_path", source_path)
+            .await;
         let res = sqlx::query("DELETE FROM content.redirects WHERE source_path = $1")
             .bind(source_path)
             .execute(&self.pool)
@@ -1496,7 +1612,18 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let _ = self.archive_to_trash("redirect", source_path, source_path, serde_json::json!({ "row": row })).await;
+                if self
+                    .archive_to_trash(
+                        "redirect",
+                        source_path,
+                        source_path,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1582,8 +1709,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Serah Terima");
-                let _ = self.archive_to_trash("handover", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Serah Terima");
+                if self
+                    .archive_to_trash(
+                        "handover",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1662,10 +1803,24 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("caption").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+                let label = row
+                    .get("caption")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
                     .or_else(|| row.get("image_key").and_then(|v| v.as_str()))
                     .unwrap_or("Foto Galeri Kawasan");
-                let _ = self.archive_to_trash("estate_gallery", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                if self
+                    .archive_to_trash(
+                        "estate_gallery",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1724,7 +1879,9 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_page_hero(&self, page_key: &str) -> Result<bool, String> {
-        let snap = self.snapshot_single_row_text("page_heroes", "page_key", page_key).await;
+        let snap = self
+            .snapshot_single_row_text("page_heroes", "page_key", page_key)
+            .await;
         let res = sqlx::query("DELETE FROM content.page_heroes WHERE page_key = $1")
             .bind(page_key)
             .execute(&self.pool)
@@ -1732,7 +1889,18 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let _ = self.archive_to_trash("page_hero", page_key, page_key, serde_json::json!({ "row": row })).await;
+                if self
+                    .archive_to_trash(
+                        "page_hero",
+                        page_key,
+                        page_key,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1817,8 +1985,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("name").and_then(|v| v.as_str()).unwrap_or("Pin Peta");
-                let _ = self.archive_to_trash("map_pin", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Pin Peta");
+                if self
+                    .archive_to_trash(
+                        "map_pin",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1863,7 +2045,9 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_page_section(&self, section_key: &str) -> Result<bool, String> {
-        let snap = self.snapshot_single_row_text("page_sections", "section_key", section_key).await;
+        let snap = self
+            .snapshot_single_row_text("page_sections", "section_key", section_key)
+            .await;
         let res = sqlx::query("DELETE FROM content.page_sections WHERE section_key = $1")
             .bind(section_key)
             .execute(&self.pool)
@@ -1871,7 +2055,18 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let _ = self.archive_to_trash("page_section", section_key, section_key, serde_json::json!({ "row": row })).await;
+                if self
+                    .archive_to_trash(
+                        "page_section",
+                        section_key,
+                        section_key,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1921,8 +2116,22 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
-                let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Brosur");
-                let _ = self.archive_to_trash("brochure", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                let label = row
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Brosur");
+                if self
+                    .archive_to_trash(
+                        "brochure",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -1965,7 +2174,18 @@ impl ContentRepository for PgContentRepository {
         if res.rows_affected() > 0 {
             if let Some(row) = snap {
                 let label = row.get("title").and_then(|v| v.as_str()).unwrap_or("Video");
-                let _ = self.archive_to_trash("video", &id.to_string(), label, serde_json::json!({ "row": row })).await;
+                if self
+                    .archive_to_trash(
+                        "video",
+                        &id.to_string(),
+                        label,
+                        serde_json::json!({ "row": row }),
+                    )
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -2003,7 +2223,9 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn delete_gallery_item(&self, cluster_id: Uuid, item_id: Uuid) -> Result<bool, String> {
-        let snap = self.snapshot_single_row_uuid("cluster_gallery", item_id).await;
+        let snap = self
+            .snapshot_single_row_uuid("cluster_gallery", item_id)
+            .await;
         let res =
             sqlx::query("DELETE FROM content.cluster_gallery WHERE id = $1 AND cluster_id = $2")
                 .bind(item_id)
@@ -2019,14 +2241,18 @@ impl ContentRepository for PgContentRepository {
                     .filter(|s| !s.is_empty())
                     .or_else(|| row.get("image_key").and_then(|v| v.as_str()))
                     .unwrap_or("Foto Galeri Klaster");
-                let _ = self
+                if self
                     .archive_to_trash(
                         "cluster_gallery",
                         &item_id.to_string(),
                         label,
                         serde_json::json!({ "row": row }),
                     )
-                    .await;
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!("Pencatatan arsip konten gagal");
+                }
             }
         }
         Ok(res.rows_affected() > 0)
@@ -2172,12 +2398,12 @@ impl ContentRepository for PgContentRepository {
         .map_err(|e| e.to_string())?;
 
         // Retain the 10 most recent publish snapshots.
-        let _ = sqlx::query(
+        if sqlx::query(
             "DELETE FROM content.publish_snapshots \
              WHERE id NOT IN (SELECT id FROM content.publish_snapshots ORDER BY created_at DESC LIMIT 10)",
         )
         .execute(&self.pool)
-        .await;
+        .await.is_err() { tracing::warn!("Pemeliharaan arsip konten gagal"); }
 
         Ok(PublishSnapshotMeta {
             id,
@@ -2274,11 +2500,15 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn list_trash_items(&self) -> Result<Vec<TrashItemRecord>, String> {
-        let _ = sqlx::query(
+        if sqlx::query(
             "DELETE FROM content.trash_items WHERE restored_at IS NULL AND expires_at <= NOW()",
         )
         .execute(&self.pool)
-        .await;
+        .await
+        .is_err()
+        {
+            tracing::warn!("Pemeliharaan arsip konten gagal");
+        }
         #[derive(FromRow)]
         struct Row {
             id: Uuid,
@@ -2378,7 +2608,11 @@ impl ContentRepository for PgContentRepository {
             .map_err(|e| e.to_string())?;
 
         if table == "clusters" {
-            if let Some(gallery) = item.payload.get("gallery").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+            if let Some(gallery) = item
+                .payload
+                .get("gallery")
+                .filter(|v| v.as_array().is_some_and(|a| !a.is_empty()))
+            {
                 sqlx::query(
                     "INSERT INTO content.cluster_gallery \
                      SELECT * FROM jsonb_populate_recordset(NULL::content.cluster_gallery, $1)",
@@ -2388,7 +2622,11 @@ impl ContentRepository for PgContentRepository {
                 .await
                 .map_err(|e| e.to_string())?;
             }
-            if let Some(units) = item.payload.get("units").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+            if let Some(units) = item
+                .payload
+                .get("units")
+                .filter(|v| v.as_array().is_some_and(|a| !a.is_empty()))
+            {
                 sqlx::query(
                     "INSERT INTO content.units \
                      SELECT * FROM jsonb_populate_recordset(NULL::content.units, $1)",
@@ -2400,7 +2638,11 @@ impl ContentRepository for PgContentRepository {
             }
         }
         if table == "articles" {
-            if let Some(blocks) = item.payload.get("blocks").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+            if let Some(blocks) = item
+                .payload
+                .get("blocks")
+                .filter(|v| v.as_array().is_some_and(|a| !a.is_empty()))
+            {
                 sqlx::query(
                     "INSERT INTO content.article_blocks \
                      SELECT * FROM jsonb_populate_recordset(NULL::content.article_blocks, $1)",
@@ -2434,13 +2676,12 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn purge_trash_item(&self, id: Uuid) -> Result<bool, String> {
-        let res = sqlx::query(
-            "DELETE FROM content.trash_items WHERE id = $1 AND restored_at IS NULL",
-        )
-        .bind(id)
-        .execute(&self.pool)
-        .await
-        .map_err(|e| e.to_string())?;
+        let res =
+            sqlx::query("DELETE FROM content.trash_items WHERE id = $1 AND restored_at IS NULL")
+                .bind(id)
+                .execute(&self.pool)
+                .await
+                .map_err(|e| e.to_string())?;
         Ok(res.rows_affected() > 0)
     }
 }

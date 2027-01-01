@@ -21,9 +21,9 @@ use crate::domain::{
     ArticleDetail, ArticleSummary, BrochureRecord, ClusterDetail, ClusterGalleryItem,
     ClusterSummary, ContentCounts, ContentRepository, DestinationRecord, EstateGalleryRecord,
     FacilityRecord, FaqRecord, HandoverChapterRecord, LandmarkRecord, MapPinRecord,
-    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta,
-    RedirectRecord, SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord,
-    UpsertArticle, UpsertCluster, UpsertFacility, UpsertUnit, VideoRecord,
+    MarketingContactRecord, PageHeroRecord, PageSectionRecord, PublishSnapshotMeta, RedirectRecord,
+    SiteSettingsRecord, SyncStateRecord, TrashItemRecord, UnitRecord, UpsertArticle, UpsertCluster,
+    UpsertFacility, UpsertUnit, VideoRecord,
 };
 
 /// Pre-serialized snapshot kept in RAM (`ArcSwap`) for sub-millisecond public reads.
@@ -109,7 +109,8 @@ impl CatalogSnapshot {
             "mapPins": self.map_pins,
             "pageSections": self.page_sections,
         });
-        let json_bytes = Bytes::from(serde_json::to_vec(&payload).unwrap_or_else(|_| b"{}".to_vec()));
+        let json_bytes =
+            Bytes::from(serde_json::to_vec(&payload).unwrap_or_else(|_| b"{}".to_vec()));
         let digest = Sha256::digest(&json_bytes);
         let etag = format!("\"{}\"", hex::encode(&digest[..16]));
         ExportSnapshot { json_bytes, etag }
@@ -511,7 +512,9 @@ impl ContentService {
                 )
             })?;
         self.refresh_cache().await?;
-        let _ = self.repo.mark_sync_dirty().await;
+        if self.repo.mark_sync_dirty().await.is_err() {
+            tracing::warn!("Status sinkronisasi konten gagal disimpan");
+        }
         self.audit
             .record(NewAuditEvent {
                 actor_id: Some(actor_id),
@@ -543,7 +546,9 @@ impl ContentService {
             .await
             .map_err(AppError::Internal)?;
         if !ok {
-            return Err(AppError::NotFound("Item sampah tidak ditemukan.".to_owned()));
+            return Err(AppError::NotFound(
+                "Item sampah tidak ditemukan.".to_owned(),
+            ));
         }
         self.audit
             .record(NewAuditEvent {

@@ -122,11 +122,11 @@ impl ResidentConfig {
         // Accept either modern `SUPABASE_SECRET_KEY` or legacy `SUPABASE_SERVICE_ROLE_KEY`.
         let supabase_secret_key = read_opt(&get, "SUPABASE_SECRET_KEY")
             .or_else(|| read_opt(&get, "SUPABASE_SERVICE_ROLE_KEY"))
-            .ok_or(ResidentConfigError::Missing {
-                key: "SUPABASE_SECRET_KEY",
-            })?;
+            .unwrap_or_default();
 
-        if is_production && supabase_secret_key.len() < 24 {
+        // JWT-based user operations do not need an elevated Auth credential.
+        // Privileged operations explicitly fail closed when it is unavailable.
+        if is_production && !supabase_secret_key.is_empty() && supabase_secret_key.len() < 24 {
             return Err(ResidentConfigError::Invalid {
                 key: "SUPABASE_SECRET_KEY",
                 reason: "terlalu pendek untuk mode production".to_owned(),
@@ -166,8 +166,8 @@ impl ResidentConfig {
             });
         }
 
-        let supabase_jwt_audience = read_opt(&get, "SUPABASE_JWT_AUDIENCE")
-            .unwrap_or_else(|| "authenticated".to_owned());
+        let supabase_jwt_audience =
+            read_opt(&get, "SUPABASE_JWT_AUDIENCE").unwrap_or_else(|| "authenticated".to_owned());
         if supabase_jwt_audience != "authenticated" {
             return Err(ResidentConfigError::Invalid {
                 key: "SUPABASE_JWT_AUDIENCE",
@@ -193,8 +193,7 @@ impl ResidentConfig {
             });
         }
 
-        let jwks_refresh_cooldown_secs: u64 =
-            read_parsed(&get, "JWKS_REFRESH_COOLDOWN_SECS", 60)?;
+        let jwks_refresh_cooldown_secs: u64 = read_parsed(&get, "JWKS_REFRESH_COOLDOWN_SECS", 60)?;
         if !(5..=3600).contains(&jwks_refresh_cooldown_secs) {
             return Err(ResidentConfigError::Invalid {
                 key: "JWKS_REFRESH_COOLDOWN_SECS",
@@ -308,7 +307,11 @@ fn has_strict_sslmode(url: &str) -> bool {
     found_strict
 }
 
-fn validate_url(key: &'static str, raw: &str, is_production: bool) -> Result<(), ResidentConfigError> {
+fn validate_url(
+    key: &'static str,
+    raw: &str,
+    is_production: bool,
+) -> Result<(), ResidentConfigError> {
     if is_production && !raw.starts_with("https://") {
         return Err(ResidentConfigError::Invalid {
             key,

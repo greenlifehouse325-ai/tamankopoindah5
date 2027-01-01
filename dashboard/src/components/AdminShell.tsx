@@ -77,6 +77,7 @@ export type RouteKey =
   | 'site-content'
   | 'media'
   | 'models3d'
+  | 'residents'
   | 'inquiries'
   | 'audit'
   | 'settings'
@@ -100,6 +101,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'site-content', label: 'Konten Halaman', category: 'Isi Website', icon: Layers, permission: 'content:read' },
   { key: 'media', label: 'Foto & File', category: 'Media & 3D', icon: HardDrive, permission: 'media:read' },
   { key: 'models3d', label: 'Tur 3D', category: 'Media & 3D', icon: Box, permission: 'models3d:read' },
+  { key: 'residents', label: 'Penghuni MyTKI', category: 'Layanan', icon: Home, permission: 'residents:read' },
   { key: 'inquiries', label: 'Pesan Masuk', category: 'Layanan', icon: MessageSquareText, badgeKey: 'inquiriesNewCount', permission: 'inquiries:read' },
   { key: 'audit', label: 'Riwayat Aktivitas', category: 'Pengaturan', icon: ShieldCheck, permission: 'audit:read' },
   { key: 'settings', label: 'Pengaturan', category: 'Pengaturan', icon: Settings },
