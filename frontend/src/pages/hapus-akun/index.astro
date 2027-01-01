@@ -1,0 +1,87 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { site } from '../../data/estate';
+import '../../styles/estate.css';
+
+const deletionSubject = encodeURIComponent('Permintaan penghapusan akun dan data MyTKI');
+const mailtoHref = `mailto:${site.email}?subject=${deletionSubject}`;
+---
+<SiteLayout
+  title="Hapus Akun & Data MyTKI"
+  description="Panduan resmi penghapusan akun dan data pribadi aplikasi penghuni MyTKI (Taman Kopo Indah) sesuai kebijakan Google Play dan UU PDP."
+>
+  <section class="estate-block delete-page">
+    <div class="estate-head">
+      <div>
+        <a class="estate-link" href="/">Kembali ke beranda</a>
+        <h1 class="estate-title">Hapus akun &amp; data</h1>
+        <p class="estate-copy">
+          Panduan resmi untuk menghapus akun aplikasi penghuni MyTKI beserta data pribadi terkait, baik langsung dari dalam aplikasi maupun tanpa membuka aplikasi.
+        </p>
+      </div>
+    </div>
+
+    <div class="delete-grid">
+      <article class="delete-card">
+        <h2>1. Hapus langsung dari aplikasi MyTKI</h2>
+        <ol class="delete-steps">
+          <li>Buka aplikasi <strong>MyTKI</strong> dan masuk ke akun Anda.</li>
+          <li>Pilih tab <strong>Akun</strong> lalu ketuk <strong>Hapus akun</strong>.</li>
+          <li>Masukkan kata sandi saat ini sebagai verifikasi kepemilikan akun.</li>
+          <li>Ketik <strong>HAPUS-AKUN</strong> dengan huruf kapital, lalu konfirmasi.</li>
+        </ol>
+        <p class="estate-copy">
+          Setelah dikonfirmasi, seluruh sesi aktif di semua perangkat langsung dicabut dan data lokal di perangkat dibersihkan.
+        </p>
+      </article>
+
+      <article class="delete-card">
+        <h2>2. Ajukan tanpa membuka aplikasi</h2>
+        <p class="estate-copy">
+          Jika Anda sudah tidak memiliki akses ke aplikasi atau perangkat Anda, kirim permintaan tertulis melalui email resmi pengelola:
+        </p>
+        <a class="estate-link" href={mailtoHref}>Kirim email ke {site.email}</a>
+        <ul class="delete-list">
+          <li>Gunakan subjek: <strong>Permintaan penghapusan akun dan data MyTKI</strong>.</li>
+          <li>Sebutkan alamat email akun yang terdaftar dan data yang ingin dihapus.</li>
+          <li><strong>Jangan pernah</strong> menyertakan kata sandi, PIN, kode OTP, atau foto identitas sensitif di dalam email.</li>
+        </ul>
+      </article>
+
+      <article class="delete-card">
+        <h2>Data yang dihapus</h2>
+        <ul class="delete-list">
+          <li>Token sesi dan daftar perangkat aktif pada seluruh ponsel.</li>
+          <li>Profil akun aplikasi, preferensi notifikasi, dan pengaturan per-akun.</li>
+          <li>Catatan lokal terenkripsi di perangkat (riwayat asisten dan draf pengajuan unit).</li>
+        </ul>
+      </article>
+
+      <article class="delete-card">
+        <h2>Data yang dapat dipertahankan</h2>
+        <ul class="delete-list">
+          <li>Catatan audit keamanan untuk pencegahan penyalahgunaan.</li>
+          <li>Arsip perjanjian properti, bukti pembayaran, dan kewajiban IPL yang sah sesuai ketentuan hukum yang berlaku.</li>
+          <li>Pesan yang sudah Anda kirim melalui kanal pihak ketiga (misalnya WhatsApp atau email).</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="delete-note">
+      <p class="estate-copy">
+        Hak subjek data Anda dilindungi sesuai Undang-Undang Pelindungan Data Pribadi (UU No. 27 Tahun 2022). Sebelum menghapus akun, Anda juga dapat mengunduh salinan data pribadi melalui menu <strong>Akun &rarr; Unduh data saya</strong> di dalam aplikasi.
+      </p>
+      <p class="delete-meta">Diperbarui: 1 Januari 2027</p>
+    </div>
+  </section>
+</SiteLayout>
+<style>
+  .delete-page { padding-top:calc(var(--nav-height) + clamp(32px,4.5vw,76px)); background:linear-gradient(160deg,#f1f5ef,white 42%) }
+  h1 { margin:16px 0 14px; font-size:clamp(42px,5.6vw,96px) }
+  .delete-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:clamp(18px,2.2vw,28px); max-width:1080px; margin-top:32px }
+  .delete-card { padding:clamp(22px,2.6vw,34px); border-radius:var(--photo-radius); background:var(--wash); border:1px solid var(--rule); display:grid; gap:14px; align-content:start; justify-items:start }
+  .delete-card h2 { font-size:clamp(20px,1.7vw,26px); letter-spacing:-.035em; font-weight:500; margin:0 }
+  .delete-steps, .delete-list { margin:0; padding-left:20px; display:grid; gap:10px; line-height:1.6 }
+  .delete-note { margin-top:36px; max-width:960px; padding-top:22px; border-top:1px solid var(--rule); display:grid; gap:8px }
+  .delete-meta { margin:0; font-size:14px; color:var(--quiet) }
+</style>

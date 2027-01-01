@@ -21,6 +21,7 @@ export const GET: APIRoute = ({ site }) => {
     '/kontak/',
     '/brosur/',
     '/peta/',
+    '/hapus-akun/',
     ...[...homes, ...shops].map((c) => clusterUrl(c)),
     ...facilities.map((f) => facilityUrl(f)),
     ...articles.map((a) => articleUrl(a)),
