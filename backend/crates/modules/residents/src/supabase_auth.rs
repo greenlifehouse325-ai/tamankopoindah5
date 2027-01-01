@@ -24,10 +24,16 @@ pub struct SupabaseAuthClient {
 }
 
 #[derive(Debug, Deserialize)]
+struct GoTrueUserMetadata {
+    full_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 struct GoTrueUser {
     id: Uuid,
     email: Option<String>,
     email_confirmed_at: Option<String>,
+    user_metadata: Option<GoTrueUserMetadata>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -71,10 +77,15 @@ impl SupabaseAuthClient {
     }
 
     fn apply_publishable_headers(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-        req.header("apikey", &self.publishable_key)
+        let req = req.header("apikey", &self.publishable_key);
+        if self.publishable_key.starts_with("eyJ") {
+            req.header(AUTHORIZATION, format!("Bearer {}", self.publishable_key))
+        } else {
+            req
+        }
     }
 
-    async fn read_bounded(resp: reqwest::Response) -> Result<bytes::Bytes, AppError> {
+    async fn read_bounded(mut resp: reqwest::Response) -> Result<Vec<u8>, AppError> {
         if resp
             .content_length()
             .is_some_and(|len| len as usize > MAX_RESPONSE_BYTES)
@@ -83,14 +94,17 @@ impl SupabaseAuthClient {
                 "Respons layanan autentikasi tidak valid.".to_owned(),
             ));
         }
-        let body = resp.bytes().await.map_err(|e| {
+        let mut body = Vec::new();
+        while let Some(chunk) = resp.chunk().await.map_err(|e| {
             tracing::warn!(error = %e, "gagal membaca respons Supabase Auth");
             AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
-        })?;
-        if body.len() > MAX_RESPONSE_BYTES {
-            return Err(AppError::ServiceUnavailable(
-                "Respons layanan autentikasi tidak valid.".to_owned(),
-            ));
+        })? {
+            if body.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
+                return Err(AppError::ServiceUnavailable(
+                    "Respons layanan autentikasi tidak valid.".to_owned(),
+                ));
+            }
+            body.extend_from_slice(&chunk);
         }
         Ok(body)
     }
@@ -100,17 +114,25 @@ impl SupabaseAuthClient {
             AppError::ServiceUnavailable("Respons sesi autentikasi tidak lengkap.".to_owned())
         })?;
         let email = parsed.user.email.unwrap_or_default().to_ascii_lowercase();
+        let full_name = parsed
+            .user
+            .user_metadata
+            .and_then(|m| m.full_name)
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty());
         Ok(AuthSessionTokens {
             access_token: parsed.access_token,
             refresh_token: parsed.refresh_token,
             expires_in: parsed.expires_in,
             user_id: parsed.user.id,
             email,
+            full_name,
             email_confirmed: parsed.user.email_confirmed_at.is_some(),
         })
     }
 
-    fn map_auth_error(status: reqwest::StatusCode, fallback_401: &str) -> AppError {
+    fn map_auth_error(status: reqwest::StatusCode, context: &str, fallback_401: &str) -> AppError {
+        tracing::warn!(%status, context, "Supabase Auth menolak permintaan");
         if status.as_u16() == 429 {
             return AppError::TooManyRequests(
                 "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
@@ -157,8 +179,14 @@ impl IdentityProvider for SupabaseAuthClient {
         let status = resp.status();
         let body = Self::read_bounded(resp).await?;
         if status.as_u16() == 422 {
-            return Err(AppError::Conflict(
-                "Akun untuk email ini sudah terdaftar.".to_owned(),
+            let body_lower = String::from_utf8_lossy(&body).to_ascii_lowercase();
+            if body_lower.contains("already") || body_lower.contains("exists") {
+                return Err(AppError::Conflict(
+                    "Akun untuk email ini sudah terdaftar.".to_owned(),
+                ));
+            }
+            return Err(AppError::BadRequest(
+                "Data akun atau kata sandi tidak memenuhi kebijakan keamanan.".to_owned(),
             ));
         }
         if !status.is_success() {
@@ -223,10 +251,20 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "admin_update_email network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if !resp.status().is_success() {
-            return Err(AppError::Conflict(
-                "Email baru tidak dapat digunakan atau sudah terdaftar.".to_owned(),
-            ));
+        let status = resp.status();
+        if !status.is_success() {
+            tracing::warn!(%status, "admin_update_email failed");
+            return match status.as_u16() {
+                422 | 409 => Err(AppError::Conflict(
+                    "Email baru tidak dapat digunakan atau sudah terdaftar.".to_owned(),
+                )),
+                429 => Err(AppError::TooManyRequests(
+                    "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
+                )),
+                _ => Err(AppError::ServiceUnavailable(
+                    "Gagal memperbarui email di layanan autentikasi.".to_owned(),
+                )),
+            };
         }
         Ok(())
     }
@@ -242,27 +280,45 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "admin_update_password network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if !resp.status().is_success() {
-            tracing::warn!(status = %resp.status(), "admin_update_password failed");
-            return Err(AppError::ServiceUnavailable(
-                "Gagal memperbarui kata sandi.".to_owned(),
-            ));
+        let status = resp.status();
+        if !status.is_success() {
+            tracing::warn!(%status, "admin_update_password failed");
+            return match status.as_u16() {
+                422 | 400 => Err(AppError::BadRequest(
+                    "Kata sandi baru tidak memenuhi kebijakan keamanan.".to_owned(),
+                )),
+                429 => Err(AppError::TooManyRequests(
+                    "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
+                )),
+                _ => Err(AppError::ServiceUnavailable(
+                    "Gagal memperbarui kata sandi.".to_owned(),
+                )),
+            };
         }
         Ok(())
     }
 
-    async fn admin_logout_global(&self, user_id: Uuid) -> Result<(), AppError> {
-        let url = format!("{}/auth/v1/admin/users/{user_id}/logout", self.base_url);
+    async fn sign_out_global(&self, access_token: &str) -> Result<(), AppError> {
+        // Verified against Supabase GoTrue source: `POST /auth/v1/logout?scope=global`
+        // authenticates via the user's JWT (there is no `/admin/users/{id}/logout` route).
+        let url = format!("{}/auth/v1/logout?scope=global", self.base_url);
         let resp = self
-            .apply_secret_headers(self.client.post(url))
+            .client
+            .post(url)
+            .header("apikey", &self.publishable_key)
+            .header(AUTHORIZATION, format!("Bearer {access_token}"))
             .send()
             .await
             .map_err(|e| {
-                tracing::warn!(error = %e, "admin_logout_global network error");
+                tracing::warn!(error = %e, "sign_out_global network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if !resp.status().is_success() && resp.status().as_u16() != 404 {
-            tracing::warn!(status = %resp.status(), "admin_logout_global failed");
+        let status = resp.status();
+        if !status.is_success() && status.as_u16() != 401 {
+            tracing::warn!(%status, "sign_out_global failed");
+            return Err(AppError::ServiceUnavailable(
+                "Gagal mencabut sesi autentikasi global.".to_owned(),
+            ));
         }
         Ok(())
     }
@@ -283,7 +339,9 @@ impl IdentityProvider for SupabaseAuthClient {
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
         let status = resp.status();
-        // Intentionally suppress duplicate-email distinctions to uphold anti-enumeration.
+        if !status.is_success() {
+            tracing::warn!(%status, "sign_up non-2xx (respons tetap netral kecuali 429/5xx)");
+        }
         if status.is_server_error() {
             return Err(AppError::ServiceUnavailable(
                 "Layanan autentikasi sedang gangguan sementara.".to_owned(),
@@ -322,6 +380,7 @@ impl IdentityProvider for SupabaseAuthClient {
         if !status.is_success() {
             return Err(Self::map_auth_error(
                 status,
+                "verify_email_otp",
                 "Kode verifikasi tidak valid atau sudah kedaluwarsa.",
             ));
         }
@@ -342,12 +401,16 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "resend_signup_otp network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if resp.status().is_server_error() {
+        let status = resp.status();
+        if !status.is_success() {
+            tracing::warn!(%status, "resend_signup_otp non-2xx");
+        }
+        if status.is_server_error() {
             return Err(AppError::ServiceUnavailable(
                 "Layanan autentikasi sedang gangguan sementara.".to_owned(),
             ));
         }
-        if resp.status().as_u16() == 429 {
+        if status.as_u16() == 429 {
             return Err(AppError::TooManyRequests(
                 "Silakan tunggu sebelum meminta kode baru.".to_owned(),
             ));
@@ -375,6 +438,7 @@ impl IdentityProvider for SupabaseAuthClient {
         if !status.is_success() {
             return Err(Self::map_auth_error(
                 status,
+                "sign_in_with_password",
                 "Email atau kata sandi tidak sesuai.",
             ));
         }
@@ -397,6 +461,7 @@ impl IdentityProvider for SupabaseAuthClient {
         if !status.is_success() {
             return Err(Self::map_auth_error(
                 status,
+                "refresh_session",
                 "Sesi berakhir. Silakan masuk kembali.",
             ));
         }
@@ -414,9 +479,18 @@ impl IdentityProvider for SupabaseAuthClient {
                 tracing::warn!(error = %e, "send_password_recovery network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if resp.status().is_server_error() {
+        let status = resp.status();
+        if !status.is_success() {
+            tracing::warn!(%status, "send_password_recovery non-2xx (respons tetap netral)");
+        }
+        if status.is_server_error() {
             return Err(AppError::ServiceUnavailable(
                 "Layanan autentikasi sedang gangguan sementara.".to_owned(),
+            ));
+        }
+        if status.as_u16() == 429 {
+            return Err(AppError::TooManyRequests(
+                "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
             ));
         }
         Ok(())
@@ -425,19 +499,19 @@ impl IdentityProvider for SupabaseAuthClient {
     async fn sign_out_local(&self, access_token: &str) -> Result<(), AppError> {
         let url = format!("{}/auth/v1/logout?scope=local", self.base_url);
         let resp = self
-            .apply_publishable_headers(
-                self.client
-                    .post(url)
-                    .header(AUTHORIZATION, format!("Bearer {access_token}")),
-            )
+            .client
+            .post(url)
+            .header("apikey", &self.publishable_key)
+            .header(AUTHORIZATION, format!("Bearer {access_token}"))
             .send()
             .await
             .map_err(|e| {
                 tracing::warn!(error = %e, "sign_out_local network error");
                 AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
             })?;
-        if !resp.status().is_success() && resp.status().as_u16() != 401 {
-            tracing::warn!(status = %resp.status(), "sign_out_local returned non-success");
+        let status = resp.status();
+        if !status.is_success() && status.as_u16() != 401 {
+            tracing::warn!(%status, "sign_out_local returned non-success");
         }
         Ok(())
     }

@@ -13,10 +13,11 @@ pub use application::ResidentsService;
 pub use config::{ResidentConfig, ResidentConfigError};
 pub use domain::{
     ActivateAccountRequest, AdminCreateInvitationRequest, AdminCreateInvitationResponse,
-    AdminCreateOccupancyRequest, AdminReviewClaimRequest, AdminReviewIdentityRequest,
-    AdminSuspendRequest, AdminUpdateOccupancyRequest, AuthSessionTokens, ChangePasswordRequest,
-    ConsentEvidence, CreateDeletionRequest, CreateIdentityChangeRequest, CreateUnitClaimRequest,
-    DeletionRequestRecord, DeviceInput, DevicePlatform, DeviceSessionView, ForgotPasswordRequest,
+    AdminCreateOccupancyRequest, AdminOccupancyView, AdminReviewClaimRequest,
+    AdminReviewIdentityRequest, AdminSuspendRequest, AdminUpdateOccupancyRequest,
+    AuthSessionTokens, ChangePasswordRequest, ConsentEvidence, CreateDeletionRequest,
+    CreateIdentityChangeRequest, CreateUnitClaimRequest, DeletionRequestRecord, DeviceInput,
+    DevicePlatform, DeviceSessionStatus, DeviceSessionView, ForgotPasswordRequest,
     IdentityChangeRecord, IdentityField, IdentityProvider, InvitationRecord, InvitationSummary,
     NeutralMessageResponse, NewResidentAuditEvent, ProfileStatus, RegisterRequest,
     ResendOtpRequest, ResidentAuditEntry, ResidentAuthResponse, ResidentExportResponse,

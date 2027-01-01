@@ -85,10 +85,10 @@ impl ResidentConfig {
 
         let allow_self_signup = read_bool(&get, "RESIDENT_ALLOW_SELF_SIGNUP", false)?;
         let database_url = read_required(&get, "RESIDENT_DATABASE_URL")?;
-        if is_production && !database_url.contains("sslmode=require") && !database_url.contains("sslmode=verify") {
+        if is_production && !has_strict_sslmode(&database_url) {
             return Err(ResidentConfigError::Invalid {
                 key: "RESIDENT_DATABASE_URL",
-                reason: "wajib memakai sslmode=require atau sslmode=verify-full di mode production".to_owned(),
+                reason: "wajib memakai sslmode=require, verify-ca, atau verify-full tanpa override sslmode tidak aman di mode production".to_owned(),
             });
         }
 
@@ -136,6 +136,18 @@ impl ResidentConfig {
             return Err(ResidentConfigError::Invalid {
                 key: "SUPABASE_SECRET_KEY",
                 reason: "tidak boleh sama dengan SUPABASE_PUBLISHABLE_KEY".to_owned(),
+            });
+        }
+        if supabase_publishable_key.starts_with("sb_secret_") {
+            return Err(ResidentConfigError::Invalid {
+                key: "SUPABASE_PUBLISHABLE_KEY",
+                reason: "kunci secret terdeteksi di SUPABASE_PUBLISHABLE_KEY (tertukar)".to_owned(),
+            });
+        }
+        if supabase_secret_key.starts_with("sb_publishable_") {
+            return Err(ResidentConfigError::Invalid {
+                key: "SUPABASE_SECRET_KEY",
+                reason: "kunci publishable terdeteksi di SUPABASE_SECRET_KEY (tertukar)".to_owned(),
             });
         }
 
@@ -274,6 +286,26 @@ where
         key,
         reason: format!("gagal membaca angka dari '{raw}'"),
     })
+}
+
+fn has_strict_sslmode(url: &str) -> bool {
+    let Some((_, query)) = url.split_once('?') else {
+        return false;
+    };
+    let query_no_frag = query.split('#').next().unwrap_or(query);
+    let mut found_strict = false;
+    for pair in query_no_frag.split('&') {
+        let Some((k, v)) = pair.split_once('=') else {
+            continue;
+        };
+        if k.trim().eq_ignore_ascii_case("sslmode") {
+            match v.trim().to_ascii_lowercase().as_str() {
+                "require" | "verify-ca" | "verify-full" => found_strict = true,
+                _ => return false,
+            }
+        }
+    }
+    found_strict
 }
 
 fn validate_url(key: &'static str, raw: &str, is_production: bool) -> Result<(), ResidentConfigError> {

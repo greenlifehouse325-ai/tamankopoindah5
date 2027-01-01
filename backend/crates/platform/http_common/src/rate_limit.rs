@@ -55,11 +55,16 @@ impl RateLimiter {
     /// contention and O(N) scan collapse under rotating-IP floods.
     #[must_use]
     pub fn check(&self, key: &str) -> bool {
+        self.check_retry_after(key).is_ok()
+    }
+
+    /// Returns `Ok(())` when allowed, or `Err(wait)` indicating when the caller may retry.
+    pub fn check_retry_after(&self, key: &str) -> Result<(), Duration> {
         let now = Instant::now();
         let shard_idx = shard_index(key);
         let Ok(mut shard) = self.shards[shard_idx].lock() else {
             // Fail closed on lock poison so rate limiting cannot be bypassed.
-            return false;
+            return Err(self.window);
         };
 
         let mut pruned = false;
@@ -76,15 +81,17 @@ impl RateLimiter {
 
         // Fast zero-allocation path for existing keys.
         if let Some(bucket) = shard.buckets.get_mut(key) {
-            if now.duration_since(bucket.window_start) >= self.window {
+            let elapsed = now.duration_since(bucket.window_start);
+            if elapsed >= self.window {
                 bucket.count = 0;
                 bucket.window_start = now;
             }
             if bucket.count >= self.max_requests {
-                return false;
+                let remaining = self.window.saturating_sub(elapsed);
+                return Err(remaining.max(Duration::from_secs(1)));
             }
             bucket.count += 1;
-            return true;
+            return Ok(());
         }
 
         if shard.buckets.len() >= SHARD_MAX_BUCKETS {
@@ -97,7 +104,7 @@ impl RateLimiter {
             }
             if shard.buckets.len() >= SHARD_MAX_BUCKETS {
                 // Fail closed on the saturated shard to keep memory strictly bounded.
-                return false;
+                return Err(self.window);
             }
         }
 
@@ -108,7 +115,7 @@ impl RateLimiter {
                 window_start: now,
             },
         );
-        true
+        Ok(())
     }
 }
 
@@ -175,6 +182,9 @@ pub fn client_ip_key_with_header(
             {
                 return ip.to_string();
             }
+            return connect_info
+                .map(|ci| ci.0.ip().to_string())
+                .unwrap_or_else(|| "local".to_owned());
         } else if mode == "x-real-ip" {
             if let Some(ip) = headers
                 .get("x-real-ip")
@@ -183,6 +193,9 @@ pub fn client_ip_key_with_header(
             {
                 return ip.to_string();
             }
+            return connect_info
+                .map(|ci| ci.0.ip().to_string())
+                .unwrap_or_else(|| "local".to_owned());
         }
         let xff_values: Vec<&http::HeaderValue> = headers.get_all("x-forwarded-for").iter().collect();
         if !xff_values.is_empty() {

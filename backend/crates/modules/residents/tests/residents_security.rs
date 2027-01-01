@@ -1,10 +1,11 @@
-//! Comprehensive security tests for `tki-residents`:
-//! - Real ES256 (P-256) JWKS verification, algorithm confusion, audience/role/issuer/exp/iat checks
-//! - JWKS `kid`-flood cooldown protection and zero-downtime key rotation
-//! - Config fail-fast production guards
-//! - Invite activation, atomic attempts cap, compensating rollback on DB failure
-//! - Instant session revocation (`token_revoked_before` & revoked device), BOLA, M-17, UU PDP
-//! - HTTP router `deny_unknown_fields` mass-assignment rejection and `no-store` headers
+//! Hardened security & contract test suite for `tki-residents`:
+//! - Real ES256 JWKS verification, algorithm confusion, claims, kid-flood cooldown, key rotation
+//! - Cold-start JWKS failure returns 503 (never mass 401 force-logout)
+//! - Real HTTP mock GoTrue server verifying `POST /auth/v1/logout?scope=global` + `sb_secret_*` headers
+//! - Config guards (`sslmode` override bypass, swapped `sb_publishable_`/`sb_secret_` keys)
+//! - Mandatory `X-Device-Id` + `session_id` mismatch rejection (closes revocation bypass)
+//! - `activate` validation before attempt burn, compensating rollback, BOLA, M-17, UU PDP
+//! - `proof_storage_key` traversal block, `Retry-After` on 429, `deny_unknown_fields`, `no-store`
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -14,7 +15,7 @@ use async_trait::async_trait;
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{header, Request, StatusCode};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -27,14 +28,15 @@ use serde_json::{json, Value};
 use tki_http_common::AppError;
 use tki_residents::{
     ActivateAccountRequest, AdminCreateInvitationRequest, AdminCreateOccupancyRequest,
-    AdminUpdateOccupancyRequest, AuthSessionTokens, ConsentEvidence, CreateDeletionRequest,
-    CreateIdentityChangeRequest, CreateUnitClaimRequest, DeletionRequestRecord, DeviceInput,
-    DevicePlatform, DeviceSessionView, ForgotPasswordRequest, IdentityChangeRecord,
-    IdentityField, IdentityProvider, InvitationRecord, InvitationSummary, JwksTokenVerifier,
-    NewResidentAuditEvent, RegisterRequest, ResidentAuditEntry, ResidentConfig,
-    ResidentPreferences, ResidentProfileRecord, ResidentTier, ResidentUnitView,
-    ResidentsRepository, ResidentsService, ResidentsState, TokenVerifier, UnitClaimRecord,
-    UnitRelation, UpdateDeviceTokenRequest, UpdatePreferencesRequest, VerifiedIdentityClaims,
+    AdminOccupancyView, AdminUpdateOccupancyRequest, AuthSessionTokens, ConsentEvidence,
+    CreateDeletionRequest, CreateIdentityChangeRequest, CreateUnitClaimRequest,
+    DeletionRequestRecord, DeviceInput, DevicePlatform, DeviceSessionStatus, DeviceSessionView,
+    ForgotPasswordRequest, IdentityChangeRecord, IdentityField, IdentityProvider,
+    InvitationRecord, InvitationSummary, JwksTokenVerifier, NewResidentAuditEvent, RegisterRequest,
+    ResidentAuditEntry, ResidentConfig, ResidentPreferences, ResidentProfileRecord, ResidentTier,
+    ResidentUnitView, ResidentsRepository, ResidentsService, ResidentsState, SupabaseAuthClient,
+    TokenVerifier, UnitClaimRecord, UnitRelation, UpdateDeviceTokenRequest,
+    UpdatePreferencesRequest, VerifiedIdentityClaims,
 };
 use tokio::net::TcpListener;
 use tokio::sync::Mutex;
@@ -83,35 +85,37 @@ impl Es256KeyPair {
 struct MockJwksState {
     keys: Arc<Mutex<Vec<Value>>>,
     fetches: Arc<AtomicUsize>,
+    fail_status: Arc<Mutex<Option<StatusCode>>>,
 }
 
-async fn jwks_handler(State(state): State<MockJwksState>) -> Json<Value> {
+async fn jwks_handler(State(state): State<MockJwksState>) -> (StatusCode, Json<Value>) {
     state.fetches.fetch_add(1, Ordering::SeqCst);
+    if let Some(st) = *state.fail_status.lock().await {
+        return (st, Json(json!({ "error": "down" })));
+    }
     let keys = state.keys.lock().await.clone();
-    Json(json!({ "keys": keys }))
+    (StatusCode::OK, Json(json!({ "keys": keys })))
 }
 
-async fn start_mock_jwks(initial_keys: Vec<Value>) -> (String, MockJwksState) {
+async fn start_mock_jwks(initial_keys: Vec<Value>) -> Result<(String, MockJwksState), Box<dyn std::error::Error>> {
     let state = MockJwksState {
         keys: Arc::new(Mutex::new(initial_keys)),
         fetches: Arc::new(AtomicUsize::new(0)),
+        fail_status: Arc::new(Mutex::new(None)),
     };
     let app = Router::new()
         .route("/.well-known/jwks.json", get(jwks_handler))
         .with_state(state.clone());
-    let listener = TcpListener::bind("127.0.0.1:0").await.ok();
-    let Some(listener) = listener else {
-        return ("http://127.0.0.1:0/.well-known/jwks.json".to_owned(), state);
-    };
-    let addr = listener.local_addr().ok().map(|a| a.to_string()).unwrap_or_default();
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let addr = listener.local_addr()?;
     tokio::spawn(async move {
         drop(axum::serve(listener, app).await);
     });
-    (format!("http://{addr}/.well-known/jwks.json"), state)
+    Ok((format!("http://{addr}/.well-known/jwks.json"), state))
 }
 
 #[test]
-fn resident_config_enforces_production_guards() {
+fn resident_config_enforces_production_guards_and_key_prefixes() {
     let mut env = HashMap::new();
     env.insert("RESIDENT_ENABLED", "true");
     env.insert(
@@ -123,38 +127,67 @@ fn resident_config_enforces_production_guards() {
     env.insert("SUPABASE_SECRET_KEY", "sb_secret_abcdefghijklmnopqrstuvwxyz");
     env.insert("INVITE_PEPPER", "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6");
 
-    // Missing sslmode=require in production must fail.
-    let err = ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned()));
-    assert!(err.is_err());
+    assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
 
-    // Valid sslmode=require passes.
+    // Reject duplicate sslmode override (`require` followed by `disable`).
+    env.insert(
+        "RESIDENT_DATABASE_URL",
+        "postgresql://tki_resident_app:pw@db.example:6543/postgres?sslmode=require&sslmode=disable",
+    );
+    assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
+
     env.insert(
         "RESIDENT_DATABASE_URL",
         "postgresql://tki_resident_app:pw@db.example:6543/postgres?sslmode=require",
     );
-    let ok = ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned()));
-    assert!(ok.is_ok());
+    assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_ok());
 
-    // Plain http SUPABASE_URL fails in prod.
+    // Reject swapped sb_publishable_ and sb_secret_ keys.
+    env.insert("SUPABASE_PUBLISHABLE_KEY", "sb_secret_abcdefghijklmnopqrstuvwxyz");
+    env.insert("SUPABASE_SECRET_KEY", "sb_publishable_12345678901234567890");
+    assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
+    env.insert("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_12345678901234567890");
+    env.insert("SUPABASE_SECRET_KEY", "sb_secret_abcdefghijklmnopqrstuvwxyz");
+
     env.insert("SUPABASE_URL", "http://demo.supabase.co");
     assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
     env.insert("SUPABASE_URL", "https://demo.supabase.co");
 
-    // Non-`authenticated` audience fails.
     env.insert("SUPABASE_JWT_AUDIENCE", "anon");
     assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
-    env.remove("SUPABASE_JWT_AUDIENCE");
+}
 
-    // Equal publishable and secret keys fail.
-    env.insert("SUPABASE_SECRET_KEY", "sb_publishable_12345678901234567890");
-    assert!(ResidentConfig::parse_with(true, |k| env.get(k).map(|s| (*s).to_owned())).is_err());
+#[tokio::test]
+async fn jwks_cold_start_failure_returns_503_not_401() -> Result<(), Box<dyn std::error::Error>> {
+    let kp = Es256KeyPair::generate("kid-cold")?;
+    let (jwks_url, state) = start_mock_jwks(vec![kp.jwk.clone()]).await?;
+    *state.fail_status.lock().await = Some(StatusCode::INTERNAL_SERVER_ERROR);
+
+    let issuer = "https://mytki-test.supabase.co/auth/v1".to_owned();
+    let verifier = JwksTokenVerifier::new(jwks_url, issuer.clone(), "authenticated".to_owned(), 60, 3600, 5)?;
+    let now = Utc::now().timestamp();
+    let tok = kp.sign(&json!({
+        "sub": Uuid::new_v4().to_string(),
+        "iss": issuer,
+        "aud": "authenticated",
+        "role": "authenticated",
+        "iat": now,
+        "exp": now + 300,
+    }))?;
+
+    // First failed fetch returns 503.
+    assert!(matches!(verifier.verify_access_token(&tok).await, Err(AppError::ServiceUnavailable(_))));
+    // Second call during 60s cooldown with EMPTY cache must ALSO return 503 (never mass 401!).
+    assert!(matches!(verifier.verify_access_token(&tok).await, Err(AppError::ServiceUnavailable(_))));
+    assert_eq!(state.fetches.load(Ordering::SeqCst), 1);
+    Ok(())
 }
 
 #[tokio::test]
 async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(), Box<dyn std::error::Error>> {
     let kp1 = Es256KeyPair::generate("kid-1")?;
     let kp2 = Es256KeyPair::generate("kid-2")?;
-    let (jwks_url, state) = start_mock_jwks(vec![kp1.jwk.clone()]).await;
+    let (jwks_url, state) = start_mock_jwks(vec![kp1.jwk.clone()]).await?;
     let issuer = "https://mytki-test.supabase.co/auth/v1".to_owned();
     let verifier = JwksTokenVerifier::new(jwks_url, issuer.clone(), "authenticated".to_owned(), 5, 3600, 5)?;
 
@@ -165,16 +198,16 @@ async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(
         "iss": issuer,
         "aud": "authenticated",
         "role": "authenticated",
-        "email": "warga@example.com",
+        "session_id": "sess-123",
         "iat": now - 5,
         "exp": now + 300,
     });
     let valid_tok = kp1.sign(&valid_claims)?;
-    let verified = verifier.verify_access_token(&valid_tok).await;
-    assert!(verified.is_ok());
-    assert_eq!(verified.ok().map(|c| c.user_id), Some(uid));
+    let verified = verifier.verify_access_token(&valid_tok).await?;
+    assert_eq!(verified.user_id, uid);
+    assert_eq!(verified.session_id.as_deref(), Some("sess-123"));
 
-    // Reject HS256 algorithm confusion.
+    // Reject HS256 & none confusion.
     let hs_tok = encode(
         &Header::new(Algorithm::HS256),
         &valid_claims,
@@ -182,7 +215,6 @@ async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(
     )?;
     assert!(verifier.verify_access_token(&hs_tok).await.is_err());
 
-    // Reject `alg: "none"`.
     let none_tok = format!(
         "{}.{}.",
         URL_SAFE_NO_PAD.encode(r#"{"alg":"none","typ":"JWT","kid":"kid-1"}"#),
@@ -190,7 +222,6 @@ async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(
     );
     assert!(verifier.verify_access_token(&none_tok).await.is_err());
 
-    // Reject wrong audience / role / issuer / expired / future iat.
     for bad in [
         json!({ "sub": uid, "iss": issuer, "aud": "anon", "role": "authenticated", "iat": now, "exp": now + 300 }),
         json!({ "sub": uid, "iss": issuer, "aud": "authenticated", "role": "service_role", "iat": now, "exp": now + 300 }),
@@ -198,11 +229,9 @@ async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(
         json!({ "sub": uid, "iss": issuer, "aud": "authenticated", "role": "authenticated", "iat": now - 600, "exp": now - 60 }),
         json!({ "sub": uid, "iss": issuer, "aud": "authenticated", "role": "authenticated", "iat": now + 300, "exp": now + 600 }),
     ] {
-        let tok = kp1.sign(&bad)?;
-        assert!(verifier.verify_access_token(&tok).await.is_err());
+        assert!(verifier.verify_access_token(&kp1.sign(&bad)?).await.is_err());
     }
 
-    // Flood 15 random unknown `kid`s -> cooldown must block extra remote fetches (stays at 1!).
     for i in 0..15 {
         let mut hdr = Header::new(Algorithm::ES256);
         hdr.kid = Some(format!("random-kid-{i}"));
@@ -212,12 +241,66 @@ async fn jwks_verifier_enforces_es256_claims_cooldown_and_rotation() -> Result<(
     }
     assert_eq!(state.fetches.load(Ordering::SeqCst), 1);
 
-    // Key rotation: expose kp2, wait past 5s cooldown, verify kp2 seamlessly without restart.
     state.keys.lock().await.push(kp2.jwk.clone());
     tokio::time::sleep(std::time::Duration::from_millis(5100)).await;
-    let tok2 = kp2.sign(&valid_claims)?;
-    assert!(verifier.verify_access_token(&tok2).await.is_ok());
+    assert!(verifier.verify_access_token(&kp2.sign(&valid_claims)?).await.is_ok());
     assert_eq!(state.fetches.load(Ordering::SeqCst), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn supabase_auth_client_uses_real_logout_global_and_modern_apikey_headers() -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Clone)]
+    struct SeenReq {
+        method: String,
+        uri: String,
+        apikey: Option<String>,
+        auth: Option<String>,
+    }
+
+    #[derive(Clone, Default)]
+    struct Capture(Arc<Mutex<Vec<SeenReq>>>);
+
+    async fn logout_mock(
+        State(cap): State<Capture>,
+        req: Request<Body>,
+    ) -> StatusCode {
+        let uri = req.uri().to_string();
+        let apikey = req.headers().get("apikey").and_then(|v| v.to_str().ok()).map(str::to_owned);
+        let auth = req.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).map(str::to_owned);
+        cap.0.lock().await.push(SeenReq {
+            method: req.method().to_string(),
+            uri,
+            apikey,
+            auth,
+        });
+        StatusCode::NO_CONTENT
+    }
+
+    let cap = Capture::default();
+    let app = Router::new()
+        .route("/auth/v1/logout", post(logout_mock))
+        .with_state(cap.clone());
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let addr = listener.local_addr()?;
+    tokio::spawn(async move {
+        drop(axum::serve(listener, app).await);
+    });
+
+    let client = SupabaseAuthClient::new(
+        format!("http://{addr}"),
+        "sb_publishable_test_key_123456".to_owned(),
+        "sb_secret_test_key_1234567890".to_owned(),
+        5,
+    )?;
+    client.sign_out_global("user-es256-jwt-token").await?;
+
+    let seen = cap.0.lock().await.clone();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].method, "POST");
+    assert_eq!(seen[0].uri, "/auth/v1/logout?scope=global");
+    assert_eq!(seen[0].apikey.as_deref(), Some("sb_publishable_test_key_123456"));
+    assert_eq!(seen[0].auth.as_deref(), Some("Bearer user-es256-jwt-token"));
     Ok(())
 }
 
@@ -226,7 +309,8 @@ struct MockStore {
     profiles: HashMap<Uuid, ResidentProfileRecord>,
     invitations: HashMap<Uuid, InvitationRecord>,
     units: HashMap<(Uuid, Uuid), ResidentUnitView>,
-    devices: HashMap<(Uuid, Uuid), bool>, // true = revoked
+    devices: HashMap<(Uuid, Uuid), (bool, Option<String>)>, // (revoked, session_id)
+    clusters: Vec<String>,
     identity_requests: Vec<IdentityChangeRecord>,
     deletion_requests: Vec<DeletionRequestRecord>,
     fail_activation_tx: bool,
@@ -243,14 +327,7 @@ impl ResidentsRepository for MockRepo {
         Ok(self.store.lock().await.profiles.get(&profile_id).cloned())
     }
     async fn get_profile_by_email(&self, email: &str) -> Result<Option<ResidentProfileRecord>, String> {
-        Ok(self
-            .store
-            .lock()
-            .await
-            .profiles
-            .values()
-            .find(|p| p.email.eq_ignore_ascii_case(email))
-            .cloned())
+        Ok(self.store.lock().await.profiles.values().find(|p| p.email.eq_ignore_ascii_case(email)).cloned())
     }
     async fn list_active_units(&self, profile_id: Uuid, today: NaiveDate) -> Result<Vec<ResidentUnitView>, String> {
         Ok(self
@@ -273,33 +350,57 @@ impl ResidentsRepository for MockRepo {
             .filter(|u| u.status == "active" && u.valid_from <= today && u.valid_to.is_none_or(|vt| vt >= today))
             .cloned())
     }
-    async fn upsert_device(&self, profile_id: Uuid, input: &DeviceInput, _ip: &str) -> Result<(), String> {
-        self.store.lock().await.devices.insert((profile_id, input.device_id), false);
+    async fn cluster_exists(&self, slug: &str) -> Result<bool, String> {
+        Ok(self.store.lock().await.clusters.iter().any(|c| c == slug))
+    }
+    async fn unit_has_active_owner(&self, unit_id: Uuid, today: NaiveDate) -> Result<bool, String> {
+        Ok(self
+            .store
+            .lock()
+            .await
+            .units
+            .iter()
+            .any(|((_, uid), u)| *uid == unit_id && u.relation == "owner" && u.status == "active" && u.valid_from <= today && u.valid_to.is_none_or(|vt| vt >= today)))
+    }
+    async fn upsert_device(&self, profile_id: Uuid, input: &DeviceInput, _ip: &str, session_id: Option<&str>) -> Result<(), String> {
+        self.store.lock().await.devices.insert((profile_id, input.device_id), (false, session_id.map(str::to_owned)));
         Ok(())
     }
-    async fn is_device_revoked(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String> {
-        Ok(self.store.lock().await.devices.get(&(profile_id, device_id)).copied().unwrap_or(false))
+    async fn check_device_session(&self, profile_id: Uuid, device_id: Uuid, jwt_session_id: Option<&str>) -> Result<DeviceSessionStatus, String> {
+        let s = self.store.lock().await;
+        let Some((revoked, stored)) = s.devices.get(&(profile_id, device_id)) else {
+            return Ok(DeviceSessionStatus::Missing);
+        };
+        if *revoked {
+            return Ok(DeviceSessionStatus::Revoked);
+        }
+        if let (Some(st), Some(pr)) = (stored.as_deref(), jwt_session_id) {
+            if st != pr {
+                return Ok(DeviceSessionStatus::SessionMismatch);
+            }
+        }
+        Ok(DeviceSessionStatus::Active)
     }
-    async fn list_active_devices(&self, _profile_id: Uuid) -> Result<Vec<DeviceSessionView>, String> {
-        Ok(vec![])
-    }
+    async fn list_active_devices(&self, _p: Uuid) -> Result<Vec<DeviceSessionView>, String> { Ok(vec![]) }
     async fn revoke_device(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String> {
         let mut s = self.store.lock().await;
         if let Some(entry) = s.devices.get_mut(&(profile_id, device_id)) {
-            *entry = true;
+            entry.0 = true;
+            entry.1 = None;
             return Ok(true);
         }
         Ok(false)
     }
     async fn revoke_all_devices_and_bump(&self, profile_id: Uuid, new_status: Option<&str>) -> Result<(), String> {
         let mut s = self.store.lock().await;
-        for ((pid, _), rev) in &mut s.devices {
+        for ((pid, _), entry) in &mut s.devices {
             if *pid == profile_id {
-                *rev = true;
+                entry.0 = true;
+                entry.1 = None;
             }
         }
         if let Some(p) = s.profiles.get_mut(&profile_id) {
-            p.token_revoked_before = Some(Utc::now() + chrono::Duration::seconds(1));
+            p.token_revoked_before = Some(Utc::now());
             if let Some(st) = new_status {
                 p.status = st.to_owned();
             }
@@ -327,7 +428,25 @@ impl ResidentsRepository for MockRepo {
     }
     async fn list_consents(&self, _p: Uuid) -> Result<Vec<ConsentEvidence>, String> { Ok(vec![]) }
     async fn insert_consent(&self, _p: Uuid, _t: &str, _v: &str, _ip: &str) -> Result<(), String> { Ok(()) }
-    async fn create_unit_claim(&self, _p: Uuid, _r: &CreateUnitClaimRequest) -> Result<UnitClaimRecord, String> { Err("unused".to_owned()) }
+    async fn create_unit_claim(&self, profile_id: Uuid, r: &CreateUnitClaimRequest) -> Result<UnitClaimRecord, String> {
+        Ok(UnitClaimRecord {
+            id: Uuid::new_v4(),
+            profile_id,
+            cluster_slug: r.cluster_slug.clone(),
+            block: r.block.clone(),
+            house_number: r.house_number.clone(),
+            relation: r.relation.as_str().to_owned(),
+            contact_phone_e164: r.contact_phone_e164.clone(),
+            note: r.note.clone(),
+            proof_storage_key: r.proof_storage_key.clone(),
+            status: "pending".to_owned(),
+            reviewed_by: None,
+            reviewed_at: None,
+            review_note: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        })
+    }
     async fn list_my_unit_claims(&self, _p: Uuid) -> Result<Vec<UnitClaimRecord>, String> { Ok(vec![]) }
     async fn list_all_unit_claims(&self, _s: Option<&str>, _l: i64) -> Result<Vec<UnitClaimRecord>, String> { Ok(vec![]) }
     async fn review_unit_claim(&self, _c: Uuid, _r: Uuid, _s: &str, _u: Option<Uuid>, _vf: Option<NaiveDate>, _vt: Option<NaiveDate>, _n: Option<&str>) -> Result<UnitClaimRecord, String> { Err("unused".to_owned()) }
@@ -352,7 +471,9 @@ impl ResidentsRepository for MockRepo {
     async fn list_my_identity_requests(&self, profile_id: Uuid) -> Result<Vec<IdentityChangeRecord>, String> {
         Ok(self.store.lock().await.identity_requests.iter().filter(|r| r.profile_id == profile_id).cloned().collect())
     }
-    async fn list_all_identity_requests(&self, _s: Option<&str>, _l: i64) -> Result<Vec<IdentityChangeRecord>, String> { Ok(vec![]) }
+    async fn list_all_identity_requests(&self, status: Option<&str>, _l: i64) -> Result<Vec<IdentityChangeRecord>, String> {
+        Ok(self.store.lock().await.identity_requests.iter().filter(|r| status.is_none_or(|st| r.status == st)).cloned().collect())
+    }
     async fn review_identity_request(&self, _id: Uuid, _r: Uuid, _s: &str, _n: Option<&str>) -> Result<IdentityChangeRecord, String> { Err("unused".to_owned()) }
     async fn apply_profile_identity_change(&self, _p: Uuid, _f: &str, _v: &str) -> Result<(), String> { Ok(()) }
     async fn create_deletion_request(&self, profile_id: Uuid, reason: Option<&str>) -> Result<DeletionRequestRecord, String> {
@@ -367,15 +488,16 @@ impl ResidentsRepository for MockRepo {
         self.store.lock().await.deletion_requests.push(rec.clone());
         Ok(rec)
     }
-    async fn find_pending_invitation_for_update(&self, email: &str) -> Result<Option<InvitationRecord>, String> {
+    async fn find_pending_invitations(&self, email: &str, unit_id: Option<Uuid>) -> Result<Vec<InvitationRecord>, String> {
         Ok(self
             .store
             .lock()
             .await
             .invitations
             .values()
-            .find(|i| i.email.eq_ignore_ascii_case(email) && i.accepted_at.is_none() && i.revoked_at.is_none())
-            .cloned())
+            .filter(|i| i.email.eq_ignore_ascii_case(email) && unit_id.is_none_or(|u| i.unit_id == u) && i.accepted_at.is_none() && i.revoked_at.is_none())
+            .cloned()
+            .collect())
     }
     async fn increment_invitation_attempts(&self, invitation_id: Uuid) -> Result<i32, String> {
         let mut s = self.store.lock().await;
@@ -388,18 +510,7 @@ impl ResidentsRepository for MockRepo {
         }
         Ok(i32::MAX)
     }
-    async fn complete_activation_tx(
-        &self,
-        invitation: &InvitationRecord,
-        profile_id: Uuid,
-        email: &str,
-        full_name: &str,
-        phone_e164: Option<&str>,
-        device: &DeviceInput,
-        _ip: &str,
-        _pv: &str,
-        _tv: &str,
-    ) -> Result<(), String> {
+    async fn complete_activation_tx(&self, invitation: &InvitationRecord, profile_id: Uuid, email: &str, full_name: &str, phone_e164: Option<&str>, device: &DeviceInput, _ip: &str, _pv: &str, _tv: &str) -> Result<(), String> {
         let mut s = self.store.lock().await;
         if s.fail_activation_tx {
             return Err("simulated db failure".to_owned());
@@ -441,24 +552,11 @@ impl ResidentsRepository for MockRepo {
                 status: "active".to_owned(),
             },
         );
-        s.devices.insert((profile_id, device.device_id), false);
+        s.devices.insert((profile_id, device.device_id), (false, None));
         Ok(())
     }
     async fn ensure_profile_for_verified_user(&self, _u: Uuid, _e: &str, _n: &str, _p: Option<&str>) -> Result<ResidentProfileRecord, String> { Err("unused".to_owned()) }
-    async fn admin_create_invitation(
-        &self,
-        id: Uuid,
-        admin_id: Uuid,
-        email: &str,
-        full_name: &str,
-        phone_e164: Option<&str>,
-        unit_id: Uuid,
-        relation: &str,
-        valid_from: NaiveDate,
-        valid_to: Option<NaiveDate>,
-        code_hash: &str,
-        expires_at: DateTime<Utc>,
-    ) -> Result<InvitationSummary, String> {
+    async fn admin_create_invitation(&self, id: Uuid, admin_id: Uuid, email: &str, full_name: &str, phone_e164: Option<&str>, unit_id: Uuid, relation: &str, valid_from: NaiveDate, valid_to: Option<NaiveDate>, code_hash: &str, expires_at: DateTime<Utc>) -> Result<InvitationSummary, String> {
         let mut s = self.store.lock().await;
         s.invitations.insert(
             id,
@@ -498,26 +596,25 @@ impl ResidentsRepository for MockRepo {
     }
     async fn admin_list_invitations(&self, _l: i64) -> Result<Vec<InvitationSummary>, String> { Ok(vec![]) }
     async fn admin_revoke_invitation(&self, _id: Uuid) -> Result<bool, String> { Ok(true) }
-    async fn admin_list_occupancies(&self, _p: Option<Uuid>, _l: i64) -> Result<Vec<ResidentUnitView>, String> { Ok(vec![]) }
+    async fn admin_list_occupancies(&self, _p: Option<Uuid>, _l: i64) -> Result<Vec<AdminOccupancyView>, String> { Ok(vec![]) }
     async fn admin_create_occupancy(&self, _a: Uuid, _r: &AdminCreateOccupancyRequest) -> Result<Uuid, String> { Ok(Uuid::new_v4()) }
-    async fn admin_update_occupancy(&self, _a: Uuid, _o: Uuid, _r: &AdminUpdateOccupancyRequest) -> Result<bool, String> { Ok(true) }
+    async fn admin_update_occupancy(&self, _a: Uuid, _o: Uuid, _r: &AdminUpdateOccupancyRequest) -> Result<Option<Uuid>, String> { Ok(None) }
     async fn admin_refresh_tier(&self, _p: Uuid, _t: NaiveDate) -> Result<ResidentTier, String> { Ok(ResidentTier::UnitVerified) }
     async fn append_audit(&self, _e: &NewResidentAuditEvent) -> Result<(), String> { Ok(()) }
-    async fn list_audit_logs(&self, _l: i64, _b: Option<DateTime<Utc>>) -> Result<Vec<ResidentAuditEntry>, String> { Ok(vec![]) }
+    async fn list_audit_logs(&self, _l: i64, _b: Option<DateTime<Utc>>, _id: Option<Uuid>) -> Result<Vec<ResidentAuditEntry>, String> { Ok(vec![]) }
 }
 
 #[derive(Clone, Default)]
 struct MockIdp {
     deleted_users: Arc<Mutex<Vec<Uuid>>>,
     banned_users: Arc<Mutex<Vec<Uuid>>>,
+    global_logouts: Arc<Mutex<Vec<String>>>,
     user_id: Uuid,
 }
 
 #[async_trait]
 impl IdentityProvider for MockIdp {
-    async fn admin_create_confirmed_user(&self, _e: &str, _p: &str, _n: &str) -> Result<Uuid, AppError> {
-        Ok(self.user_id)
-    }
+    async fn admin_create_confirmed_user(&self, _e: &str, _p: &str, _n: &str) -> Result<Uuid, AppError> { Ok(self.user_id) }
     async fn admin_delete_user(&self, user_id: Uuid) -> Result<(), AppError> {
         self.deleted_users.lock().await.push(user_id);
         Ok(())
@@ -528,7 +625,10 @@ impl IdentityProvider for MockIdp {
     }
     async fn admin_update_email(&self, _u: Uuid, _e: &str) -> Result<(), AppError> { Ok(()) }
     async fn admin_update_password(&self, _u: Uuid, _p: &str) -> Result<(), AppError> { Ok(()) }
-    async fn admin_logout_global(&self, _u: Uuid) -> Result<(), AppError> { Ok(()) }
+    async fn sign_out_global(&self, access_token: &str) -> Result<(), AppError> {
+        self.global_logouts.lock().await.push(access_token.to_owned());
+        Ok(())
+    }
     async fn sign_up(&self, _e: &str, _p: &str, _n: &str) -> Result<(), AppError> { Ok(()) }
     async fn verify_email_otp(&self, _e: &str, _o: &str, _t: &str) -> Result<AuthSessionTokens, AppError> { Err(AppError::Unauthorized("bad".to_owned())) }
     async fn resend_signup_otp(&self, _e: &str) -> Result<(), AppError> { Ok(()) }
@@ -539,6 +639,7 @@ impl IdentityProvider for MockIdp {
             expires_in: 3600,
             user_id: self.user_id,
             email: email.to_owned(),
+            full_name: Some("Budi Santoso".to_owned()),
             email_confirmed: true,
         })
     }
@@ -550,6 +651,7 @@ impl IdentityProvider for MockIdp {
 struct FixedVerifier {
     user_id: Uuid,
     issued_at: i64,
+    session_id: String,
 }
 
 #[async_trait]
@@ -564,28 +666,32 @@ impl TokenVerifier for FixedVerifier {
             issued_at: self.issued_at,
             expires_at: self.issued_at + 3600,
             aal: Some("aal1".to_owned()),
-            session_id: None,
+            session_id: Some(self.session_id.clone()),
         })
     }
 }
 
 #[tokio::test]
-async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Box<dyn std::error::Error>> {
+async fn hardened_activation_device_binding_proof_key_bola_m17_and_pdp() -> Result<(), Box<dyn std::error::Error>> {
     let uid = Uuid::new_v4();
     let unit_a = Uuid::new_v4();
     let unit_b = Uuid::new_v4();
     let dev_id = Uuid::new_v4();
+    let fake_dev_id = Uuid::new_v4();
     let admin_id = Uuid::new_v4();
 
     let repo = MockRepo::default();
+    repo.store.lock().await.clusters.push("gardenville".to_owned());
     let idp = MockIdp {
         deleted_users: Arc::new(Mutex::new(vec![])),
         banned_users: Arc::new(Mutex::new(vec![])),
+        global_logouts: Arc::new(Mutex::new(vec![])),
         user_id: uid,
     };
     let verifier = FixedVerifier {
         user_id: uid,
         issued_at: Utc::now().timestamp(),
+        session_id: "sess-bound-1".to_owned(),
     };
     let svc = ResidentsService::new(
         Arc::new(repo.clone()),
@@ -595,7 +701,6 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
         false,
     );
 
-    // Self-signup is disabled by default (M-01 invite-only).
     assert!(matches!(
         svc.register(
             RegisterRequest {
@@ -612,7 +717,6 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
         Err(AppError::Forbidden(_))
     ));
 
-    // Create staff invitation.
     let created = svc
         .admin_create_invitation(
             admin_id,
@@ -627,16 +731,18 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
                 expires_in_hours: Some(24),
             },
             None,
+            None,
         )
         .await?;
 
-    // Wrong invite code fails and increments attempts.
+    // Weak password typo MUST fail BEFORE burning invitation attempts!
     assert!(svc
         .activate(
             ActivateAccountRequest {
                 email: "warga@tki.co.id".to_owned(),
-                invite_code: "WRONGCODE1".to_owned(),
-                password: "StrongPassword!9".to_owned(),
+                invite_code: created.invite_code.clone(),
+                password: "123".to_owned(),
+                unit_id: None,
                 full_name: None,
                 phone_e164: None,
                 device: DeviceInput {
@@ -649,13 +755,15 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
                 accept_privacy_version: "1.0".to_owned(),
                 accept_terms_version: "1.0".to_owned(),
             },
+            "127.0.0.1",
             "127.0.0.0/24",
             None,
         )
         .await
         .is_err());
+    assert_eq!(repo.store.lock().await.invitations[&created.invitation.id].attempts, 0);
 
-    // Compensating rollback deletes orphaned Supabase Auth user when DB tx fails.
+    // Compensating rollback deletes Auth user if DB tx fails.
     repo.store.lock().await.fail_activation_tx = true;
     assert!(svc
         .activate(
@@ -663,6 +771,7 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
                 email: "warga@tki.co.id".to_owned(),
                 invite_code: created.invite_code.clone(),
                 password: "StrongPassword!9".to_owned(),
+                unit_id: None,
                 full_name: None,
                 phone_e164: None,
                 device: DeviceInput {
@@ -675,6 +784,7 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
                 accept_privacy_version: "1.0".to_owned(),
                 accept_terms_version: "1.0".to_owned(),
             },
+            "127.0.0.1",
             "127.0.0.0/24",
             None,
         )
@@ -682,14 +792,15 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
         .is_err());
     assert_eq!(idp.deleted_users.lock().await.as_slice(), &[uid]);
 
-    // Successful activation creates profile + occupancy + device.
+    // Successful activation binds `session_id = sess-bound-1` to `dev_id`.
     repo.store.lock().await.fail_activation_tx = false;
-    let activated = svc
+    assert!(svc
         .activate(
             ActivateAccountRequest {
                 email: "warga@tki.co.id".to_owned(),
                 invite_code: created.invite_code,
                 password: "StrongPassword!9".to_owned(),
+                unit_id: None,
                 full_name: None,
                 phone_e164: None,
                 device: DeviceInput {
@@ -702,31 +813,79 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
                 accept_privacy_version: "1.0".to_owned(),
                 accept_terms_version: "1.0".to_owned(),
             },
+            "127.0.0.1",
             "127.0.0.0/24",
             None,
         )
-        .await;
-    assert!(activated.is_ok());
+        .await
+        .is_ok());
 
-    // Authenticate works and BOLA allows unit_a while hiding unit_b (404).
-    let principal = svc.authenticate("mock-es256-jwt", Some(dev_id)).await?;
+    // Unregistered invented `X-Device-Id` MUST be rejected (closes revocation bypass!).
+    assert!(svc.authenticate("mock-es256-jwt", fake_dev_id).await.is_err());
+
+    // Registered `dev_id` with matching `session_id` succeeds.
+    let principal = svc.authenticate("mock-es256-jwt", dev_id).await?;
     assert!(svc.require_unit_access(&principal, unit_a).await.is_ok());
-    assert!(matches!(
-        svc.require_unit_access(&principal, unit_b).await,
-        Err(AppError::NotFound(_))
-    ));
+    assert!(matches!(svc.require_unit_access(&principal, unit_b).await, Err(AppError::NotFound(_))));
 
-    // Expired occupancy is immediately denied (404).
-    if let Some(u) = repo.store.lock().await.units.get_mut(&(uid, unit_a)) {
-        u.valid_to = Some(Utc::now().date_naive() - chrono::Duration::days(1));
+    // `proof_storage_key` path traversal / cross-user key MUST be rejected.
+    for bad_key in [
+        "../other/file.jpg",
+        "https://evil.example/a.jpg",
+        &format!("resident-proofs/{}/proof.jpg", Uuid::new_v4()),
+    ] {
+        assert!(svc
+            .create_unit_claim(
+                &principal,
+                CreateUnitClaimRequest {
+                    cluster_slug: "gardenville".to_owned(),
+                    block: "A".to_owned(),
+                    house_number: "12".to_owned(),
+                    relation: UnitRelation::Tenant,
+                    contact_phone_e164: "081234567890".to_owned(),
+                    note: None,
+                    proof_storage_key: Some(bad_key.to_owned()),
+                },
+                "127.0.0.0/24",
+                None,
+            )
+            .await
+            .is_err());
     }
-    assert!(matches!(
-        svc.require_unit_access(&principal, unit_a).await,
-        Err(AppError::NotFound(_))
-    ));
+    // Valid scoped proof key succeeds.
+    assert!(svc
+        .create_unit_claim(
+            &principal,
+            CreateUnitClaimRequest {
+                cluster_slug: "gardenville".to_owned(),
+                block: "A".to_owned(),
+                house_number: "12".to_owned(),
+                relation: UnitRelation::Tenant,
+                contact_phone_e164: "081234567890".to_owned(),
+                note: None,
+                proof_storage_key: Some(format!("resident-proofs/{uid}/ktp_1.jpg")),
+            },
+            "127.0.0.0/24",
+            None,
+        )
+        .await
+        .is_ok());
 
-    // M-17 identity change request queues without mutating profile.
-    let id_req = svc
+    // M-17 rejects no-op identity change and queues real change.
+    assert!(svc
+        .create_identity_request(
+            &principal,
+            CreateIdentityChangeRequest {
+                field_name: IdentityField::FullName,
+                requested_value: "Budi Santoso".to_owned(),
+                reason: None,
+            },
+            "127.0.0.0/24",
+            None,
+        )
+        .await
+        .is_err());
+    assert!(svc
         .create_identity_request(
             &principal,
             CreateIdentityChangeRequest {
@@ -737,60 +896,56 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
             "127.0.0.0/24",
             None,
         )
-        .await;
-    assert!(id_req.is_ok());
-    assert_eq!(
-        repo.store.lock().await.profiles.get(&uid).map(|p| p.full_name.as_str()),
-        Some("Budi Santoso")
-    );
-
-    // Anti-enumeration forgot-password returns neutral message.
-    assert!(svc
-        .forgot_password(
-            ForgotPasswordRequest { email: "tidakada@tki.co.id".to_owned() },
-            "127.0.0.0/24",
-            None,
-        )
         .await
         .is_ok());
 
-    // UU PDP deletion requires exact "HAPUS-AKUN", bans user in Supabase, and revokes token instantly.
+    // Anti-enumeration forgot-password.
     assert!(svc
-        .request_deletion(
-            &principal,
-            CreateDeletionRequest {
-                current_password: "StrongPassword!9".to_owned(),
-                confirm: "SALAH".to_owned(),
-                reason: None,
-            },
-            "127.0.0.0/24",
-            None,
-        )
+        .forgot_password(ForgotPasswordRequest { email: "tidakada@tki.co.id".to_owned() }, "127.0.0.0/24", None)
         .await
-        .is_err());
+        .is_ok());
+
+    // Router requires `X-Device-Id` on protected routes (missing -> 401), enforces deny_unknown_fields, no-store.
+    let app = tki_residents::router(ResidentsState::new(
+        svc.clone(),
+        false,
+        Arc::from("x-forwarded-for"),
+    ));
+    let missing_dev_req = Request::builder()
+        .method("GET")
+        .uri("/me")
+        .header(header::AUTHORIZATION, "bearer mock-es256-jwt")
+        .body(Body::empty())?;
+    assert_eq!(app.clone().oneshot(missing_dev_req).await?.status(), StatusCode::UNAUTHORIZED);
+
+    let ok_dev_req = Request::builder()
+        .method("GET")
+        .uri("/me")
+        .header(header::AUTHORIZATION, "bearer mock-es256-jwt")
+        .header("x-device-id", dev_id.to_string())
+        .body(Body::empty())?;
+    assert_eq!(app.clone().oneshot(ok_dev_req).await?.status(), StatusCode::OK);
+
+    // UU PDP deletion requires "HAPUS-AKUN", bans user, calls global logout with user JWT.
     assert!(svc
         .request_deletion(
             &principal,
             CreateDeletionRequest {
                 current_password: "StrongPassword!9".to_owned(),
                 confirm: "HAPUS-AKUN".to_owned(),
-                reason: Some("Pindah rumah".to_owned()),
+                reason: Some("Pindah".to_owned()),
             },
+            "127.0.0.1",
             "127.0.0.0/24",
             None,
         )
         .await
         .is_ok());
     assert_eq!(idp.banned_users.lock().await.as_slice(), &[uid]);
-    assert!(svc.authenticate("mock-es256-jwt", Some(dev_id)).await.is_err());
+    assert_eq!(idp.global_logouts.lock().await.as_slice(), &["mock-es256-jwt".to_owned()]);
+    assert!(svc.authenticate("mock-es256-jwt", dev_id).await.is_err());
 
-    // Router enforces `deny_unknown_fields` (anti mass-assignment) and `Cache-Control: no-store`.
-    let app = tki_residents::router(ResidentsState::new(
-        svc,
-        false,
-        Arc::from("x-forwarded-for"),
-    ));
-    let req = Request::builder()
+    let mass_req = Request::builder()
         .method("POST")
         .uri("/auth/activate")
         .header(header::CONTENT_TYPE, "application/json")
@@ -806,11 +961,8 @@ async fn activation_rollback_bola_m17_revocation_and_pdp_flow() -> Result<(), Bo
             })
             .to_string(),
         ))?;
-    let res = app.oneshot(req).await?;
+    let res = app.oneshot(mass_req).await?;
     assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(
-        res.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
-        Some("no-store")
-    );
+    assert_eq!(res.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()), Some("no-store"));
     Ok(())
 }

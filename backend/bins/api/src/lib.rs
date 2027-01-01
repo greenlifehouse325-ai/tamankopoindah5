@@ -35,9 +35,9 @@ use tki_media::{MediaService, MediaState};
 use tki_models3d::{AssetExistsLookup, Models3dService, Models3dState};
 use tki_residents::{
     AdminCreateInvitationRequest, AdminCreateInvitationResponse, AdminCreateOccupancyRequest,
-    AdminReviewClaimRequest, AdminReviewIdentityRequest, AdminSuspendRequest,
+    AdminOccupancyView, AdminReviewClaimRequest, AdminReviewIdentityRequest, AdminSuspendRequest,
     AdminUpdateOccupancyRequest, IdentityChangeRecord, InvitationSummary, ResidentAuditEntry,
-    ResidentUnitView, ResidentsService, ResidentsState, UnitClaimRecord,
+    ResidentsService, ResidentsState, UnitClaimRecord,
 };
 use tki_storage::ObjectStorage;
 use tower::ServiceBuilder;
@@ -481,12 +481,14 @@ fn build_cors(origins: &[String]) -> CorsLayer {
             RANGE,
             IF_NONE_MATCH,
             HeaderName::from_static("x-api-key"),
+            HeaderName::from_static("x-device-id"),
             HeaderName::from_static("x-request-id"),
         ])
         .expose_headers([
             http::header::ACCEPT_RANGES,
             http::header::CONTENT_RANGE,
             http::header::ETAG,
+            http::header::RETRY_AFTER,
             HeaderName::from_static("x-request-id"),
         ])
 }
@@ -501,6 +503,11 @@ async fn cookie_csrf_origin_mw(
         Method::POST | Method::PUT | Method::PATCH | Method::DELETE
     );
     let path = req.uri().path();
+    // Resident mobile endpoints are strictly Bearer-only (zero browser cookies),
+    // so never block them via cookie CSRF checks if an admin cookie shares the host.
+    if path.starts_with("/v1/resident/") || path.starts_with("/api/v1/resident/") {
+        return next.run(req).await;
+    }
     let is_cookie_session_endpoint = matches!(
         path,
         "/v1/auth/refresh"
@@ -565,11 +572,16 @@ async fn global_rate_limit_mw(
         state.trust_proxy,
         &state.trust_proxy_header,
     );
-    if !state.limiter.check(&key) {
-        return AppError::TooManyRequests(
-            "Terlalu banyak permintaan. Coba lagi sebentar.".to_owned(),
-        )
+    if let Err(wait) = state.limiter.check_retry_after(&key) {
+        let secs = wait.as_secs().max(1);
+        let mut res = AppError::TooManyRequests(format!(
+            "Terlalu banyak permintaan. Coba lagi dalam {secs} detik."
+        ))
         .into_response();
+        if let Ok(hv) = HeaderValue::from_str(&secs.to_string()) {
+            res.headers_mut().insert(http::header::RETRY_AFTER, hv);
+        }
+        return res;
     }
     next.run(req).await
 }
@@ -1178,6 +1190,7 @@ struct ResidentAdminListQuery {
     limit: Option<i64>,
     profile_id: Option<uuid::Uuid>,
     before: Option<chrono::DateTime<chrono::Utc>>,
+    before_id: Option<uuid::Uuid>,
 }
 
 fn resident_admin_router(state: ResidentAdminState) -> Router {
@@ -1221,12 +1234,13 @@ async fn admin_create_invitation_handler(
     headers: HeaderMap,
     Json(req): Json<AdminCreateInvitationRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     let res: AdminCreateInvitationResponse = state
         .residents
         .admin_create_invitation(
             principal.id,
             req,
+            None,
             tki_iam::presentation::request_id_from(&headers),
         )
         .await?;
@@ -1238,7 +1252,7 @@ async fn admin_list_invitations_handler(
     headers: HeaderMap,
     Query(q): Query<ResidentAdminListQuery>,
 ) -> Result<Json<Vec<InvitationSummary>>, AppError> {
-    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    let _ = require_permission(&state.iam, &headers, "residents:read").await?;
     Ok(Json(
         state
             .residents
@@ -1252,12 +1266,13 @@ async fn admin_revoke_invitation_handler(
     headers: HeaderMap,
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
 ) -> Result<StatusCode, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     state
         .residents
         .admin_revoke_invitation(
             principal.id,
             id,
+            None,
             tki_iam::presentation::request_id_from(&headers),
         )
         .await?;
@@ -1269,7 +1284,7 @@ async fn admin_list_unit_claims_handler(
     headers: HeaderMap,
     Query(q): Query<ResidentAdminListQuery>,
 ) -> Result<Json<Vec<UnitClaimRecord>>, AppError> {
-    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    let _ = require_permission(&state.iam, &headers, "residents:read").await?;
     Ok(Json(
         state
             .residents
@@ -1284,7 +1299,7 @@ async fn admin_review_unit_claim_handler(
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
     Json(req): Json<AdminReviewClaimRequest>,
 ) -> Result<Json<UnitClaimRecord>, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     Ok(Json(
         state
             .residents
@@ -1292,6 +1307,7 @@ async fn admin_review_unit_claim_handler(
                 principal.id,
                 id,
                 req,
+                None,
                 tki_iam::presentation::request_id_from(&headers),
             )
             .await?,
@@ -1303,7 +1319,7 @@ async fn admin_list_identity_requests_handler(
     headers: HeaderMap,
     Query(q): Query<ResidentAdminListQuery>,
 ) -> Result<Json<Vec<IdentityChangeRecord>>, AppError> {
-    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    let _ = require_permission(&state.iam, &headers, "residents:read").await?;
     Ok(Json(
         state
             .residents
@@ -1318,7 +1334,7 @@ async fn admin_review_identity_request_handler(
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
     Json(req): Json<AdminReviewIdentityRequest>,
 ) -> Result<Json<IdentityChangeRecord>, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     Ok(Json(
         state
             .residents
@@ -1326,6 +1342,7 @@ async fn admin_review_identity_request_handler(
                 principal.id,
                 id,
                 req,
+                None,
                 tki_iam::presentation::request_id_from(&headers),
             )
             .await?,
@@ -1336,8 +1353,8 @@ async fn admin_list_occupancies_handler(
     State(state): State<ResidentAdminState>,
     headers: HeaderMap,
     Query(q): Query<ResidentAdminListQuery>,
-) -> Result<Json<Vec<ResidentUnitView>>, AppError> {
-    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+) -> Result<Json<Vec<AdminOccupancyView>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "residents:read").await?;
     Ok(Json(
         state
             .residents
@@ -1351,12 +1368,13 @@ async fn admin_create_occupancy_handler(
     headers: HeaderMap,
     Json(req): Json<AdminCreateOccupancyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     let id = state
         .residents
         .admin_create_occupancy(
             principal.id,
             req,
+            None,
             tki_iam::presentation::request_id_from(&headers),
         )
         .await?;
@@ -1369,13 +1387,14 @@ async fn admin_update_occupancy_handler(
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
     Json(req): Json<AdminUpdateOccupancyRequest>,
 ) -> Result<StatusCode, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     state
         .residents
         .admin_update_occupancy(
             principal.id,
             id,
             req,
+            None,
             tki_iam::presentation::request_id_from(&headers),
         )
         .await?;
@@ -1388,13 +1407,14 @@ async fn admin_suspend_resident_handler(
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
     Json(req): Json<AdminSuspendRequest>,
 ) -> Result<StatusCode, AppError> {
-    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let principal = require_permission(&state.iam, &headers, "residents:write").await?;
     state
         .residents
         .admin_suspend_resident(
             principal.id,
             id,
             req,
+            None,
             tki_iam::presentation::request_id_from(&headers),
         )
         .await?;
@@ -1410,7 +1430,7 @@ async fn admin_list_resident_audit_handler(
     Ok(Json(
         state
             .residents
-            .admin_list_audit_logs(q.limit.unwrap_or(50), q.before)
+            .admin_list_audit_logs(q.limit.unwrap_or(50), q.before, q.before_id)
             .await?,
     ))
 }

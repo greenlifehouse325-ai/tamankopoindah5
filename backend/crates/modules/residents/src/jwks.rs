@@ -134,7 +134,16 @@ impl JwksTokenVerifier {
         }
         if let Some(prev) = *last_attempt {
             if prev.elapsed() < self.refresh_cooldown {
-                return Err(AppError::Unauthorized("Token tidak valid.".to_owned()));
+                let cache_usable = !fresh_snap.keys.is_empty()
+                    && fresh_snap
+                        .fetched_at
+                        .is_some_and(|ts| ts.elapsed() <= self.max_stale);
+                if cache_usable {
+                    return Err(AppError::Unauthorized("Token tidak valid.".to_owned()));
+                }
+                return Err(AppError::ServiceUnavailable(
+                    "Layanan verifikasi sesi sedang sibuk. Silakan coba lagi.".to_owned(),
+                ));
             }
         }
         *last_attempt = Some(Instant::now());
@@ -175,7 +184,7 @@ impl JwksTokenVerifier {
     }
 
     async fn fetch_remote_jwks(&self) -> Result<HashMap<String, CachedKey>, String> {
-        let resp = self
+        let mut resp = self
             .client
             .get(&self.jwks_url)
             .header(http::header::ACCEPT, "application/json")
@@ -192,12 +201,16 @@ impl JwksTokenVerifier {
         {
             return Err("respons JWKS melebihi batas ukuran".to_owned());
         }
-        let body = resp
-            .bytes()
+        let mut body = Vec::new();
+        while let Some(chunk) = resp
+            .chunk()
             .await
-            .map_err(|e| format!("gagal membaca body JWKS: {e}"))?;
-        if body.len() > MAX_JWKS_BODY_BYTES {
-            return Err("respons JWKS melebihi batas ukuran".to_owned());
+            .map_err(|e| format!("gagal membaca body JWKS: {e}"))?
+        {
+            if body.len().saturating_add(chunk.len()) > MAX_JWKS_BODY_BYTES {
+                return Err("respons JWKS melebihi batas ukuran".to_owned());
+            }
+            body.extend_from_slice(&chunk);
         }
         let jwk_set: JwkSet = serde_json::from_slice(&body)
             .map_err(|e| format!("JSON JWKS tidak valid: {e}"))?;

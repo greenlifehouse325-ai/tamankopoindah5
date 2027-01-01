@@ -174,6 +174,14 @@ pub struct ResidentPrincipal {
     pub aal: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceSessionStatus {
+    Active,
+    Missing,
+    Revoked,
+    SessionMismatch,
+}
+
 #[derive(Debug, Clone)]
 pub struct AuthSessionTokens {
     pub access_token: String,
@@ -181,6 +189,7 @@ pub struct AuthSessionTokens {
     pub expires_in: u64,
     pub user_id: Uuid,
     pub email: String,
+    pub full_name: Option<String>,
     pub email_confirmed: bool,
 }
 
@@ -205,6 +214,25 @@ pub struct ResidentProfileRecord {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ResidentUnitView {
     pub occupancy_id: Uuid,
+    pub unit_id: Uuid,
+    pub official_unit_code: String,
+    pub cluster_slug: String,
+    pub cluster_name: String,
+    pub block: String,
+    pub house_number: String,
+    pub unit_label: String,
+    pub relation: String,
+    pub valid_from: NaiveDate,
+    pub valid_to: Option<NaiveDate>,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct AdminOccupancyView {
+    pub occupancy_id: Uuid,
+    pub profile_id: Uuid,
+    pub full_name: String,
+    pub email: String,
     pub unit_id: Uuid,
     pub official_unit_code: String,
     pub cluster_slug: String,
@@ -398,6 +426,7 @@ pub struct ActivateAccountRequest {
     pub email: String,
     pub invite_code: String,
     pub password: String,
+    pub unit_id: Option<Uuid>,
     pub full_name: Option<String>,
     pub phone_e164: Option<String>,
     pub device: DeviceInput,
@@ -422,6 +451,8 @@ pub struct VerifyOtpRequest {
     pub email: String,
     pub otp_code: String,
     pub device: Option<DeviceInput>,
+    pub accept_privacy_version: Option<String>,
+    pub accept_terms_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
@@ -569,6 +600,7 @@ pub struct AdminCreateOccupancyRequest {
 pub struct AdminUpdateOccupancyRequest {
     pub status: Option<String>,
     pub valid_to: Option<NaiveDate>,
+    pub clear_valid_to: Option<bool>,
     pub revoke_reason: Option<String>,
 }
 
@@ -675,6 +707,78 @@ pub fn validate_cluster_slug(raw: &str) -> Result<String, AppError> {
     Ok(trimmed)
 }
 
+pub fn validate_otp_code(raw: &str) -> Result<String, AppError> {
+    let trimmed = raw.trim();
+    if !(6..=10).contains(&trimmed.len()) || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(AppError::BadRequest(
+            "Kode verifikasi harus terdiri dari 6 hingga 10 angka.".to_owned(),
+        ));
+    }
+    Ok(trimmed.to_owned())
+}
+
+pub fn validate_device_input(device: &DeviceInput) -> Result<(), AppError> {
+    if let Some(name) = device.device_name.as_deref() {
+        let t = name.trim();
+        if has_null_byte(t) || t.chars().count() > 120 {
+            return Err(AppError::BadRequest(
+                "Nama perangkat tidak valid (maksimal 120 karakter).".to_owned(),
+            ));
+        }
+    }
+    if let Some(ver) = device.app_version.as_deref() {
+        let t = ver.trim();
+        if has_null_byte(t) || t.chars().count() > 40 {
+            return Err(AppError::BadRequest(
+                "Versi aplikasi tidak valid (maksimal 40 karakter).".to_owned(),
+            ));
+        }
+    }
+    if let Some(tok) = device.fcm_token.as_deref() {
+        if has_null_byte(tok) || tok.len() > 4096 {
+            return Err(AppError::BadRequest(
+                "Token perangkat tidak valid.".to_owned(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Strictly restrict unit-claim proof keys to `resident-proofs/{profile_id}/{safe_file}`
+/// to prevent path traversal, arbitrary URL injection, or cross-user object references.
+pub fn validate_proof_storage_key(profile_id: Uuid, raw: &str) -> Result<String, AppError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 300
+        || has_null_byte(trimmed)
+        || trimmed.contains('\\')
+        || trimmed.contains("..")
+        || trimmed.contains("://")
+        || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f)
+    {
+        return Err(AppError::BadRequest(
+            "Kunci berkas bukti tidak valid.".to_owned(),
+        ));
+    }
+    let prefix = format!("resident-proofs/{profile_id}/");
+    let Some(filename) = trimmed.strip_prefix(&prefix) else {
+        return Err(AppError::BadRequest(
+            "Kunci berkas bukti harus berada di folder akun Anda.".to_owned(),
+        ));
+    };
+    if filename.is_empty()
+        || filename.contains('/')
+        || !filename
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return Err(AppError::BadRequest(
+            "Nama berkas bukti tidak valid.".to_owned(),
+        ));
+    }
+    Ok(trimmed.to_owned())
+}
+
 #[must_use]
 pub fn mask_ip(raw: &str) -> String {
     if let Ok(ip) = raw.parse::<std::net::IpAddr>() {
@@ -728,7 +832,7 @@ pub trait IdentityProvider: Send + Sync {
     async fn admin_ban_user(&self, user_id: Uuid, duration: &str) -> Result<(), AppError>;
     async fn admin_update_email(&self, user_id: Uuid, new_email: &str) -> Result<(), AppError>;
     async fn admin_update_password(&self, user_id: Uuid, new_password: &str) -> Result<(), AppError>;
-    async fn admin_logout_global(&self, user_id: Uuid) -> Result<(), AppError>;
+    async fn sign_out_global(&self, access_token: &str) -> Result<(), AppError>;
 
     async fn sign_up(&self, email: &str, password: &str, full_name: &str) -> Result<(), AppError>;
     async fn verify_email_otp(&self, email: &str, otp_code: &str, otp_type: &str) -> Result<AuthSessionTokens, AppError>;
@@ -746,8 +850,10 @@ pub trait ResidentsRepository: Send + Sync {
     async fn get_profile_by_email(&self, email: &str) -> Result<Option<ResidentProfileRecord>, String>;
     async fn list_active_units(&self, profile_id: Uuid, today: NaiveDate) -> Result<Vec<ResidentUnitView>, String>;
     async fn get_active_unit(&self, profile_id: Uuid, unit_id: Uuid, today: NaiveDate) -> Result<Option<ResidentUnitView>, String>;
-    async fn upsert_device(&self, profile_id: Uuid, input: &DeviceInput, ip_masked: &str) -> Result<(), String>;
-    async fn is_device_revoked(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String>;
+    async fn cluster_exists(&self, slug: &str) -> Result<bool, String>;
+    async fn unit_has_active_owner(&self, unit_id: Uuid, today: NaiveDate) -> Result<bool, String>;
+    async fn upsert_device(&self, profile_id: Uuid, input: &DeviceInput, ip_masked: &str, session_id: Option<&str>) -> Result<(), String>;
+    async fn check_device_session(&self, profile_id: Uuid, device_id: Uuid, jwt_session_id: Option<&str>) -> Result<DeviceSessionStatus, String>;
     async fn list_active_devices(&self, profile_id: Uuid) -> Result<Vec<DeviceSessionView>, String>;
     async fn revoke_device(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String>;
     async fn revoke_all_devices_and_bump(&self, profile_id: Uuid, new_status: Option<&str>) -> Result<(), String>;
@@ -780,7 +886,7 @@ pub trait ResidentsRepository: Send + Sync {
 
     async fn create_deletion_request(&self, profile_id: Uuid, reason: Option<&str>) -> Result<DeletionRequestRecord, String>;
 
-    async fn find_pending_invitation_for_update(&self, email: &str) -> Result<Option<InvitationRecord>, String>;
+    async fn find_pending_invitations(&self, email: &str, unit_id: Option<Uuid>) -> Result<Vec<InvitationRecord>, String>;
     async fn increment_invitation_attempts(&self, invitation_id: Uuid) -> Result<i32, String>;
     async fn complete_activation_tx(
         &self,
@@ -818,11 +924,11 @@ pub trait ResidentsRepository: Send + Sync {
     ) -> Result<InvitationSummary, String>;
     async fn admin_list_invitations(&self, limit: i64) -> Result<Vec<InvitationSummary>, String>;
     async fn admin_revoke_invitation(&self, id: Uuid) -> Result<bool, String>;
-    async fn admin_list_occupancies(&self, profile_id: Option<Uuid>, limit: i64) -> Result<Vec<ResidentUnitView>, String>;
+    async fn admin_list_occupancies(&self, profile_id: Option<Uuid>, limit: i64) -> Result<Vec<AdminOccupancyView>, String>;
     async fn admin_create_occupancy(&self, admin_id: Uuid, req: &AdminCreateOccupancyRequest) -> Result<Uuid, String>;
-    async fn admin_update_occupancy(&self, admin_id: Uuid, occupancy_id: Uuid, req: &AdminUpdateOccupancyRequest) -> Result<bool, String>;
+    async fn admin_update_occupancy(&self, admin_id: Uuid, occupancy_id: Uuid, req: &AdminUpdateOccupancyRequest) -> Result<Option<Uuid>, String>;
     async fn admin_refresh_tier(&self, profile_id: Uuid, today: NaiveDate) -> Result<ResidentTier, String>;
 
     async fn append_audit(&self, event: &NewResidentAuditEvent) -> Result<(), String>;
-    async fn list_audit_logs(&self, limit: i64, before_created_at: Option<DateTime<Utc>>) -> Result<Vec<ResidentAuditEntry>, String>;
+    async fn list_audit_logs(&self, limit: i64, before_created_at: Option<DateTime<Utc>>, before_id: Option<Uuid>) -> Result<Vec<ResidentAuditEntry>, String>;
 }

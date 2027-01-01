@@ -1,11 +1,16 @@
-//! Axum HTTP router for `/api/v1/resident/*` (JSON Bearer only, zero cookies, `no-store`).
+//! Hardened Axum HTTP router for `/api/v1/resident/*`:
+//! - JSON Bearer only, zero cookies, `Cache-Control: no-store`
+//! - Mandatory registered `X-Device-Id` on all protected routes (blocks revocation bypass)
+//! - Case-insensitive `Bearer ` scheme parsing
+//! - `Retry-After` header on `429 Too Many Requests`
+//! - Optional empty body tolerated on `/auth/logout`
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{ConnectInfo, Extension, Path, Request, State};
-use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, PRAGMA};
+use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, PRAGMA, RETRY_AFTER};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -51,7 +56,6 @@ impl ResidentsState {
     }
 }
 
-/// Build the isolated `/resident` router (nested inside `/api/v1`).
 pub fn router(state: ResidentsState) -> Router {
     let public_auth = Router::new()
         .route("/auth/activate", post(activate_handler))
@@ -135,29 +139,54 @@ fn extract_request_id(headers: &HeaderMap) -> Option<String> {
 }
 
 fn extract_bearer(headers: &HeaderMap) -> Option<&str> {
-    headers
-        .get(AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|raw| raw.strip_prefix("Bearer "))
-        .map(str::trim)
-        .filter(|tok| !tok.is_empty())
+    let raw = headers.get(AUTHORIZATION)?.to_str().ok()?.trim();
+    let (scheme, token) = raw.split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("bearer") {
+        return None;
+    }
+    let tok = token.trim();
+    if tok.is_empty() { None } else { Some(tok) }
 }
 
-fn extract_device_id(headers: &HeaderMap) -> Option<Uuid> {
+fn extract_required_device_id(headers: &HeaderMap) -> Option<Uuid> {
     headers
         .get("x-device-id")
         .and_then(|v| v.to_str().ok())
         .and_then(|raw| Uuid::parse_str(raw.trim()).ok())
 }
 
-fn enforce_limit(limiter: &RateLimiter, key: &str) -> Result<(), AppError> {
-    if limiter.check(key) {
-        Ok(())
-    } else {
-        Err(AppError::TooManyRequests(
-            "Terlalu banyak permintaan. Silakan coba lagi sebentar lagi.".to_owned(),
-        ))
+fn rate_limited_response(retry_after_secs: u64) -> Response {
+    let mut res = AppError::TooManyRequests(format!(
+        "Terlalu banyak permintaan. Coba lagi dalam {retry_after_secs} detik."
+    ))
+    .into_response();
+    if let Ok(hv) = HeaderValue::from_str(&retry_after_secs.to_string()) {
+        res.headers_mut().insert(RETRY_AFTER, hv);
     }
+    res
+}
+
+fn enforce_limit(limiter: &RateLimiter, key: &str) -> Result<(), Response> {
+    match limiter.check_retry_after(key) {
+        Ok(()) => Ok(()),
+        Err(wait) => Err(rate_limited_response(wait.as_secs().max(1))),
+    }
+}
+
+fn map_err_with_retry(err: AppError) -> Response {
+    if let AppError::TooManyRequests(ref msg) = err {
+        let secs = msg
+            .split_whitespace()
+            .filter_map(|w| w.parse::<u64>().ok())
+            .next()
+            .unwrap_or(60);
+        let mut res = err.into_response();
+        if let Ok(hv) = HeaderValue::from_str(&secs.to_string()) {
+            res.headers_mut().insert(RETRY_AFTER, hv);
+        }
+        return res;
+    }
+    err.into_response()
 }
 
 async fn require_resident_mw(
@@ -169,7 +198,10 @@ async fn require_resident_mw(
         return AppError::Unauthorized("Token autentikasi penghuni diperlukan.".to_owned())
             .into_response();
     };
-    let device_id = extract_device_id(req.headers());
+    let Some(device_id) = extract_required_device_id(req.headers()) else {
+        return AppError::Unauthorized("Header X-Device-Id valid diperlukan.".to_owned())
+            .into_response();
+    };
     let principal = match state.service.authenticate(&token, device_id).await {
         Ok(p) => p,
         Err(err) => return err.into_response(),
@@ -187,14 +219,19 @@ async fn activate_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ActivateAccountRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("activate:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("activate:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
-        .activate(req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::CREATED, Json(res)))
+        .activate(req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(res) => (StatusCode::CREATED, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn register_handler(
@@ -202,14 +239,19 @@ async fn register_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<RegisterRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("register:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("register:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
         .register(req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::ACCEPTED, Json(res)))
+        .await
+    {
+        Ok(res) => (StatusCode::ACCEPTED, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn verify_otp_handler(
@@ -217,14 +259,19 @@ async fn verify_otp_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<VerifyOtpRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_login_limiter, &format!("verify:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_login_limiter, &format!("verify:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
-        .verify_otp(req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::OK, Json(res)))
+        .verify_otp(req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn resend_otp_handler(
@@ -232,11 +279,15 @@ async fn resend_otp_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ResendOtpRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, _) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("resend:{ip_key}"))?;
-    let res = state.service.resend_otp(req).await?;
-    Ok((StatusCode::ACCEPTED, Json(res)))
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("resend:{ip_key}")) {
+        return r;
+    }
+    match state.service.resend_otp(req).await {
+        Ok(res) => (StatusCode::ACCEPTED, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn login_handler(
@@ -244,14 +295,19 @@ async fn login_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ResidentLoginRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_login_limiter, &format!("login:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_login_limiter, &format!("login:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
         .login(req, &ip_key, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::OK, Json(res)))
+        .await
+    {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn refresh_handler(
@@ -259,11 +315,15 @@ async fn refresh_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ResidentRefreshRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, _) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.api_limiter, &format!("refresh:{ip_key}"))?;
-    let res = state.service.refresh(req).await?;
-    Ok((StatusCode::OK, Json(res)))
+    if let Err(r) = enforce_limit(&state.api_limiter, &format!("refresh:{ip_key}")) {
+        return r;
+    }
+    match state.service.refresh(req).await {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn forgot_password_handler(
@@ -271,14 +331,19 @@ async fn forgot_password_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ForgotPasswordRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("forgot:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("forgot:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
         .forgot_password(req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::OK, Json(res)))
+        .await
+    {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn reset_password_handler(
@@ -286,14 +351,19 @@ async fn reset_password_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ResetPasswordRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("reset:{ip_key}"))?;
-    let res = state
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("reset:{ip_key}")) {
+        return r;
+    }
+    match state
         .service
-        .reset_password(req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::OK, Json(res)))
+        .reset_password(req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn logout_handler(
@@ -302,12 +372,21 @@ async fn logout_handler(
     Extension(token): Extension<BearerTokenExt>,
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
-    Json(req): Json<ResidentLogoutRequest>,
+    req: Option<Json<ResidentLogoutRequest>>,
 ) -> Result<impl IntoResponse, AppError> {
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
+    let payload = req
+        .map(|Json(p)| p)
+        .unwrap_or(ResidentLogoutRequest { device_id: None });
     state
         .service
-        .logout(&principal, &token.0, req, &ip_masked, extract_request_id(&headers))
+        .logout(
+            &principal,
+            &token.0,
+            payload,
+            &ip_masked,
+            extract_request_id(&headers),
+        )
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -315,15 +394,25 @@ async fn logout_handler(
 async fn logout_all_handler(
     State(state): State<ResidentsState>,
     Extension(principal): Extension<ResidentPrincipal>,
+    Extension(token): Extension<BearerTokenExt>,
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("logout_all:{}", principal.profile_id),
+    ) {
+        return r;
+    }
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    state
+    match state
         .service
-        .logout_all(&principal, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok(StatusCode::NO_CONTENT)
+        .logout_all(&principal, &token.0, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn me_handler(
@@ -356,15 +445,19 @@ async fn change_password_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<ChangePasswordRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
     let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("pw:{ip_key}"))?;
-    Ok(Json(
-        state
-            .service
-            .change_password(&principal, req, &ip_masked, extract_request_id(&headers))
-            .await?,
-    ))
+    if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("pw:{}", principal.profile_id)) {
+        return r;
+    }
+    match state
+        .service
+        .change_password(&principal, req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(res) => Json(res).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn list_sessions_handler(
@@ -428,13 +521,22 @@ async fn create_unit_claim_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<CreateUnitClaimRequest>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("claim:{}", principal.profile_id),
+    ) {
+        return r;
+    }
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    let claim = state
+    match state
         .service
         .create_unit_claim(&principal, req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::CREATED, Json(claim)))
+        .await
+    {
+        Ok(claim) => (StatusCode::CREATED, Json(claim)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn list_identity_requests_handler(
@@ -452,14 +554,22 @@ async fn create_identity_request_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<CreateIdentityChangeRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    enforce_limit(&state.auth_strict_limiter, &format!("idreq:{ip_key}"))?;
-    let created = state
+) -> Response {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("idreq:{}", principal.profile_id),
+    ) {
+        return r;
+    }
+    let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
+    match state
         .service
         .create_identity_request(&principal, req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::CREATED, Json(created)))
+        .await
+    {
+        Ok(created) => (StatusCode::CREATED, Json(created)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn export_data_handler(
@@ -467,14 +577,22 @@ async fn export_data_handler(
     Extension(principal): Extension<ResidentPrincipal>,
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Response {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("export:{}", principal.profile_id),
+    ) {
+        return r;
+    }
     let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    Ok(Json(
-        state
-            .service
-            .export_my_data(&principal, &ip_masked, extract_request_id(&headers))
-            .await?,
-    ))
+    match state
+        .service
+        .export_my_data(&principal, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(data) => Json(data).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }
 
 async fn deletion_request_handler(
@@ -483,11 +601,20 @@ async fn deletion_request_handler(
     headers: HeaderMap,
     addr: Option<Extension<ConnectInfo<SocketAddr>>>,
     Json(req): Json<CreateDeletionRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    let (_, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
-    let record = state
+) -> Response {
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("del:{}", principal.profile_id),
+    ) {
+        return r;
+    }
+    let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
+    match state
         .service
-        .request_deletion(&principal, req, &ip_masked, extract_request_id(&headers))
-        .await?;
-    Ok((StatusCode::ACCEPTED, Json(record)))
+        .request_deletion(&principal, req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(record) => (StatusCode::ACCEPTED, Json(record)).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
 }

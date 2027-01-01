@@ -7,11 +7,11 @@ use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
 use crate::domain::{
-    AdminCreateOccupancyRequest, AdminUpdateOccupancyRequest, ConsentEvidence,
-    CreateUnitClaimRequest, DeletionRequestRecord, DeviceInput, DeviceSessionView,
-    IdentityChangeRecord, InvitationRecord, InvitationSummary, NewResidentAuditEvent,
-    ResidentAuditEntry, ResidentPreferences, ResidentProfileRecord, ResidentTier,
-    ResidentUnitView, ResidentsRepository, UnitClaimRecord, UpdateDeviceTokenRequest,
+    AdminCreateOccupancyRequest, AdminOccupancyView, AdminUpdateOccupancyRequest, ConsentEvidence,
+    CreateUnitClaimRequest, DeletionRequestRecord, DeviceInput, DeviceSessionStatus,
+    DeviceSessionView, IdentityChangeRecord, InvitationRecord, InvitationSummary,
+    NewResidentAuditEvent, ResidentAuditEntry, ResidentPreferences, ResidentProfileRecord,
+    ResidentTier, ResidentUnitView, ResidentsRepository, UnitClaimRecord, UpdateDeviceTokenRequest,
     UpdatePreferencesRequest,
 };
 
@@ -203,11 +203,40 @@ impl ResidentsRepository for PgResidentsRepository {
         Ok(row.as_ref().map(Self::map_unit_view))
     }
 
+    async fn cluster_exists(&self, slug: &str) -> Result<bool, String> {
+        let exists: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM residents.clusters WHERE slug = $1 AND is_active = TRUE",
+        )
+        .bind(slug)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(exists.is_some())
+    }
+
+    async fn unit_has_active_owner(&self, unit_id: Uuid, today: NaiveDate) -> Result<bool, String> {
+        let exists: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM residents.occupancies
+             WHERE unit_id = $1
+               AND relation = 'owner'
+               AND status = 'active'
+               AND valid_from <= $2
+               AND (valid_to IS NULL OR valid_to >= $2)",
+        )
+        .bind(unit_id)
+        .bind(today)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(exists.is_some())
+    }
+
     async fn upsert_device(
         &self,
         profile_id: Uuid,
         input: &DeviceInput,
         ip_masked: &str,
+        session_id: Option<&str>,
     ) -> Result<(), String> {
         let device_name = input
             .device_name
@@ -216,16 +245,29 @@ impl ResidentsRepository for PgResidentsRepository {
             .filter(|s| !s.is_empty())
             .unwrap_or("Perangkat MyTKI");
         let name_bounded: String = device_name.chars().take(120).collect();
+        let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
+        if let Some(tok) = input.fcm_token.as_deref() {
+            sqlx::query(
+                "UPDATE residents.devices SET fcm_token = NULL
+                 WHERE fcm_token = $1 AND profile_id <> $2",
+            )
+            .bind(tok)
+            .bind(profile_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
+        }
         sqlx::query(
             "INSERT INTO residents.devices
-                (profile_id, device_id, device_name, platform, app_version, fcm_token, last_ip_masked, last_seen_at, revoked_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NULL)
+                (profile_id, device_id, device_name, platform, app_version, fcm_token, last_ip_masked, session_id, last_seen_at, revoked_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NULL)
              ON CONFLICT (profile_id, device_id) DO UPDATE SET
                 device_name = EXCLUDED.device_name,
                 platform = EXCLUDED.platform,
                 app_version = EXCLUDED.app_version,
                 fcm_token = COALESCE(EXCLUDED.fcm_token, residents.devices.fcm_token),
                 last_ip_masked = EXCLUDED.last_ip_masked,
+                session_id = COALESCE(EXCLUDED.session_id, residents.devices.session_id),
                 last_seen_at = NOW(),
                 revoked_at = NULL",
         )
@@ -236,22 +278,43 @@ impl ResidentsRepository for PgResidentsRepository {
         .bind(input.app_version.as_deref())
         .bind(input.fcm_token.as_deref())
         .bind(ip_masked)
-        .execute(&self.pool)
+        .bind(session_id)
+        .execute(&mut *tx)
         .await
         .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
         Ok(())
     }
 
-    async fn is_device_revoked(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String> {
-        let revoked: Option<Option<DateTime<Utc>>> = sqlx::query_scalar(
-            "SELECT revoked_at FROM residents.devices WHERE profile_id = $1 AND device_id = $2",
+    async fn check_device_session(
+        &self,
+        profile_id: Uuid,
+        device_id: Uuid,
+        jwt_session_id: Option<&str>,
+    ) -> Result<DeviceSessionStatus, String> {
+        let row = sqlx::query(
+            "SELECT revoked_at, session_id FROM residents.devices
+             WHERE profile_id = $1 AND device_id = $2",
         )
         .bind(profile_id)
         .bind(device_id)
         .fetch_optional(&self.pool)
         .await
         .map_err(|e| e.to_string())?;
-        Ok(matches!(revoked, Some(Some(_))))
+        let Some(r) = row else {
+            return Ok(DeviceSessionStatus::Missing);
+        };
+        let revoked_at: Option<DateTime<Utc>> = r.get("revoked_at");
+        if revoked_at.is_some() {
+            return Ok(DeviceSessionStatus::Revoked);
+        }
+        let stored_sid: Option<String> = r.get("session_id");
+        if let (Some(stored), Some(presented)) = (stored_sid.as_deref(), jwt_session_id) {
+            if stored != presented {
+                return Ok(DeviceSessionStatus::SessionMismatch);
+            }
+        }
+        Ok(DeviceSessionStatus::Active)
     }
 
     async fn list_active_devices(&self, profile_id: Uuid) -> Result<Vec<DeviceSessionView>, String> {
@@ -283,7 +346,7 @@ impl ResidentsRepository for PgResidentsRepository {
     async fn revoke_device(&self, profile_id: Uuid, device_id: Uuid) -> Result<bool, String> {
         let res = sqlx::query(
             "UPDATE residents.devices
-             SET revoked_at = NOW(), fcm_token = NULL
+             SET revoked_at = NOW(), fcm_token = NULL, session_id = NULL
              WHERE profile_id = $1 AND device_id = $2 AND revoked_at IS NULL",
         )
         .bind(profile_id)
@@ -301,7 +364,7 @@ impl ResidentsRepository for PgResidentsRepository {
     ) -> Result<(), String> {
         let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
         sqlx::query(
-            "UPDATE residents.devices SET revoked_at = NOW(), fcm_token = NULL
+            "UPDATE residents.devices SET revoked_at = NOW(), fcm_token = NULL, session_id = NULL
              WHERE profile_id = $1 AND revoked_at IS NULL",
         )
         .bind(profile_id)
@@ -311,7 +374,7 @@ impl ResidentsRepository for PgResidentsRepository {
 
         if let Some(status) = new_status {
             sqlx::query(
-                "UPDATE residents.profiles SET token_revoked_before = NOW(), status = $2
+                "UPDATE residents.profiles SET token_revoked_before = date_trunc('second', NOW()), status = $2
                  WHERE id = $1",
             )
             .bind(profile_id)
@@ -320,7 +383,10 @@ impl ResidentsRepository for PgResidentsRepository {
             .await
             .map_err(|e| e.to_string())?;
         } else {
-            sqlx::query("UPDATE residents.profiles SET token_revoked_before = NOW() WHERE id = $1")
+            sqlx::query(
+                "UPDATE residents.profiles SET token_revoked_before = date_trunc('second', NOW())
+                 WHERE id = $1",
+            )
                 .bind(profile_id)
                 .execute(&mut *tx)
                 .await
@@ -335,6 +401,18 @@ impl ResidentsRepository for PgResidentsRepository {
         profile_id: Uuid,
         req: &UpdateDeviceTokenRequest,
     ) -> Result<bool, String> {
+        let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
+        if let Some(tok) = req.fcm_token.as_deref() {
+            sqlx::query(
+                "UPDATE residents.devices SET fcm_token = NULL
+                 WHERE fcm_token = $1 AND profile_id <> $2",
+            )
+            .bind(tok)
+            .bind(profile_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
+        }
         let res = sqlx::query(
             "UPDATE residents.devices
              SET fcm_token = $3,
@@ -346,9 +424,10 @@ impl ResidentsRepository for PgResidentsRepository {
         .bind(req.device_id)
         .bind(req.fcm_token.as_deref())
         .bind(req.app_version.as_deref())
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(|e| e.to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
         Ok(res.rows_affected() > 0)
     }
 
@@ -717,40 +796,45 @@ impl ResidentsRepository for PgResidentsRepository {
         })
     }
 
-    async fn find_pending_invitation_for_update(
+    async fn find_pending_invitations(
         &self,
         email: &str,
-    ) -> Result<Option<InvitationRecord>, String> {
-        let row = sqlx::query(
+        unit_id: Option<Uuid>,
+    ) -> Result<Vec<InvitationRecord>, String> {
+        let rows = sqlx::query(
             "SELECT id, email, full_name, phone_e164, unit_id, relation, valid_from, valid_to,
                     code_hash, attempts, max_attempts, expires_at, accepted_at, revoked_at
              FROM residents.invitations
              WHERE LOWER(email) = LOWER($1)
+               AND ($2::UUID IS NULL OR unit_id = $2)
                AND accepted_at IS NULL
                AND revoked_at IS NULL
-             ORDER BY created_at DESC
-             LIMIT 1",
+             ORDER BY created_at DESC",
         )
         .bind(email)
-        .fetch_optional(&self.pool)
+        .bind(unit_id)
+        .fetch_all(&self.pool)
         .await
         .map_err(|e| e.to_string())?;
-        Ok(row.map(|r| InvitationRecord {
-            id: r.get("id"),
-            email: r.get("email"),
-            full_name: r.get("full_name"),
-            phone_e164: r.get("phone_e164"),
-            unit_id: r.get("unit_id"),
-            relation: r.get("relation"),
-            valid_from: r.get("valid_from"),
-            valid_to: r.get("valid_to"),
-            code_hash: r.get("code_hash"),
-            attempts: r.get("attempts"),
-            max_attempts: r.get("max_attempts"),
-            expires_at: r.get("expires_at"),
-            accepted_at: r.get("accepted_at"),
-            revoked_at: r.get("revoked_at"),
-        }))
+        Ok(rows
+            .into_iter()
+            .map(|r| InvitationRecord {
+                id: r.get("id"),
+                email: r.get("email"),
+                full_name: r.get("full_name"),
+                phone_e164: r.get("phone_e164"),
+                unit_id: r.get("unit_id"),
+                relation: r.get("relation"),
+                valid_from: r.get("valid_from"),
+                valid_to: r.get("valid_to"),
+                code_hash: r.get("code_hash"),
+                attempts: r.get("attempts"),
+                max_attempts: r.get("max_attempts"),
+                expires_at: r.get("expires_at"),
+                accepted_at: r.get("accepted_at"),
+                revoked_at: r.get("revoked_at"),
+            })
+            .collect())
     }
 
     async fn increment_invitation_attempts(&self, invitation_id: Uuid) -> Result<i32, String> {
@@ -967,13 +1051,15 @@ impl ResidentsRepository for PgResidentsRepository {
         &self,
         profile_id: Option<Uuid>,
         limit: i64,
-    ) -> Result<Vec<ResidentUnitView>, String> {
+    ) -> Result<Vec<AdminOccupancyView>, String> {
         let rows = sqlx::query(
-            "SELECT o.id AS occupancy_id, u.id AS unit_id, u.official_unit_code,
+            "SELECT o.id AS occupancy_id, p.id AS profile_id, p.full_name, p.email,
+                    u.id AS unit_id, u.official_unit_code,
                     c.slug AS cluster_slug, c.name AS cluster_name,
                     u.block, u.house_number, u.unit_label,
                     o.relation, o.valid_from, o.valid_to, o.status
              FROM residents.occupancies o
+             INNER JOIN residents.profiles p ON p.id = o.profile_id
              INNER JOIN residents.units u ON u.id = o.unit_id
              INNER JOIN residents.clusters c ON c.id = u.cluster_id
              WHERE ($1::UUID IS NULL OR o.profile_id = $1)
@@ -985,7 +1071,26 @@ impl ResidentsRepository for PgResidentsRepository {
         .fetch_all(&self.pool)
         .await
         .map_err(|e| e.to_string())?;
-        Ok(rows.iter().map(Self::map_unit_view).collect())
+        Ok(rows
+            .iter()
+            .map(|row| AdminOccupancyView {
+                occupancy_id: row.get("occupancy_id"),
+                profile_id: row.get("profile_id"),
+                full_name: row.get("full_name"),
+                email: row.get("email"),
+                unit_id: row.get("unit_id"),
+                official_unit_code: row.get("official_unit_code"),
+                cluster_slug: row.get("cluster_slug"),
+                cluster_name: row.get("cluster_name"),
+                block: row.get("block"),
+                house_number: row.get("house_number"),
+                unit_label: row.get("unit_label"),
+                relation: row.get("relation"),
+                valid_from: row.get("valid_from"),
+                valid_to: row.get("valid_to"),
+                status: row.get("status"),
+            })
+            .collect())
     }
 
     async fn admin_create_occupancy(
@@ -1016,25 +1121,28 @@ impl ResidentsRepository for PgResidentsRepository {
         admin_id: Uuid,
         occupancy_id: Uuid,
         req: &AdminUpdateOccupancyRequest,
-    ) -> Result<bool, String> {
-        let res = sqlx::query(
+    ) -> Result<Option<Uuid>, String> {
+        let clear_vt = req.clear_valid_to.unwrap_or(false);
+        let profile_id: Option<Uuid> = sqlx::query_scalar(
             "UPDATE residents.occupancies
              SET status = COALESCE($2, status),
-                 valid_to = COALESCE($3, valid_to),
-                 revoke_reason = COALESCE($4, revoke_reason),
-                 revoked_by = CASE WHEN $2 = 'revoked' THEN $5 ELSE revoked_by END,
-                 revoked_at = CASE WHEN $2 = 'revoked' THEN NOW() ELSE revoked_at END
-             WHERE id = $1",
+                 valid_to = CASE WHEN $3 THEN NULL ELSE COALESCE($4, valid_to) END,
+                 revoke_reason = CASE WHEN $2 = 'active' THEN NULL ELSE COALESCE($5, revoke_reason) END,
+                 revoked_by = CASE WHEN $2 = 'revoked' THEN $6 WHEN $2 = 'active' THEN NULL ELSE revoked_by END,
+                 revoked_at = CASE WHEN $2 = 'revoked' THEN NOW() WHEN $2 = 'active' THEN NULL ELSE revoked_at END
+             WHERE id = $1
+             RETURNING profile_id",
         )
         .bind(occupancy_id)
         .bind(req.status.as_deref())
+        .bind(clear_vt)
         .bind(req.valid_to)
         .bind(req.revoke_reason.as_deref())
         .bind(admin_id)
-        .execute(&self.pool)
+        .fetch_optional(&self.pool)
         .await
         .map_err(|e| e.to_string())?;
-        Ok(res.rows_affected() > 0)
+        Ok(profile_id)
     }
 
     async fn admin_refresh_tier(
@@ -1043,9 +1151,13 @@ impl ResidentsRepository for PgResidentsRepository {
         today: NaiveDate,
     ) -> Result<ResidentTier, String> {
         let count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM residents.occupancies
-             WHERE profile_id = $1 AND status = 'active'
-               AND valid_from <= $2 AND (valid_to IS NULL OR valid_to >= $2)",
+            "SELECT COUNT(*) FROM residents.occupancies o
+             INNER JOIN residents.units u ON u.id = o.unit_id
+             WHERE o.profile_id = $1
+               AND o.status = 'active'
+               AND o.valid_from <= $2
+               AND (o.valid_to IS NULL OR o.valid_to >= $2)
+               AND u.is_active = TRUE",
         )
         .bind(profile_id)
         .bind(today)
@@ -1090,15 +1202,21 @@ impl ResidentsRepository for PgResidentsRepository {
         &self,
         limit: i64,
         before_created_at: Option<DateTime<Utc>>,
+        before_id: Option<Uuid>,
     ) -> Result<Vec<ResidentAuditEntry>, String> {
         let rows = sqlx::query(
             "SELECT id, actor_id, actor_kind, action, resource_type, resource_id, summary, ip_masked, request_id, created_at
              FROM residents_audit.logs
-             WHERE ($1::TIMESTAMPTZ IS NULL OR created_at < $1)
+             WHERE (
+                 $1::TIMESTAMPTZ IS NULL
+                 OR created_at < $1
+                 OR (created_at = $1 AND ($2::UUID IS NULL OR id < $2))
+             )
              ORDER BY created_at DESC, id DESC
-             LIMIT $2",
+             LIMIT $3",
         )
         .bind(before_created_at)
+        .bind(before_id)
         .bind(limit)
         .fetch_all(&self.pool)
         .await
