@@ -706,6 +706,7 @@ async fn setup_harness(
         inquiries,
         media,
         models3d,
+        residents: None,
     });
     TestHarness {
         app,
@@ -1592,6 +1593,7 @@ async fn production_mode_hides_api_docs_and_sets_hsts() {
         inquiries,
         media,
         models3d,
+        residents: None,
     });
 
     for doc_path in ["/api/docs", "/api-docs/openapi.json"] {

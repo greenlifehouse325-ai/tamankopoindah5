@@ -1,0 +1,444 @@
+//! Supabase Auth (GoTrue) REST BFF client.
+//! Supports BOTH modern `sb_publishable_*` / `sb_secret_*` API keys (sent strictly in `apikey`
+//! header, never in `Authorization: Bearer`) and legacy JWT-based `anon` / `service_role` keys.
+
+use std::time::Duration;
+
+use async_trait::async_trait;
+use http::header::{AUTHORIZATION, CONTENT_TYPE};
+use serde::Deserialize;
+use serde_json::json;
+use tki_http_common::AppError;
+use uuid::Uuid;
+
+use crate::domain::{AuthSessionTokens, IdentityProvider};
+
+const MAX_RESPONSE_BYTES: usize = 256 * 1024;
+
+#[derive(Clone)]
+pub struct SupabaseAuthClient {
+    base_url: String,
+    publishable_key: String,
+    secret_key: String,
+    client: reqwest::Client,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoTrueUser {
+    id: Uuid,
+    email: Option<String>,
+    email_confirmed_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoTrueTokenResponse {
+    access_token: String,
+    refresh_token: String,
+    expires_in: u64,
+    user: GoTrueUser,
+}
+
+impl SupabaseAuthClient {
+    pub fn new(
+        supabase_url: String,
+        publishable_key: String,
+        secret_key: String,
+        http_timeout_secs: u64,
+    ) -> Result<Self, String> {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(http_timeout_secs))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|e| format!("gagal membangun HTTP client Supabase Auth: {e}"))?;
+
+        Ok(Self {
+            base_url: supabase_url.trim_end_matches('/').to_owned(),
+            publishable_key,
+            secret_key,
+            client,
+        })
+    }
+
+    fn apply_secret_headers(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        let req = req.header("apikey", &self.secret_key);
+        // Legacy JWT `service_role` keys start with `eyJ`; modern `sb_secret_*` keys MUST NOT
+        // be sent in `Authorization: Bearer`.
+        if self.secret_key.starts_with("eyJ") {
+            req.header(AUTHORIZATION, format!("Bearer {}", self.secret_key))
+        } else {
+            req
+        }
+    }
+
+    fn apply_publishable_headers(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        req.header("apikey", &self.publishable_key)
+    }
+
+    async fn read_bounded(resp: reqwest::Response) -> Result<bytes::Bytes, AppError> {
+        if resp
+            .content_length()
+            .is_some_and(|len| len as usize > MAX_RESPONSE_BYTES)
+        {
+            return Err(AppError::ServiceUnavailable(
+                "Respons layanan autentikasi tidak valid.".to_owned(),
+            ));
+        }
+        let body = resp.bytes().await.map_err(|e| {
+            tracing::warn!(error = %e, "gagal membaca respons Supabase Auth");
+            AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+        })?;
+        if body.len() > MAX_RESPONSE_BYTES {
+            return Err(AppError::ServiceUnavailable(
+                "Respons layanan autentikasi tidak valid.".to_owned(),
+            ));
+        }
+        Ok(body)
+    }
+
+    fn parse_tokens(body: &[u8]) -> Result<AuthSessionTokens, AppError> {
+        let parsed: GoTrueTokenResponse = serde_json::from_slice(body).map_err(|_| {
+            AppError::ServiceUnavailable("Respons sesi autentikasi tidak lengkap.".to_owned())
+        })?;
+        let email = parsed.user.email.unwrap_or_default().to_ascii_lowercase();
+        Ok(AuthSessionTokens {
+            access_token: parsed.access_token,
+            refresh_token: parsed.refresh_token,
+            expires_in: parsed.expires_in,
+            user_id: parsed.user.id,
+            email,
+            email_confirmed: parsed.user.email_confirmed_at.is_some(),
+        })
+    }
+
+    fn map_auth_error(status: reqwest::StatusCode, fallback_401: &str) -> AppError {
+        if status.as_u16() == 429 {
+            return AppError::TooManyRequests(
+                "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
+            );
+        }
+        if status.is_server_error() {
+            return AppError::ServiceUnavailable(
+                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
+            );
+        }
+        AppError::Unauthorized(fallback_401.to_owned())
+    }
+}
+
+#[async_trait]
+impl IdentityProvider for SupabaseAuthClient {
+    async fn admin_create_confirmed_user(
+        &self,
+        email: &str,
+        password: &str,
+        full_name: &str,
+    ) -> Result<Uuid, AppError> {
+        let url = format!("{}/auth/v1/admin/users", self.base_url);
+        let payload = json!({
+            "email": email,
+            "password": password,
+            "email_confirm": true,
+            "user_metadata": {
+                "full_name": full_name
+            },
+            "app_metadata": {
+                "account_type": "resident"
+            }
+        });
+        let resp = self
+            .apply_secret_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_create_confirmed_user network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        let status = resp.status();
+        let body = Self::read_bounded(resp).await?;
+        if status.as_u16() == 422 {
+            return Err(AppError::Conflict(
+                "Akun untuk email ini sudah terdaftar.".to_owned(),
+            ));
+        }
+        if !status.is_success() {
+            tracing::warn!(%status, "admin_create_confirmed_user failed");
+            return Err(AppError::ServiceUnavailable(
+                "Gagal membuat akun autentikasi.".to_owned(),
+            ));
+        }
+        let user: GoTrueUser = serde_json::from_slice(&body).map_err(|_| {
+            AppError::ServiceUnavailable("Respons pembuatan akun tidak valid.".to_owned())
+        })?;
+        Ok(user.id)
+    }
+
+    async fn admin_delete_user(&self, user_id: Uuid) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
+        let resp = self
+            .apply_secret_headers(self.client.delete(url))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_delete_user network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() && resp.status().as_u16() != 404 {
+            tracing::warn!(status = %resp.status(), "admin_delete_user failed");
+            return Err(AppError::ServiceUnavailable(
+                "Gagal membersihkan akun autentikasi.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn admin_ban_user(&self, user_id: Uuid, duration: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
+        let resp = self
+            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "ban_duration": duration }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_ban_user network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() {
+            tracing::warn!(status = %resp.status(), "admin_ban_user failed");
+            return Err(AppError::ServiceUnavailable(
+                "Gagal menonaktifkan sesi autentikasi.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn admin_update_email(&self, user_id: Uuid, new_email: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
+        let resp = self
+            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "email": new_email, "email_confirm": true }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_update_email network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() {
+            return Err(AppError::Conflict(
+                "Email baru tidak dapat digunakan atau sudah terdaftar.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn admin_update_password(&self, user_id: Uuid, new_password: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/admin/users/{user_id}", self.base_url);
+        let resp = self
+            .apply_secret_headers(self.client.put(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "password": new_password }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_update_password network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() {
+            tracing::warn!(status = %resp.status(), "admin_update_password failed");
+            return Err(AppError::ServiceUnavailable(
+                "Gagal memperbarui kata sandi.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn admin_logout_global(&self, user_id: Uuid) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/admin/users/{user_id}/logout", self.base_url);
+        let resp = self
+            .apply_secret_headers(self.client.post(url))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "admin_logout_global network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() && resp.status().as_u16() != 404 {
+            tracing::warn!(status = %resp.status(), "admin_logout_global failed");
+        }
+        Ok(())
+    }
+
+    async fn sign_up(&self, email: &str, password: &str, full_name: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/signup", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({
+                "email": email,
+                "password": password,
+                "data": { "full_name": full_name }
+            }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "sign_up network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        let status = resp.status();
+        // Intentionally suppress duplicate-email distinctions to uphold anti-enumeration.
+        if status.is_server_error() {
+            return Err(AppError::ServiceUnavailable(
+                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
+            ));
+        }
+        if status.as_u16() == 429 {
+            return Err(AppError::TooManyRequests(
+                "Terlalu banyak percobaan. Silakan tunggu sebentar.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn verify_email_otp(
+        &self,
+        email: &str,
+        otp_code: &str,
+        otp_type: &str,
+    ) -> Result<AuthSessionTokens, AppError> {
+        let url = format!("{}/auth/v1/verify", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({
+                "email": email,
+                "token": otp_code,
+                "type": otp_type
+            }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "verify_email_otp network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        let status = resp.status();
+        let body = Self::read_bounded(resp).await?;
+        if !status.is_success() {
+            return Err(Self::map_auth_error(
+                status,
+                "Kode verifikasi tidak valid atau sudah kedaluwarsa.",
+            ));
+        }
+        Self::parse_tokens(&body)
+    }
+
+    async fn resend_signup_otp(&self, email: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/resend", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({
+                "email": email,
+                "type": "signup"
+            }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "resend_signup_otp network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if resp.status().is_server_error() {
+            return Err(AppError::ServiceUnavailable(
+                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
+            ));
+        }
+        if resp.status().as_u16() == 429 {
+            return Err(AppError::TooManyRequests(
+                "Silakan tunggu sebelum meminta kode baru.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn sign_in_with_password(
+        &self,
+        email: &str,
+        password: &str,
+    ) -> Result<AuthSessionTokens, AppError> {
+        let url = format!("{}/auth/v1/token?grant_type=password", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "email": email, "password": password }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "sign_in_with_password network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        let status = resp.status();
+        let body = Self::read_bounded(resp).await?;
+        if !status.is_success() {
+            return Err(Self::map_auth_error(
+                status,
+                "Email atau kata sandi tidak sesuai.",
+            ));
+        }
+        Self::parse_tokens(&body)
+    }
+
+    async fn refresh_session(&self, refresh_token: &str) -> Result<AuthSessionTokens, AppError> {
+        let url = format!("{}/auth/v1/token?grant_type=refresh_token", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "refresh_token": refresh_token }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "refresh_session network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        let status = resp.status();
+        let body = Self::read_bounded(resp).await?;
+        if !status.is_success() {
+            return Err(Self::map_auth_error(
+                status,
+                "Sesi berakhir. Silakan masuk kembali.",
+            ));
+        }
+        Self::parse_tokens(&body)
+    }
+
+    async fn send_password_recovery(&self, email: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/recover", self.base_url);
+        let resp = self
+            .apply_publishable_headers(self.client.post(url).header(CONTENT_TYPE, "application/json"))
+            .json(&json!({ "email": email }))
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "send_password_recovery network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if resp.status().is_server_error() {
+            return Err(AppError::ServiceUnavailable(
+                "Layanan autentikasi sedang gangguan sementara.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn sign_out_local(&self, access_token: &str) -> Result<(), AppError> {
+        let url = format!("{}/auth/v1/logout?scope=local", self.base_url);
+        let resp = self
+            .apply_publishable_headers(
+                self.client
+                    .post(url)
+                    .header(AUTHORIZATION, format!("Bearer {access_token}")),
+            )
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::warn!(error = %e, "sign_out_local network error");
+                AppError::ServiceUnavailable("Layanan autentikasi sedang sibuk.".to_owned())
+            })?;
+        if !resp.status().is_success() && resp.status().as_u16() != 401 {
+            tracing::warn!(status = %resp.status(), "sign_out_local returned non-success");
+        }
+        Ok(())
+    }
+}

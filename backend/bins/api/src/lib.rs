@@ -33,6 +33,12 @@ use tki_inquiries::{
 };
 use tki_media::{MediaService, MediaState};
 use tki_models3d::{AssetExistsLookup, Models3dService, Models3dState};
+use tki_residents::{
+    AdminCreateInvitationRequest, AdminCreateInvitationResponse, AdminCreateOccupancyRequest,
+    AdminReviewClaimRequest, AdminReviewIdentityRequest, AdminSuspendRequest,
+    AdminUpdateOccupancyRequest, IdentityChangeRecord, InvitationSummary, ResidentAuditEntry,
+    ResidentUnitView, ResidentsService, ResidentsState, UnitClaimRecord,
+};
 use tki_storage::ObjectStorage;
 use tower::ServiceBuilder;
 use tower_http::compression::CompressionLayer;
@@ -97,6 +103,7 @@ pub struct AppDeps {
     pub inquiries: InquiriesService,
     pub media: MediaService,
     pub models3d: Models3dService,
+    pub residents: Option<ResidentsService>,
 }
 
 #[derive(Clone)]
@@ -283,21 +290,37 @@ pub fn build_app(deps: AppDeps) -> Router {
         });
     }
 
-    let admin_v1 = Router::new()
+    let mut admin_v1 = Router::new()
         .merge(tki_content::admin_router(content_state.clone()))
         .merge(tki_inquiries::admin_router(inquiries_state.clone()))
         .merge(tki_media::admin_router(media_state.clone()))
         .merge(tki_models3d::admin_router(models3d_state.clone()))
-        .merge(admin_extra)
-        .layer(SetResponseHeaderLayer::overriding(
-            CACHE_CONTROL,
-            HeaderValue::from_static("no-store"),
-        ));
+        .merge(admin_extra);
 
-    let v1_json = Router::new()
+    let mut v1_json = Router::new()
         .nest("/auth", tki_iam::presentation::router(auth_state))
-        .nest("/admin", admin_v1)
         .merge(tki_models3d::public_router(models3d_state));
+
+    if let Some(residents_svc) = deps.residents.clone() {
+        let residents_state = ResidentsState::new(
+            residents_svc.clone(),
+            deps.config.trust_proxy,
+            Arc::from(deps.config.trust_proxy_header.as_str()),
+        );
+        v1_json = v1_json.nest("/resident", tki_residents::router(residents_state));
+        let res_admin_state = ResidentAdminState {
+            iam: deps.iam.clone(),
+            residents: residents_svc,
+        };
+        admin_v1 = admin_v1.nest("/residents", resident_admin_router(res_admin_state));
+    }
+
+    let admin_v1 = admin_v1.layer(SetResponseHeaderLayer::overriding(
+        CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    ));
+
+    let v1_json = v1_json.nest("/admin", admin_v1);
 
     let proxy_header: Arc<str> = Arc::from(deps.config.trust_proxy_header.as_str());
     let global_limiter = RateLimitState {
@@ -1139,4 +1162,255 @@ async fn openapi_json_handler() -> Json<utoipa::openapi::OpenApi> {
 
 async fn json_not_found_handler() -> impl IntoResponse {
     AppError::NotFound("Rute tidak ditemukan.".to_owned())
+}
+
+// ---------- Isolated MyTKI Resident Admin Bridge (uses `tki-iam` RBAC, 0 changes to `iam`) ----------
+
+#[derive(Clone)]
+struct ResidentAdminState {
+    iam: IamService,
+    residents: ResidentsService,
+}
+
+#[derive(Debug, Deserialize)]
+struct ResidentAdminListQuery {
+    status: Option<String>,
+    limit: Option<i64>,
+    profile_id: Option<uuid::Uuid>,
+    before: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+fn resident_admin_router(state: ResidentAdminState) -> Router {
+    Router::new()
+        .route(
+            "/invitations",
+            get(admin_list_invitations_handler).post(admin_create_invitation_handler),
+        )
+        .route(
+            "/invitations/{id}",
+            axum::routing::delete(admin_revoke_invitation_handler),
+        )
+        .route("/unit-claims", get(admin_list_unit_claims_handler))
+        .route(
+            "/unit-claims/{id}",
+            axum::routing::patch(admin_review_unit_claim_handler),
+        )
+        .route(
+            "/identity-requests",
+            get(admin_list_identity_requests_handler),
+        )
+        .route(
+            "/identity-requests/{id}",
+            axum::routing::patch(admin_review_identity_request_handler),
+        )
+        .route(
+            "/occupancies",
+            get(admin_list_occupancies_handler).post(admin_create_occupancy_handler),
+        )
+        .route(
+            "/occupancies/{id}",
+            axum::routing::patch(admin_update_occupancy_handler),
+        )
+        .route("/{id}/suspend", post(admin_suspend_resident_handler))
+        .route("/audit-logs", get(admin_list_resident_audit_handler))
+        .with_state(state)
+}
+
+async fn admin_create_invitation_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Json(req): Json<AdminCreateInvitationRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let res: AdminCreateInvitationResponse = state
+        .residents
+        .admin_create_invitation(
+            principal.id,
+            req,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok((StatusCode::CREATED, Json(res)))
+}
+
+async fn admin_list_invitations_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<InvitationSummary>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_invitations(q.limit.unwrap_or(50))
+            .await?,
+    ))
+}
+
+async fn admin_revoke_invitation_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+) -> Result<StatusCode, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    state
+        .residents
+        .admin_revoke_invitation(
+            principal.id,
+            id,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn admin_list_unit_claims_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<UnitClaimRecord>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_unit_claims(q.status.as_deref(), q.limit.unwrap_or(50))
+            .await?,
+    ))
+}
+
+async fn admin_review_unit_claim_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<AdminReviewClaimRequest>,
+) -> Result<Json<UnitClaimRecord>, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_review_unit_claim(
+                principal.id,
+                id,
+                req,
+                tki_iam::presentation::request_id_from(&headers),
+            )
+            .await?,
+    ))
+}
+
+async fn admin_list_identity_requests_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<IdentityChangeRecord>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_identity_requests(q.status.as_deref(), q.limit.unwrap_or(50))
+            .await?,
+    ))
+}
+
+async fn admin_review_identity_request_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<AdminReviewIdentityRequest>,
+) -> Result<Json<IdentityChangeRecord>, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_review_identity_request(
+                principal.id,
+                id,
+                req,
+                tki_iam::presentation::request_id_from(&headers),
+            )
+            .await?,
+    ))
+}
+
+async fn admin_list_occupancies_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<ResidentUnitView>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "content:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_occupancies(q.profile_id, q.limit.unwrap_or(50))
+            .await?,
+    ))
+}
+
+async fn admin_create_occupancy_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Json(req): Json<AdminCreateOccupancyRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    let id = state
+        .residents
+        .admin_create_occupancy(
+            principal.id,
+            req,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok((StatusCode::CREATED, Json(json!({ "id": id }))))
+}
+
+async fn admin_update_occupancy_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<AdminUpdateOccupancyRequest>,
+) -> Result<StatusCode, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    state
+        .residents
+        .admin_update_occupancy(
+            principal.id,
+            id,
+            req,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn admin_suspend_resident_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    Json(req): Json<AdminSuspendRequest>,
+) -> Result<StatusCode, AppError> {
+    let principal = require_permission(&state.iam, &headers, "inquiries:write").await?;
+    state
+        .residents
+        .admin_suspend_resident(
+            principal.id,
+            id,
+            req,
+            tki_iam::presentation::request_id_from(&headers),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn admin_list_resident_audit_handler(
+    State(state): State<ResidentAdminState>,
+    headers: HeaderMap,
+    Query(q): Query<ResidentAdminListQuery>,
+) -> Result<Json<Vec<ResidentAuditEntry>>, AppError> {
+    let _ = require_permission(&state.iam, &headers, "audit:read").await?;
+    Ok(Json(
+        state
+            .residents
+            .admin_list_audit_logs(q.limit.unwrap_or(50), q.before)
+            .await?,
+    ))
 }

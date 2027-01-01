@@ -7,13 +7,16 @@ use tki_api::{
     build_app, AppDeps, ContentClusterLookup, IamUserLookup, MediaAssetLookup, ReadinessProbe,
 };
 use tki_audit::{AuditService, PgAuditRepository};
-use tki_config::AppConfig;
+use tki_config::{AppConfig, DatabaseConfig};
 use tki_content::{ContentService, PgContentRepository};
 use tki_database::{init_pool, ping, run_migrations};
 use tki_iam::{IamService, PgIamRepository};
 use tki_inquiries::{InquiriesService, PgInquiryRepository};
 use tki_media::{MediaService, PgAssetRepository};
 use tki_models3d::{Models3dService, PgModel3dRepository};
+use tki_residents::{
+    JwksTokenVerifier, PgResidentsRepository, ResidentConfig, ResidentsService, SupabaseAuthClient,
+};
 use tki_storage::build_storage;
 use tokio::net::TcpListener;
 
@@ -85,6 +88,58 @@ async fn main() -> anyhow::Result<()> {
         audit.clone(),
     );
 
+    let resident_cfg = ResidentConfig::from_env(config.env.is_production())?;
+    let residents = if resident_cfg.enabled {
+        let resident_db_cfg = DatabaseConfig {
+            url: resident_cfg.database_url.clone(),
+            max_connections: resident_cfg.db_max_connections,
+            min_connections: resident_cfg.db_min_connections,
+            acquire_timeout_secs: resident_cfg.db_acquire_timeout_secs,
+            idle_timeout_secs: 300,
+            max_lifetime_secs: 1800,
+            statement_timeout_ms: resident_cfg.db_statement_timeout_ms,
+            statement_cache_capacity: resident_cfg.db_statement_cache_capacity,
+            run_migrations: false,
+        };
+        let resident_pool = init_pool(&resident_db_cfg).await?;
+        let verifier = Arc::new(
+            JwksTokenVerifier::new(
+                resident_cfg.supabase_jwks_url.clone(),
+                resident_cfg.supabase_jwt_issuer.clone(),
+                resident_cfg.supabase_jwt_audience.clone(),
+                resident_cfg.jwks_refresh_cooldown_secs,
+                resident_cfg.jwks_max_stale_secs,
+                resident_cfg.http_timeout_secs,
+            )
+            .map_err(|e| anyhow::anyhow!("{e}"))?,
+        );
+        let idp = Arc::new(
+            SupabaseAuthClient::new(
+                resident_cfg.supabase_url.clone(),
+                resident_cfg.supabase_publishable_key.clone(),
+                resident_cfg.supabase_secret_key.clone(),
+                resident_cfg.http_timeout_secs,
+            )
+            .map_err(|e| anyhow::anyhow!("{e}"))?,
+        );
+        let repo = Arc::new(PgResidentsRepository::new(resident_pool));
+        tracing::info!(
+            issuer = %resident_cfg.supabase_jwt_issuer,
+            allow_self_signup = resident_cfg.allow_self_signup,
+            "modul residents (MyTKI Supabase) aktif"
+        );
+        Some(ResidentsService::new(
+            repo,
+            verifier,
+            idp,
+            resident_cfg.invite_pepper,
+            resident_cfg.allow_self_signup,
+        ))
+    } else {
+        tracing::info!("modul residents (MyTKI Supabase) nonaktif (RESIDENT_ENABLED=false)");
+        None
+    };
+
     let ip: IpAddr = config
         .host
         .trim_matches(|c| c == '[' || c == ']')
@@ -101,6 +156,7 @@ async fn main() -> anyhow::Result<()> {
         inquiries,
         media,
         models3d,
+        residents,
     });
 
     let listener = TcpListener::bind(addr).await?;

@@ -34,6 +34,7 @@ tki-iam.workspace = true
 tki-inquiries.workspace = true
 tki-media.workspace = true
 tki-models3d.workspace = true
+tki-residents.workspace = true
 tki-storage.workspace = true
 tki-telemetry.workspace = true
 tokio.workspace = true

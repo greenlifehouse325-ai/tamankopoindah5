@@ -14,6 +14,7 @@ members = [
     "crates/modules/models3d",
     "crates/modules/content",
     "crates/modules/inquiries",
+    "crates/modules/residents",
 ]
 
 [workspace.package]
@@ -72,7 +73,7 @@ sqlx = { version = "0.8", default-features = false, features = [
 
 # Storage (S3-compatible: MinIO local/on-prem & Cloudflare R2 cloud — pure Rust, zero CMake/NASM)
 rusty-s3 = "0.8"
-reqwest = { version = "0.12", default-features = false, features = ["native-tls", "http2"] }
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "http2", "json"] }
 
 # Security & Auth
 argon2 = "0.5"
@@ -82,6 +83,7 @@ sha2 = "0.10"
 hmac = "0.12"
 hex = "0.4"
 base64 = "0.22"
+subtle = "2"
 
 # OpenAPI Docs
 utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
@@ -106,6 +108,7 @@ tki-media = { path = "crates/modules/media" }
 tki-models3d = { path = "crates/modules/models3d" }
 tki-content = { path = "crates/modules/content" }
 tki-inquiries = { path = "crates/modules/inquiries" }
+tki-residents = { path = "crates/modules/residents" }
 
 [profile.release]
 opt-level = 3

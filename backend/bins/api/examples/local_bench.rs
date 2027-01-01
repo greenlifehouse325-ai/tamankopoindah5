@@ -657,6 +657,7 @@ async fn main() -> anyhow::Result<()> {
         inquiries,
         media,
         models3d,
+        residents: None,
     });
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let addr = listener.local_addr()?;
