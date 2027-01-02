@@ -513,6 +513,25 @@ impl ResidentsRepository for PgResidentsRepository {
         Ok(true)
     }
 
+    async fn claim_requested_push_test(&self, profile: Uuid, device: Uuid) -> Result<bool, String> {
+        // Claim atomically before sending so retries cannot notify twice.
+        sqlx::query_scalar::<_, bool>(
+            "DELETE FROM residents.pending_push_test t
+             WHERE t.profile_id = $1 AND EXISTS (
+                 SELECT FROM residents.devices d JOIN residents.profiles p ON p.id=d.profile_id
+                 WHERE d.profile_id=t.profile_id AND d.device_id=$2 AND d.revoked_at IS NULL
+                   AND d.platform='android' AND d.session_id IS NOT NULL
+                   AND p.status='active' AND p.deleted_at IS NULL AND d.fcm_token IS NOT NULL)
+             RETURNING expires_at > now()",
+        )
+        .bind(profile)
+        .bind(device)
+        .fetch_optional(&self.pool)
+        .await
+        .map(|v| v.unwrap_or(false))
+        .map_err(|e| e.to_string())
+    }
+
     async fn push_tokens(
         &self,
         profile_id: Uuid,

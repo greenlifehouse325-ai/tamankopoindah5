@@ -1397,6 +1397,38 @@ impl ResidentsService {
                 "Perangkat tidak ditemukan atau sudah dicabut.".to_owned(),
             ));
         }
+        if req.fcm_token.is_some() {
+            let service = self.clone();
+            let profile = principal.profile_id;
+            let device = req.device_id;
+            // An optional single test must not delay or fail normal registration.
+            // Only a separately provisioned request may trigger a delivery.
+            tokio::spawn(async move {
+                match service
+                    .repo
+                    .claim_requested_push_test(profile, device)
+                    .await
+                {
+                    Ok(true) => {
+                        if service
+                            .deliver_notification(
+                                profile,
+                                profile,
+                                Some(device),
+                                crate::NotificationKind::Test,
+                                Some("requested-image-test".to_owned()),
+                            )
+                            .await
+                            .is_err()
+                        {
+                            tracing::warn!("requested image test failed");
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(_) => tracing::warn!("requested image test lookup unavailable"),
+                }
+            });
+        }
         Ok(())
     }
 

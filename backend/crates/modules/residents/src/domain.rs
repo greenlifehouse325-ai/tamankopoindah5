@@ -958,6 +958,14 @@ pub trait ResidentsRepository: Send + Sync {
         req: &UpdateDeviceTokenRequest,
     ) -> Result<bool, String>;
 
+    async fn claim_requested_push_test(
+        &self,
+        _profile: Uuid,
+        _device: Uuid,
+    ) -> Result<bool, String> {
+        Ok(false)
+    }
+
     async fn push_tokens(
         &self,
         profile_id: Uuid,
