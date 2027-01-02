@@ -1012,20 +1012,9 @@ impl ResidentsRepository for PgResidentsRepository {
         terms_ver: &str,
     ) -> Result<(), String> {
         let mut tx = self.pool.begin().await.map_err(|e| e.to_string())?;
-        let marked = sqlx::query(
-            "UPDATE residents.invitations
-             SET accepted_at = NOW(), accepted_profile_id = $2
-             WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL",
-        )
-        .bind(invitation.id)
-        .bind(profile_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| e.to_string())?;
-        if marked.rows_affected() != 1 {
-            return Err("CONFLICT: undangan sudah digunakan".to_owned());
-        }
-
+        // accepted_profile_id has an immediate FK. Create the referenced row
+        // first, then atomically claim the invitation. A concurrent redemption,
+        // revocation or expiry rolls the new profile back with this transaction.
         sqlx::query(
             "INSERT INTO residents.profiles
                 (id, full_name, email, phone_e164, email_verified_at, status, tier)
@@ -1038,6 +1027,24 @@ impl ResidentsRepository for PgResidentsRepository {
         .execute(&mut *tx)
         .await
         .map_err(|e| e.to_string())?;
+
+        let marked = sqlx::query(
+            "UPDATE residents.invitations
+             SET accepted_at = NOW(), accepted_profile_id = $2
+             WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL
+               AND expires_at > clock_timestamp() AND lower(email)=lower($3)
+               AND unit_id=$4 AND (valid_to IS NULL OR valid_to >= CURRENT_DATE)",
+        )
+        .bind(invitation.id)
+        .bind(profile_id)
+        .bind(email)
+        .bind(invitation.unit_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+        if marked.rows_affected() != 1 {
+            return Err("CONFLICT: undangan sudah digunakan".to_owned());
+        }
 
         sqlx::query(
             "INSERT INTO residents.occupancies
