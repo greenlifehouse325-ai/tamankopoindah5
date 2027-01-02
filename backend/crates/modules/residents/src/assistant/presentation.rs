@@ -71,6 +71,8 @@ struct ChatRequest {
     model: ModelChoice,
     #[serde(default)]
     thinking: bool,
+    #[serde(default)]
+    web_search: bool,
     consent: bool,
     #[serde(default)]
     history: Vec<(String, String)>,
@@ -88,6 +90,11 @@ impl ChatRequest {
         let question = Question {
             message: self.message.trim().to_owned(),
             thinking: self.thinking,
+            web_search: application::public_search(
+                &self.message,
+                self.web_search,
+                !self.files.is_empty(),
+            ),
             history: self.history,
             model: match self.model {
                 ModelChoice::Kilat => Model::Luna,
@@ -153,7 +160,8 @@ async fn chat(
         AppError::ServiceUnavailable("Asisten sedang sibuk. Coba lagi sebentar.".into())
     })?;
     let q = payload.into_question()?;
-    let context = application::context(&state.service, &principal, &q.message).await?;
+    let context =
+        application::context(&state.service, &principal, &q.message, q.web_search).await?;
     let id = Uuid::new_v4();
     let allowed = state
         .service
@@ -178,7 +186,14 @@ async fn chat(
             Outcome::Completed(i, o) => (
                 "completed",
                 Some((i, o)),
-                Some(q.model.cost(i, o)),
+                Some(
+                    q.model.cost(i, o)
+                        + if q.web_search {
+                            super::domain::SEARCH_COST
+                        } else {
+                            0
+                        },
+                ),
                 ChatEvent::Finished(i, o),
             ),
             Outcome::Rejected(message) => ("rejected", None, Some(0), ChatEvent::Failed(message)),
@@ -200,7 +215,9 @@ async fn chat(
     let stream = ReceiverStream::new(rx).map(|event| -> Result<Event, Infallible> {
         let payload = match event {
             ChatEvent::Delta(text) => json!({"type":"delta","text":text}),
-            ChatEvent::Finished(..) => json!({"type":"done"}),
+            ChatEvent::Searching => json!({"type":"searching"}),
+            ChatEvent::Source(url, title) => json!({"type":"source","url":url,"title":title}),
+            ChatEvent::Finished(_, tokens) => json!({"type":"done","output_tokens":tokens}),
             ChatEvent::Failed(message) => json!({"type":"error","message":message}),
         };
         Ok(Event::default().data(payload.to_string()))

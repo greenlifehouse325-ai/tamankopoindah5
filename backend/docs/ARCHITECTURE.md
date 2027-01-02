@@ -78,3 +78,13 @@ JWT Supabase wajib cocok dengan perangkat, sesi dan profil aktif. Verifikasi ema
 Operasi pengguna memakai publishable key dan token sesi. SUPABASE_SECRET_KEY dibutuhkan khusus untuk administrasi Auth seperti aktivasi undangan, perubahan email oleh admin dan pemblokiran. Jika kunci tidak tersedia, operasi administratif tersebut ditolak. Pengubahan kata sandi memakai sesi baru dari autentikasi ulang atau OTP pemulihan.
 
 Asisten memakai OPENAI_API_KEY di server, Responses API dengan store=false, persetujuan eksplisit, aliran SSE dan pencatatan kuota tanpa isi percakapan. FCM memakai FCM_SERVICE_ACCOUNT_JSON atau GOOGLE_APPLICATION_CREDENTIALS khusus backend. Kirim hanya templat tetap ke token aktif sesuai preferensi pengguna.
+
+### Pemulihan dan undangan MyTKI
+
+Aplikasi mengirim OTP enam angka ke POST /api/v1/resident/auth/verify-recovery. Server memverifikasi sesi Supabase bertipe recovery, menyimpan token akses sementara di memori dan hanya mengembalikan tiket acak sekali pakai yang terkait dengan email dan X-Device-Id. Tiket berakhir setelah 300 detik, dibatalkan saat verifikasi baru untuk email tersebut, dan tidak bisa digunakan untuk login. POST /api/v1/resident/auth/reset-password memerlukan tiket tersebut dan kata sandi baru. Kredensial lama dicabut saat pemulihan berhasil. Gunakan satu replika atau routing sesi konsisten untuk dua permintaan ini. Restart mengharuskan permintaan kode baru.
+
+POST /api/v1/resident/auth/check-invitation memeriksa pasangan kode dan email tanpa membuka data penghuni. Aktivasi tetap memeriksa ulang, termasuk bila kode sudah dicabut. Batasi pengiriman OTP per tujuan per email hingga sekali per menit dan empat kali dalam 15 menit per instans, selain batas IP dan layanan Auth.
+
+### Asisten penghuni dan panduan MyTKI
+
+Migrasi residents 0007 menambah indeks GIN untuk pencarian teks lengkap, khusus materi terbit tanpa identitas penghuni. GET /api/v1/resident/ai/status memuat kuota, dengan batas per akun 50 permintaan per bulan dan batas global tetap berlaku. POST /api/v1/resident/ai/chat menerima web_search opsional. Pertanyaan aktual publik dapat memicu satu pencarian web. Lampiran, riwayat, jumlah unit serta referensi internal dipisahkan dari pencarian. SSE membawa searching, delta, source dan done dengan output_tokens. Uji dengan pertanyaan publik terkini, lalu buka tautan sumber dan periksa jawaban terpisah tentang cara verifikasi unit.

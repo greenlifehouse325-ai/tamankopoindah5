@@ -950,10 +950,13 @@ impl IdentityProvider for MockIdp {
     }
     async fn verify_email_otp(
         &self,
-        _e: &str,
-        _o: &str,
-        _t: &str,
+        email: &str,
+        otp: &str,
+        purpose: &str,
     ) -> Result<AuthSessionTokens, AppError> {
+        if purpose == "recovery" && otp == "098765" {
+            return self.sign_in_with_password(email, "unused").await;
+        }
         Err(AppError::Unauthorized("bad".to_owned()))
     }
     async fn resend_signup_otp(&self, _e: &str) -> Result<(), AppError> {
@@ -1078,6 +1081,16 @@ async fn hardened_activation_device_binding_proof_key_bola_m17_and_pdp(
         )
         .await?;
 
+    svc.check_invitation(
+        tki_residents::domain::CheckInvitationRequest {
+            email: "warga@tki.co.id".to_owned(),
+            invite_code: created.invite_code.clone(),
+        },
+        "127.0.0.1",
+        "127.0.0.0/24",
+        None,
+    )
+    .await?;
     // Weak password typo MUST fail BEFORE burning invitation attempts!
     assert!(svc
         .activate(
@@ -1435,5 +1448,88 @@ async fn auth_admin_missing_fails_before_network() -> Result<(), Box<dyn std::er
     assert!(
         matches!(idp.admin_ban_user(Uuid::new_v4(),"1h").await,Err(AppError::ServiceUnavailable(m)) if m.contains("Administrasi"))
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn recovery_otp_is_six_digits_scoped_to_device_and_single_use(
+) -> Result<(), Box<dyn std::error::Error>> {
+    use tki_residents::domain::{ResetPasswordRequest, VerifyRecoveryRequest};
+    let uid = Uuid::new_v4();
+    let repo = MockRepo::default();
+    let idp = MockIdp {
+        deleted_users: Arc::default(),
+        banned_users: Arc::default(),
+        global_logouts: Arc::default(),
+        user_id: uid,
+    };
+    let verifier = FixedVerifier {
+        user_id: uid,
+        issued_at: Utc::now().timestamp(),
+        session_id: "recovery".to_owned(),
+    };
+    let svc = ResidentsService::new(
+        Arc::new(repo.clone()),
+        Arc::new(verifier),
+        Arc::new(idp.clone()),
+        "test-not-for-live-accounts".to_owned(),
+        true,
+    );
+    let email = "warga@tki.co.id";
+    let device = Uuid::new_v4();
+    let send = || {
+        svc.forgot_password(
+            ForgotPasswordRequest {
+                email: email.into(),
+            },
+            "127.0.0.0/24",
+            None,
+        )
+    };
+    send().await?;
+    assert!(matches!(send().await, Err(AppError::TooManyRequests(_))));
+    let verify = |code: &str| {
+        svc.verify_recovery(
+            VerifyRecoveryRequest {
+                email: email.into(),
+                otp_code: code.into(),
+            },
+            "127.0.0.1",
+            device,
+        )
+    };
+    assert!(matches!(
+        verify("1234567").await,
+        Err(AppError::BadRequest(_))
+    ));
+    assert!(matches!(
+        verify("123456").await,
+        Err(AppError::Unauthorized(_))
+    ));
+    let approval = verify("098765").await?;
+    assert!(repo.store.lock().await.devices.is_empty());
+    assert_eq!(approval.expires_in, 300);
+    let reset = |device| {
+        svc.reset_password(
+            ResetPasswordRequest {
+                email: email.into(),
+                recovery_ticket: approval.recovery_ticket.clone(),
+                new_password: "StrongPass9#1".into(),
+            },
+            device,
+            "127.0.0.0/24",
+            None,
+        )
+    };
+    assert!(matches!(
+        reset(Uuid::new_v4()).await,
+        Err(AppError::Unauthorized(_))
+    ));
+    reset(device).await?;
+    assert!(matches!(
+        reset(device).await,
+        Err(AppError::Unauthorized(_))
+    ));
+    assert_eq!(idp.global_logouts.lock().await.len(), 1);
     Ok(())
 }

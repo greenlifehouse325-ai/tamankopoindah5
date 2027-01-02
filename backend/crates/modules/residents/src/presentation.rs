@@ -21,11 +21,11 @@ use uuid::Uuid;
 
 use crate::application::ResidentsService;
 use crate::domain::{
-    mask_ip, ActivateAccountRequest, ChangePasswordRequest, CreateDeletionRequest,
-    CreateIdentityChangeRequest, CreateUnitClaimRequest, ForgotPasswordRequest, RegisterRequest,
-    ResendOtpRequest, ResetPasswordRequest, ResidentLoginRequest, ResidentLogoutRequest,
-    ResidentPrincipal, ResidentRefreshRequest, UpdateDeviceTokenRequest, UpdatePreferencesRequest,
-    VerifyOtpRequest,
+    mask_ip, ActivateAccountRequest, ChangePasswordRequest, CheckInvitationRequest,
+    CreateDeletionRequest, CreateIdentityChangeRequest, CreateUnitClaimRequest,
+    ForgotPasswordRequest, RegisterRequest, ResendOtpRequest, ResetPasswordRequest,
+    ResidentLoginRequest, ResidentLogoutRequest, ResidentPrincipal, ResidentRefreshRequest,
+    UpdateDeviceTokenRequest, UpdatePreferencesRequest, VerifyOtpRequest, VerifyRecoveryRequest,
 };
 
 #[derive(Clone)]
@@ -54,6 +54,8 @@ impl ResidentsState {
 
 pub fn router(state: ResidentsState) -> Router {
     let public_auth = Router::new()
+        .route("/auth/check-invitation", post(check_invitation_handler))
+        .route("/auth/verify-recovery", post(verify_recovery_handler))
         .route("/auth/activate", post(activate_handler))
         .route("/auth/register", post(register_handler))
         .route("/auth/verify-otp", post(verify_otp_handler))
@@ -219,6 +221,51 @@ async fn require_resident_mw(
 #[derive(Clone)]
 struct BearerTokenExt(String);
 
+async fn check_invitation_handler(
+    State(state): State<ResidentsState>,
+    headers: HeaderMap,
+    addr: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Json(req): Json<CheckInvitationRequest>,
+) -> Response {
+    let (ip_key, ip_masked) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("check_invite:{ip_key}"),
+    ) {
+        return r;
+    }
+    match state
+        .service
+        .check_invitation(req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .await
+    {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
+}
+
+async fn verify_recovery_handler(
+    State(state): State<ResidentsState>,
+    headers: HeaderMap,
+    addr: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Json(req): Json<VerifyRecoveryRequest>,
+) -> Response {
+    let (ip_key, _) = extract_ip_and_mask(&state, &headers, addr.map(|Extension(a)| a.0));
+    if let Err(r) = enforce_limit(
+        &state.auth_strict_limiter,
+        &format!("verify_recovery:{ip_key}"),
+    ) {
+        return r;
+    }
+    let Some(device) = extract_required_device_id(&headers) else {
+        return AppError::BadRequest("Perangkat tidak valid.".into()).into_response();
+    };
+    match state.service.verify_recovery(req, &ip_key, device).await {
+        Ok(res) => Json(res).into_response(),
+        Err(err) => map_err_with_retry(err),
+    }
+}
+
 async fn activate_handler(
     State(state): State<ResidentsState>,
     headers: HeaderMap,
@@ -361,9 +408,12 @@ async fn reset_password_handler(
     if let Err(r) = enforce_limit(&state.auth_strict_limiter, &format!("reset:{ip_key}")) {
         return r;
     }
+    let Some(device) = extract_required_device_id(&headers) else {
+        return AppError::BadRequest("Perangkat tidak valid.".into()).into_response();
+    };
     match state
         .service
-        .reset_password(req, &ip_key, &ip_masked, extract_request_id(&headers))
+        .reset_password(req, device, &ip_masked, extract_request_id(&headers))
         .await
     {
         Ok(res) => (StatusCode::OK, Json(res)).into_response(),

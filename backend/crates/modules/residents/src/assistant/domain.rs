@@ -1,7 +1,8 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
-pub(super) const PER_ACCOUNT: i64 = 10;
+pub(super) const PER_ACCOUNT: i64 = 50;
+pub(super) const SEARCH_COST: i64 = 10_000_000;
 pub(super) const GLOBAL: i64 = 10_000;
 // Conservative upper bound of USD 8 per month before tax and FX adjustments.
 pub(super) const MONTHLY_BUDGET: i64 = 8_000_000_000;
@@ -9,6 +10,9 @@ pub(super) const MAX_MEDIA_BYTES: usize = 1_310_720;
 
 #[async_trait]
 pub trait AssistantUsage: Send + Sync {
+    async fn retrieve(&self, _query: &str) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
     async fn remaining(&self, profile: Uuid) -> Result<i64, String>;
     async fn reserve(
         &self,
@@ -68,6 +72,7 @@ pub(super) struct Question {
     pub(super) history: Vec<(String, String)>,
     pub(super) files: Vec<(Media, String)>,
     pub(super) thinking: bool,
+    pub(super) web_search: bool,
     pub(super) model: Model,
 }
 
@@ -83,22 +88,25 @@ impl Question {
     pub(super) fn reserve_cost(&self) -> i64 {
         // A small PDF may contain many pages. Reserve the entire context for
         // attachments and release the difference when we get actual usage.
-        let input = if self.files.is_empty() {
+        let input = if self.files.is_empty() && !self.web_search {
             20_000
         } else {
             self.model.context()
         };
-        self.model.cost(input, self.max_output())
+        self.model.cost(input, self.max_output()) + if self.web_search { SEARCH_COST } else { 0 }
     }
 }
 
 pub(super) struct VerifiedContext {
     pub(super) unit_count: Option<usize>,
     pub(super) checked_at: String,
+    pub(super) references: Vec<String>,
 }
 
 pub(super) enum ChatEvent {
     Delta(String),
+    Searching,
+    Source(String, String),
     Finished(i64, i64),
     Failed(&'static str),
 }

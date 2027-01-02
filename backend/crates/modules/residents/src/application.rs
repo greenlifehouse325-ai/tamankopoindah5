@@ -10,9 +10,9 @@ use hmac::{Hmac, Mac};
 use rand::rngs::OsRng;
 use rand::RngCore;
 use serde_json::json;
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
-use tki_http_common::AppError;
+use tki_http_common::{AppError, RateLimiter};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -22,15 +22,16 @@ use crate::domain::{
     ActivateAccountRequest, AdminCreateInvitationRequest, AdminCreateInvitationResponse,
     AdminCreateOccupancyRequest, AdminOccupancyView, AdminReviewClaimRequest,
     AdminReviewIdentityRequest, AdminSuspendRequest, AdminUpdateOccupancyRequest,
-    ChangePasswordRequest, CreateDeletionRequest, CreateIdentityChangeRequest,
-    CreateUnitClaimRequest, DeletionRequestRecord, DeviceSessionStatus, DeviceSessionView,
-    ForgotPasswordRequest, IdentityChangeRecord, IdentityProvider, InvitationSummary,
-    NeutralMessageResponse, NewResidentAuditEvent, RegisterRequest, ResendOtpRequest,
+    ChangePasswordRequest, CheckInvitationRequest, CreateDeletionRequest,
+    CreateIdentityChangeRequest, CreateUnitClaimRequest, DeletionRequestRecord,
+    DeviceSessionStatus, DeviceSessionView, ForgotPasswordRequest, IdentityChangeRecord,
+    IdentityProvider, InvitationRecord, InvitationSummary, NeutralMessageResponse,
+    NewResidentAuditEvent, RecoveryApproval, RegisterRequest, ResendOtpRequest,
     ResetPasswordRequest, ResidentAuditEntry, ResidentAuthResponse, ResidentExportResponse,
     ResidentLoginRequest, ResidentLogoutRequest, ResidentMeResponse, ResidentPreferences,
     ResidentPrincipal, ResidentRefreshRequest, ResidentTier, ResidentUnitView, ResidentsRepository,
     TokenVerifier, UnitClaimRecord, UpdateDeviceTokenRequest, UpdatePreferencesRequest,
-    VerifyOtpRequest,
+    VerifyOtpRequest, VerifyRecoveryRequest,
 };
 
 type HmacSha256 = Hmac<Sha256>;
@@ -47,6 +48,18 @@ struct FailState {
     count: u32,
     locked_until: Option<Instant>,
     last_seen: Option<Instant>,
+}
+
+const RECOVERY_TTL: Duration = Duration::from_secs(300);
+
+// A single live challenge per email. Never return a GoTrue session to the
+// recovery UI or persist a password, OTP, refresh token, or raw ticket.
+struct RecoveryGrant {
+    ticket_hash: [u8; 32],
+    device: Uuid,
+    user: Uuid,
+    expires: Instant,
+    access_token: String,
 }
 
 struct LockoutTracker {
@@ -150,6 +163,9 @@ pub struct ResidentsService {
     invite_pepper: Arc<str>,
     allow_self_signup: bool,
     lockouts: Arc<Mutex<LockoutTracker>>,
+    recoveries: Arc<Mutex<HashMap<String, RecoveryGrant>>>,
+    mail_cooldown: RateLimiter,
+    mail_window: RateLimiter,
 }
 
 impl ResidentsService {
@@ -174,6 +190,9 @@ impl ResidentsService {
             invite_pepper: Arc::from(invite_pepper.as_str()),
             allow_self_signup,
             lockouts: Arc::new(Mutex::new(LockoutTracker::new())),
+            recoveries: Arc::new(Mutex::new(HashMap::new())),
+            mail_cooldown: RateLimiter::new(1, Duration::from_secs(60)),
+            mail_window: RateLimiter::new(4, Duration::from_secs(900)),
         }
     }
 
@@ -329,6 +348,121 @@ impl ResidentsService {
         })
     }
 
+    async fn match_invitation(
+        &self,
+        email: &str,
+        invite_code: &str,
+        unit_id: Option<Uuid>,
+        ip_key: &str,
+        ip_masked: &str,
+        request_id: Option<&str>,
+    ) -> Result<InvitationRecord, AppError> {
+        // Check existing profile / invitations without burning attempts first.
+        if self
+            .repo
+            .get_profile_by_email(email)
+            .await
+            .map_err(AppError::Internal)?
+            .is_some()
+        {
+            return Err(AppError::Unauthorized(
+                "Undangan tidak valid atau sudah kedaluwarsa.".to_owned(),
+            ));
+        }
+
+        let candidates = self
+            .repo
+            .find_pending_invitations(email, unit_id)
+            .await
+            .map_err(AppError::Internal)?;
+        if candidates.is_empty() {
+            self.lockouts
+                .lock()
+                .await
+                .record_failure("activate", ip_key, email, Instant::now());
+            return Err(AppError::Unauthorized(
+                "Undangan tidak valid atau sudah kedaluwarsa.".to_owned(),
+            ));
+        }
+
+        let now = Utc::now();
+        let mut matched_invitation = None;
+        for inv in &candidates {
+            if inv.accepted_at.is_some()
+                || inv.revoked_at.is_some()
+                || inv.expires_at <= now
+                || inv.attempts >= inv.max_attempts
+            {
+                continue;
+            }
+            let expected = self.compute_invite_hash(inv.id, email, invite_code)?;
+            if expected
+                .as_bytes()
+                .ct_eq(inv.code_hash.as_bytes())
+                .unwrap_u8()
+                == 1
+            {
+                matched_invitation = Some(inv.clone());
+                break;
+            }
+        }
+
+        let Some(invitation) = matched_invitation else {
+            for inv in &candidates {
+                if inv.expires_at > now && inv.attempts < inv.max_attempts {
+                    if let Err(err) = self.repo.increment_invitation_attempts(inv.id).await {
+                        tracing::warn!(error = %err, "gagal increment invitation attempts");
+                    }
+                }
+            }
+            self.lockouts
+                .lock()
+                .await
+                .record_failure("activate", ip_key, email, Instant::now());
+            self.audit(
+                None,
+                "resident",
+                "resident.activate.failed",
+                "invitation",
+                None,
+                json!({ "reason": "invalid_code" }),
+                Some(ip_masked.to_owned()),
+                request_id.map(str::to_owned),
+            )
+            .await;
+            return Err(AppError::Unauthorized(
+                "Undangan tidak valid atau sudah kedaluwarsa.".to_owned(),
+            ));
+        };
+
+        Ok(invitation)
+    }
+
+    /// A successful preflight consumes no attempt and discloses no resident
+    /// information. Activation still repeats all checks and redeems atomically.
+    pub async fn check_invitation(
+        &self,
+        req: CheckInvitationRequest,
+        ip_key: &str,
+        ip_masked: &str,
+        request_id: Option<String>,
+    ) -> Result<(), AppError> {
+        let email = normalize_email(&req.email)?;
+        self.idp.require_admin()?;
+        self.ensure_not_locked("activate", ip_key, &email).await?;
+        let code = validate_clean_text("Kode undangan", &req.invite_code, 6, 32)?;
+        self.match_invitation(
+            &email,
+            &code,
+            None,
+            ip_key,
+            ip_masked,
+            request_id.as_deref(),
+        )
+        .await?;
+        Ok(())
+    }
+
     /// Staff-invited resident activation flow (`M-01`).
     /// Validates all inputs BEFORE incrementing invitation attempts so typos never burn quota.
     pub async fn activate(
@@ -360,84 +494,17 @@ impl ResidentsService {
         };
         validate_password(&req.password, &email, explicit_name.as_deref())?;
 
-        // Check existing profile / invitations without burning attempts first.
-        if self
-            .repo
-            .get_profile_by_email(&email)
-            .await
-            .map_err(AppError::Internal)?
-            .is_some()
-        {
-            return Err(AppError::Conflict(
-                "Akun untuk email ini sudah aktif. Silakan masuk.".to_owned(),
-            ));
-        }
-
-        let candidates = self
-            .repo
-            .find_pending_invitations(&email, req.unit_id)
-            .await
-            .map_err(AppError::Internal)?;
-        if candidates.is_empty() {
-            self.lockouts
-                .lock()
-                .await
-                .record_failure("activate", ip_key, &email, Instant::now());
-            return Err(AppError::Unauthorized(
-                "Undangan tidak valid atau sudah kedaluwarsa.".to_owned(),
-            ));
-        }
-
-        let now = Utc::now();
-        let mut matched_invitation = None;
-        for inv in &candidates {
-            if inv.accepted_at.is_some()
-                || inv.revoked_at.is_some()
-                || inv.expires_at <= now
-                || inv.attempts >= inv.max_attempts
-            {
-                continue;
-            }
-            let expected = self.compute_invite_hash(inv.id, &email, &invite_code)?;
-            if expected
-                .as_bytes()
-                .ct_eq(inv.code_hash.as_bytes())
-                .unwrap_u8()
-                == 1
-            {
-                matched_invitation = Some(inv.clone());
-                break;
-            }
-        }
-
-        let Some(invitation) = matched_invitation else {
-            for inv in &candidates {
-                if inv.expires_at > now && inv.attempts < inv.max_attempts {
-                    if let Err(err) = self.repo.increment_invitation_attempts(inv.id).await {
-                        tracing::warn!(error = %err, "gagal increment invitation attempts");
-                    }
-                }
-            }
-            self.lockouts
-                .lock()
-                .await
-                .record_failure("activate", ip_key, &email, Instant::now());
-            self.audit(
-                None,
-                "resident",
-                "resident.activate.failed",
-                "invitation",
-                None,
-                json!({ "reason": "invalid_code" }),
-                Some(ip_masked.to_owned()),
-                request_id,
+        let invitation = self
+            .match_invitation(
+                &email,
+                &invite_code,
+                req.unit_id,
+                ip_key,
+                ip_masked,
+                request_id.as_deref(),
             )
-            .await;
-            return Err(AppError::Unauthorized(
-                "Undangan tidak valid atau sudah kedaluwarsa.".to_owned(),
-            ));
-        };
-
+            .await?;
+        let now = Utc::now();
         let full_name = explicit_name.unwrap_or_else(|| invitation.full_name.clone());
         validate_password(&req.password, &email, Some(&full_name))?;
         let phone = explicit_phone.or_else(|| invitation.phone_e164.clone());
@@ -533,6 +600,19 @@ impl ResidentsService {
         })
     }
 
+    fn limit_mail(&self, kind: &str, email: &str) -> Result<(), AppError> {
+        let bucket = format!("{kind}:{email}");
+        self.mail_cooldown
+            .check_retry_after(&bucket)
+            .and_then(|()| self.mail_window.check_retry_after(&bucket))
+            .map_err(|wait| {
+                AppError::TooManyRequests(format!(
+                    "Kirim ulang dalam {} detik.",
+                    wait.as_secs().saturating_add(1)
+                ))
+            })
+    }
+
     pub async fn register(
         &self,
         req: RegisterRequest,
@@ -556,6 +636,7 @@ impl ResidentsService {
             }
         }
 
+        self.limit_mail("signup", &email)?;
         self.idp.sign_up(&email, &req.password, &full_name).await?;
         self.audit(
             None,
@@ -693,6 +774,7 @@ impl ResidentsService {
             ));
         }
         let email = normalize_email(&req.email)?;
+        self.limit_mail("signup", &email)?;
         self.idp.resend_signup_otp(&email).await?;
         Ok(NeutralMessageResponse {
             message: "Jika email belum terverifikasi, kode baru telah dikirim.".to_owned(),
@@ -914,6 +996,7 @@ impl ResidentsService {
         request_id: Option<String>,
     ) -> Result<NeutralMessageResponse, AppError> {
         let email = normalize_email(&req.email)?;
+        self.limit_mail("recovery", &email)?;
         self.idp.send_password_recovery(&email).await?;
         self.audit(
             None,
@@ -927,21 +1010,19 @@ impl ResidentsService {
         )
         .await;
         Ok(NeutralMessageResponse {
-            message: "Jika email terdaftar, instruksi pemulihan telah dikirim.".to_owned(),
+            message: "Jika email terdaftar, kode pemulihan telah dikirim.".to_owned(),
         })
     }
 
-    pub async fn reset_password(
+    pub async fn verify_recovery(
         &self,
-        req: ResetPasswordRequest,
+        req: VerifyRecoveryRequest,
         ip_key: &str,
-        ip_masked: &str,
-        request_id: Option<String>,
-    ) -> Result<NeutralMessageResponse, AppError> {
+        device: Uuid,
+    ) -> Result<RecoveryApproval, AppError> {
         let email = normalize_email(&req.email)?;
         self.ensure_not_locked("reset_pw", ip_key, &email).await?;
         let otp = validate_otp_code(&req.otp_code)?;
-        validate_password(&req.new_password, &email, None)?;
 
         let tokens = match self.idp.verify_email_otp(&email, &otp, "recovery").await {
             Ok(t) => t,
@@ -961,29 +1042,118 @@ impl ResidentsService {
             .await
             .clear_pair_success("reset_pw", ip_key, &email);
 
+        if !tokens.email.eq_ignore_ascii_case(&email)
+            || self.verified_session(&tokens).await.is_err()
+        {
+            if self.idp.sign_out_local(&tokens.access_token).await.is_err() {
+                tracing::warn!("Pencabutan sesi pemulihan yang ditolak gagal");
+            }
+            return Err(AppError::Unauthorized(
+                "Verifikasi pemulihan gagal.".to_owned(),
+            ));
+        }
+        let mut nonce = [0u8; 32];
+        OsRng.fill_bytes(&mut nonce);
+        let ticket = hex::encode(nonce);
+        let ticket_hash: [u8; 32] = Sha256::digest(ticket.as_bytes()).into();
+        let expires = Instant::now() + RECOVERY_TTL;
+        let grant = RecoveryGrant {
+            ticket_hash,
+            device,
+            user: tokens.user_id,
+            expires,
+            access_token: tokens.access_token,
+        };
+        let previous = {
+            let mut grants = self.recoveries.lock().await;
+            if grants.len() >= MAX_LOCKOUT_ENTRIES {
+                return Err(AppError::ServiceUnavailable(
+                    "Pemulihan sedang sibuk. Coba lagi nanti.".to_owned(),
+                ));
+            }
+            grants.insert(email.clone(), grant)
+        };
+        let grants = Arc::clone(&self.recoveries);
+        let idp = Arc::clone(&self.idp);
+        tokio::spawn(async move {
+            if let Some(old) = previous {
+                if idp.sign_out_local(&old.access_token).await.is_err() {
+                    tracing::warn!("Pencabutan sesi pemulihan lama gagal");
+                }
+            }
+            tokio::time::sleep_until(expires.into()).await;
+            let stale = {
+                let mut active = grants.lock().await;
+                if active
+                    .get(&email)
+                    .is_some_and(|g| g.ticket_hash == ticket_hash)
+                {
+                    active.remove(&email)
+                } else {
+                    None
+                }
+            };
+            if let Some(expired) = stale {
+                if idp.sign_out_local(&expired.access_token).await.is_err() {
+                    tracing::warn!("Pencabutan sesi pemulihan kedaluwarsa gagal");
+                }
+            }
+        });
+        Ok(RecoveryApproval {
+            recovery_ticket: ticket,
+            expires_in: RECOVERY_TTL.as_secs(),
+        })
+    }
+
+    pub async fn reset_password(
+        &self,
+        req: ResetPasswordRequest,
+        device: Uuid,
+        ip_masked: &str,
+        request_id: Option<String>,
+    ) -> Result<NeutralMessageResponse, AppError> {
+        let email = normalize_email(&req.email)?;
+        validate_password(&req.new_password, &email, None)?;
+        let denied =
+            || AppError::Unauthorized("Sesi pemulihan berakhir. Minta kode baru.".to_owned());
+        let ticket_hash: [u8; 32] = Sha256::digest(req.recovery_ticket.as_bytes()).into();
+        // Validate and take while holding one lock. Concurrent resets cannot
+        // consume the same ticket even during a slow upstream password update.
+        let grant = {
+            let mut active = self.recoveries.lock().await;
+            let grant = active.get(&email).ok_or_else(denied)?;
+            if grant.device != device
+                || grant.expires <= Instant::now()
+                || grant.ticket_hash.ct_eq(&ticket_hash).unwrap_u8() != 1
+            {
+                return Err(denied());
+            }
+            active.remove(&email).ok_or_else(denied)?
+        };
+
         if let Err(err) = self
             .idp
-            .update_own_password(&tokens.access_token, &req.new_password)
+            .update_own_password(&grant.access_token, &req.new_password)
             .await
         {
-            if let Err(out_err) = self.idp.sign_out_local(&tokens.access_token).await {
+            if let Err(out_err) = self.idp.sign_out_local(&grant.access_token).await {
                 tracing::warn!(error = %out_err, "sign_out_local gagal pasca gagal reset_password");
             }
             return Err(err);
         }
         self.repo
-            .revoke_all_devices_and_bump(tokens.user_id, None)
+            .revoke_all_devices_and_bump(grant.user, None)
             .await
             .map_err(AppError::Internal)?;
-        if let Err(out_err) = self.idp.sign_out_global(&tokens.access_token).await {
-            tracing::warn!(error = %out_err, user_id = %tokens.user_id, "sign_out_global gagal pasca reset_password");
+        if let Err(out_err) = self.idp.sign_out_global(&grant.access_token).await {
+            tracing::warn!(error = %out_err, user_id = %grant.user, "sign_out_global gagal pasca reset_password");
         }
         self.audit(
-            Some(tokens.user_id),
+            Some(grant.user),
             "resident",
             "resident.reset_password.success",
             "profile",
-            Some(tokens.user_id.to_string()),
+            Some(grant.user.to_string()),
             json!({}),
             Some(ip_masked.to_owned()),
             request_id,

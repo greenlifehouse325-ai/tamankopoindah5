@@ -59,3 +59,13 @@ Dokumen ini memuat alur demo singkat menggunakan **Scalar OpenAPI UI** (`http://
 2. Daftar dari aplikasi dan verifikasi email. Login harus ditolak selama pending. Masuk ke dashboard sebagai admin berizin, buka Penghuni, lalu tinjau akun. Periksa bahwa penolakan tetap menutup akses.
 3. Setelah disetujui, masuk ulang, buka profil, segarkan sesi, ubah preferensi. Uji POST /api/v1/resident/me/notifications/test pada perangkat terdaftar dan periksa penerimaan fisik.
 4. Cek GET /api/v1/resident/ai/status lalu POST /api/v1/resident/ai/chat dari aplikasi dengan persetujuan. Pastikan SSE berisi jawaban dan selesai, lalu keluar. Jangan salin token ke log atau laporan.
+
+### Verifikasi sebelum pengisian data
+
+- Ubah templat konfirmasi dan pemulihan Supabase agar menyertakan {{ .Token }}. Atur panjang OTP enam digit dan masa berlaku sepuluh menit.
+- Pilih Lupa kata sandi, kirim kode, lalu uji angka salah, kirim ulang setelah 60 detik, verifikasi kode terbaru, dan simpan kata sandi baru. Periksa bahwa tiket yang dipakai dua kali ditolak dan akun harus masuk kembali.
+- Buka Aktivasi akun. Pastikan hanya kode dan email yang tampil. Masukkan pasangan yang valid agar formulir berikutnya tersedia. Kode salah mengurangi jumlah percobaan sedangkan pemeriksaan yang berhasil tidak menghabiskan jatah.
+
+### Asisten penghuni dan panduan MyTKI
+
+Migrasi residents 0007 menambah indeks GIN untuk pencarian teks lengkap, khusus materi terbit tanpa identitas penghuni. GET /api/v1/resident/ai/status memuat kuota, dengan batas per akun 50 permintaan per bulan dan batas global tetap berlaku. POST /api/v1/resident/ai/chat menerima web_search opsional. Pertanyaan aktual publik dapat memicu satu pencarian web. Lampiran, riwayat, jumlah unit serta referensi internal dipisahkan dari pencarian. SSE membawa searching, delta, source dan done dengan output_tokens. Uji dengan pertanyaan publik terkini, lalu buka tautan sumber dan periksa jawaban terpisah tentang cara verifikasi unit.

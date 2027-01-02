@@ -99,3 +99,11 @@ Dijalankan lewat `bins/api/examples/local_bench.rs` dengan data asli `shared/cat
 - Pisahkan koneksi Supabase dari database website. Tambahkan migrasi kuota asisten dan peninjauan akun pending, dashboard persetujuan serta audit admin.
 - Terapkan pemeriksaan perangkat saat akses dan refresh, OTP, sesi pemulihan, preferensi, FCM HTTP v1, serta chat Responses API dengan lampiran dan kuota.
 - Uji otomatis meliputi penolakan akun sebelum persetujuan, tinjauan ulang, JWT, perangkat, aliran SSE dan filter token FCM. SMTP, respons model asli dan penerimaan perangkat memerlukan kredensial operasional terpisah.
+
+### Penyempurnaan alur otentikasi
+
+Tambahkan pemeriksaan undangan, langkah khusus verifikasi OTP pemulihan enam digit, tiket sekali pakai selama lima menit yang terikat perangkat, serta batas permintaan kode. Perbarui kontrak reset-password agar hanya menerima recovery_ticket bersama email dan new_password. Aplikasi lama yang masih mengirim OTP dan kata sandi sekaligus perlu diperbarui.
+
+### Asisten penghuni dan panduan MyTKI
+
+Migrasi residents 0007 menambah indeks GIN untuk pencarian teks lengkap, khusus materi terbit tanpa identitas penghuni. GET /api/v1/resident/ai/status memuat kuota, dengan batas per akun 50 permintaan per bulan dan batas global tetap berlaku. POST /api/v1/resident/ai/chat menerima web_search opsional. Pertanyaan aktual publik dapat memicu satu pencarian web. Lampiran, riwayat, jumlah unit serta referensi internal dipisahkan dari pencarian. SSE membawa searching, delta, source dan done dengan output_tokens. Uji dengan pertanyaan publik terkini, lalu buka tautan sumber dan periksa jawaban terpisah tentang cara verifikasi unit.

@@ -490,9 +490,29 @@ pub struct ForgotPasswordRequest {
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
-pub struct ResetPasswordRequest {
+pub struct CheckInvitationRequest {
+    pub email: String,
+    pub invite_code: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VerifyRecoveryRequest {
     pub email: String,
     pub otp_code: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RecoveryApproval {
+    pub recovery_ticket: String,
+    pub expires_in: u64,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ResetPasswordRequest {
+    pub email: String,
+    pub recovery_ticket: String,
     pub new_password: String,
 }
 
@@ -718,9 +738,9 @@ pub fn validate_cluster_slug(raw: &str) -> Result<String, AppError> {
 
 pub fn validate_otp_code(raw: &str) -> Result<String, AppError> {
     let trimmed = raw.trim();
-    if !(6..=10).contains(&trimmed.len()) || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+    if trimmed.len() != 6 || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
         return Err(AppError::BadRequest(
-            "Kode verifikasi harus terdiri dari 6 hingga 10 angka.".to_owned(),
+            "Masukkan 6 digit kode verifikasi.".to_owned(),
         ));
     }
     Ok(trimmed.to_owned())
