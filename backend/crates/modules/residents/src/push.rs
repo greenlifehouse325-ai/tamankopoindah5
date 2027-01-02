@@ -53,7 +53,7 @@ impl NotificationKind {
                 "Perangkat Anda sudah dapat menerima notifikasi.",
             ),
         };
-        json!({
+        let mut payload = json!({
             "message": {
                 "token": token,
                 "notification": {"title": title, "body": body},
@@ -71,7 +71,14 @@ impl NotificationKind {
                     "payload": {"aps": {"sound": "default"}}
                 }
             }
-        })
+        });
+        if matches!(self, Self::Test | Self::Estate) {
+            // Only a public, known-size image. Never send IDs or private links.
+            let banner = "https://website-tki-production.up.railway.app/images/calista.960.webp";
+            payload["message"]["notification"]["image"] = json!(banner);
+            payload["message"]["android"]["notification"]["image"] = json!(banner);
+        }
+        payload
     }
 }
 
@@ -255,6 +262,14 @@ mod tests {
         }
         let message = NotificationKind::Billing.payload("example");
         assert_eq!(message["message"]["data"], json!({"kind":"billing"}));
+        assert!(message["message"]["notification"].get("image").is_none());
+        for kind in [NotificationKind::Estate, NotificationKind::Test] {
+            let payload = kind.payload("example");
+            assert_eq!(
+                payload["message"]["android"]["notification"]["image"],
+                "https://website-tki-production.up.railway.app/images/calista.960.webp"
+            );
+        }
         assert_eq!(
             message["message"]["android"]["notification"]["channel_id"],
             "mytki_resident"

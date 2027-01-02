@@ -11,8 +11,23 @@ use crate::{ResidentPrincipal, ResidentsService};
 // Prevent accidental disclosure of common secrets / identity fields. Do not
 // attach raw account records, device headers, addresses or file system paths.
 static SENSITIVE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+    // A keyword by itself (e.g. "PIN belum masuk", "token listrik") is not a credential.
     Regex::new(
-        r"(?ix)(?:\b(?:bearer|otp|pin|sandi|password|nik|ktp|rekening|token)\s*(?:saya\s*)?[:=]?\s*[\d\w\-_.]{5,}|\bsk-[a-z0-9_-]{10,}|\beyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+|[\w.%+-]+@[\w.-]+\.\w+|\b\d(?:[\s.-]?\d){8,}\b|\b(?:jl\.?|jalan|blok)\s+[\w-]+.{0,45}\b(?:no\.?|nomor|rumah)\s*\d+)",
+        r"(?ix)
+        \b(?:otp|pin|kode(?:\s+(?:verifikasi|pemulihan|masuk|rahasia))?)\s*(?:(?:saya|aku|adalah|nya)\s*)*[:=-]?\s*\d(?:[\s.-]?\d){3,7}\b
+        | ^\s*\d{6}\s*$
+        | \b(?:nik|ktp|rekening|va)\b\s*(?:saya\s*)?[:=]?\s*\d(?:[\s.-]?\d){5,}\b
+        | \b(?:sandi|password|token|bearer|pin)\b\s*(?:saya\s*)?(?:[:=]|\badalah\b)\s*\S{3,}
+        | \b(?:sandi|password|token)\b\s+(?:saya\s+)?(?:\S*\d\S{3,}|\S{3,}\d\S*|\S{4,}[!@%$&*]\S*)
+        | \b(?:sandi|password|token)\s+saya\s+(?:ini|yaitu)\s+\S{5,}
+        | \bbearer\s+[a-z0-9_.-]{6,}
+        | \bsk-[a-z0-9_-]{10,}
+        | \beyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+
+        | [\w.%+-]+@[\w.-]+\.\w+
+        | \b\d(?:[\s.-]?\d){8,}\b
+        | \b(?:jl\.?|jalan|blok)\s+[\w-]+.{0,45}\b(?:no\.?|nomor|rumah)\s*\d+
+        | \b(?:kode\s+)?undangan\s*(?:saya\s*)?[:=]?\s*[a-z2-9]{10}\b
+    ",
     )
 });
 
@@ -20,6 +35,10 @@ fn sensitive(text: &str) -> bool {
     SENSITIVE
         .as_ref()
         .map_or(true, |pattern| pattern.is_match(text))
+}
+
+pub(super) fn clean_history(history: &mut Vec<(String, String)>) {
+    history.retain(|(q, a)| !sensitive(q) && !sensitive(a));
 }
 
 pub(super) fn validate(input: &Question) -> Result<(), AppError> {
@@ -45,7 +64,7 @@ pub(super) fn validate(input: &Question) -> Result<(), AppError> {
             .any(|(q, a)| sensitive(q) || sensitive(a))
     {
         return Err(AppError::BadRequest(
-            "Hapus nomor identitas, alamat, email, kata sandi atau kode rahasia sebelum bertanya."
+            "Pesan ini tampaknya memuat data pribadi. Samarkan bagian tersebut lalu kirim lagi."
                 .into(),
         ));
     }
@@ -80,7 +99,21 @@ pub(super) fn public_search(message: &str, requested: bool, attachments: bool) -
     }
     let text = message.to_lowercase();
     let private = [
-        "tagihan saya",
+        "tagihan",
+        "nota ",
+        "nota saya",
+        "kwitansi",
+        "kuitansi",
+        "riwayat bayar",
+        "bukti bayar",
+        "bukti pembayaran",
+        "tunggakan",
+        "cicilan saya",
+        "rekening",
+        "nomor unit",
+        "akun aku",
+        "profil saya",
+        "kode undangan",
         "tagihan aku",
         "akun saya",
         "unit saya",
@@ -194,9 +227,45 @@ mod tests {
         assert!(!public_search("Berita terbaru", true, true));
     }
     #[test]
+    fn ordinary_help_and_past_private_turns_do_not_block_chat() {
+        for q in [
+            "Gimana cara ganti kata sandi sekarang?",
+            "Kenapa OTP belum masuk?",
+            "Kode OTP tidak terkirim",
+            "Reset PIN aplikasi",
+            "rekening tujuan pembayaran",
+            "Apakah saya punya tagihan?",
+            "Nomor rekening pengelola",
+            "Token listrik habis",
+            "Lupa kata sandi saya bagaimana",
+            "Kata sandi saya hilang",
+            "Bagaimana cara melihat nota bulan lalu?",
+            "OTP 6 digit tidak masuk",
+        ] {
+            assert!(!sensitive(q), "{q}");
+        }
+        let mut history = vec![
+            ("Tagihan".into(), "Hubungi 081234567890".into()),
+            ("nomor KTP 3209123011230004".into(), "".into()),
+            ("Panduan".into(), "Buka Akun.".into()),
+        ];
+        clean_history(&mut history);
+        assert_eq!(
+            history,
+            vec![("Panduan".to_string(), "Buka Akun.".to_string())]
+        );
+        assert!(!public_search("Bukti pembayaran terbaru", true, false));
+    }
+
+    #[test]
     fn secrets_are_rejected() {
         for text in [
             "kode OTP 123456",
+            "654321",
+            "OTP saya 901-234",
+            "PIN: 1357",
+            "password Saya abc123!",
+            "kode undangan ABCD2345TT",
             "nama@example.org",
             "blok F no 15",
             "password: rahasiaku",

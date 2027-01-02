@@ -81,12 +81,18 @@ struct ChatRequest {
 }
 
 impl ChatRequest {
-    fn into_question(self) -> Result<Question, AppError> {
+    fn into_question(mut self) -> Result<Question, AppError> {
         if !self.consent {
             return Err(AppError::BadRequest(
                 "Baca pemberitahuan privasi asisten terlebih dahulu.".into(),
             ));
         }
+        // Do not let a previous assistant response (e.g. a public phone number)
+        // permanently block future turns or expose the number to the provider.
+        if self.history.len() > 3 {
+            return Err(AppError::BadRequest("Riwayat terlalu panjang.".to_owned()));
+        }
+        application::clean_history(&mut self.history);
         let question = Question {
             message: self.message.trim().to_owned(),
             thinking: self.thinking,
